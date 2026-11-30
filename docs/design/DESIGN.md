@@ -608,7 +608,10 @@ recognition flash on vehicles and a roundel in the interface.
      Britain (15-16 units each): each gets what makes it itself, a base,
      a computer doctrine, its look, voice set and encyclopedia, and a
      first balance against the others (the full pass is 9.19).
-     - **9.16 Armies as data, and the United States.** Engine first: a
+     - **9.16 Armies as data, and the United States** - **done 30 Nov**
+       in two parts (`55ccdb7` armies as data, then the United States);
+       see docs/ENGINE.md "armies as data" and MODDING.md "Armies". Both a
+       Hellcat and a Jackson (user, 30 Nov). Planned as: engine first: a
        faction is data (`factions.json`: id, names, insignia, interface
        theme, colours, computer doctrine, voice set, music, soldiers' kit)
        instead of four places in the code (the faction list and its menu

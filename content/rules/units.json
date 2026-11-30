@@ -1328,6 +1328,309 @@
       "nato": "supply",
       "group": "Engineering",
       "description": "Runs between a logistics office and your headquarters, paying in 400 supplies every time it arrives. Unarmed and thin-skinned: escort it, and hunt the enemy's. A new one goes to whichever of your offices is short of a truck; right-click an office to send it there yourself."
+    },
+    {
+      "id": "usa_rifleman",
+      "base": "gbr_rifleman",
+      "faction": "usa",
+      "requires": [],
+      "name": "GI Rifleman",
+      "weapons": [
+        "m1_garand"
+      ],
+      "cost": 11,
+      "description": "A rifleman with the semi-automatic M1 Garand: more lead in the air than any bolt-action squad, and plenty of grenades to go with it."
+    },
+    {
+      "id": "usa_bar_team",
+      "base": "gbr_mg_team",
+      "faction": "usa",
+      "requires": [],
+      "name": "BAR Team",
+      "model": "bar_team",
+      "speed": 10,
+      "health": 105,
+      "weapons": [
+        "bar"
+      ],
+      "cost": 35,
+      "abilities": [
+        "grenade",
+        "sprint"
+      ],
+      "description": "A Browning Automatic Rifle and the man carrying its magazines. Keeps up with the riflemen and gives the squad its base of fire."
+    },
+    {
+      "id": "usa_mg_team",
+      "base": "gbr_mg_team",
+      "faction": "usa",
+      "requires": [],
+      "name": ".30 cal Team",
+      "speed": 8,
+      "health": 120,
+      "weapons": [
+        "mg_30cal"
+      ],
+      "cost": 40,
+      "description": "A tripod-mounted .30 calibre Browning and its loader. Holds a line against infantry; slow to set up and helpless against armour."
+    },
+    {
+      "id": "usa_at_team",
+      "base": "gbr_at_team",
+      "faction": "usa",
+      "requires": [],
+      "name": "Bazooka Team",
+      "weapons": [
+        "bazooka"
+      ],
+      "cost": 45,
+      "description": "Two men and a 2.36-inch rocket launcher. Light, quick to reload and deadly from the side; short-ranged against a tank's front."
+    },
+    {
+      "id": "usa_engineer",
+      "base": "gbr_engineer",
+      "faction": "usa",
+      "requires": [],
+      "name": "Combat Engineer",
+      "description": "Builds field works, repairs vehicles and buildings, lays and lifts mines. Unarmed."
+    },
+    {
+      "id": "usa_sniper",
+      "base": "gbr_sniper",
+      "faction": "usa",
+      "requires": [
+        "usa_tower"
+      ],
+      "name": "Sniper",
+      "description": "A marksman with a scoped Springfield. Picks off infantry from long range and spots for the guns; fragile and slow to fire."
+    },
+    {
+      "id": "usa_scout_car",
+      "base": "gbr_scout_car",
+      "faction": "usa",
+      "requires": [],
+      "name": "M8 Greyhound",
+      "weapons": [
+        "cannon_37",
+        "mg_light"
+      ],
+      "speed": 34,
+      "health": 100,
+      "cost": 450,
+      "description": "A six-wheeled armoured car with a 37 mm gun in an open turret. Fast and well-armed for a scout: it finds the enemy and kills his scouts."
+    },
+    {
+      "id": "usa_halftrack",
+      "base": "gbr_halftrack",
+      "faction": "usa",
+      "requires": [],
+      "name": "M3 Half-track",
+      "speed": 30,
+      "health": 130,
+      "weapons": [
+        "mg_50cal"
+      ],
+      "cost": 450,
+      "description": "An armoured half-track with a .50 calibre on a ring mount. Shreds infantry and lorries in the open; the GI's ride to the front."
+    },
+    {
+      "id": "usa_light_tank",
+      "base": "gbr_light_tank",
+      "faction": "usa",
+      "requires": [],
+      "name": "M5 Stuart",
+      "weapons": [
+        "cannon_37",
+        "mg_light"
+      ],
+      "speed": 33,
+      "health": 170,
+      "cost": 550,
+      "description": "A fast, reliable light tank with a 37 mm gun. Scouts, raids and runs down soft targets; it must never meet a Panther head on."
+    },
+    {
+      "id": "usa_medium_tank",
+      "base": "gbr_medium_tank",
+      "faction": "usa",
+      "requires": [
+        "usa_warehouse"
+      ],
+      "name": "M4 Sherman",
+      "weapons": [
+        "cannon_75m3",
+        "mg_light"
+      ],
+      "speed": 20,
+      "health": 380,
+      "cost": 850,
+      "description": "The arsenal of democracy's tank: reliable, quick to repair and built in tens of thousands. Its 75 mm throws good HE; heavy armour needs flanking or numbers."
+    },
+    {
+      "id": "usa_sherman_76",
+      "base": "usa_medium_tank",
+      "faction": "usa",
+      "name": "Sherman (76 mm)",
+      "model": "sherman_76",
+      "weapons": [
+        "cannon_76m1",
+        "mg_light"
+      ],
+      "cost": 1050,
+      "buildTime": 22,
+      "aiWeight": 3,
+      "requires": [
+        "usa_depot"
+      ],
+      "description": "A late Sherman with the longer 76 mm gun in a bigger turret. Not a Tiger-killer, but it can fight a Panther from the side."
+    },
+    {
+      "id": "usa_tank_destroyer",
+      "base": "gbr_tank_destroyer",
+      "faction": "usa",
+      "requires": [
+        "usa_warehouse"
+      ],
+      "name": "M18 Hellcat",
+      "weapons": [
+        "cannon_76m1"
+      ],
+      "speed": 36,
+      "health": 200,
+      "armor": "light",
+      "turret": {
+        "turnTicks": 1
+      },
+      "cost": 950,
+      "description": "The fastest tracked vehicle of the war, with a 76 mm gun in an open turret. Strike, then move: it cannot take a hit."
+    },
+    {
+      "id": "usa_jackson",
+      "base": "gbr_tank_destroyer",
+      "faction": "usa",
+      "name": "M36 Jackson",
+      "model": "m36",
+      "weapons": [
+        "cannon_90"
+      ],
+      "speed": 18,
+      "health": 260,
+      "turret": {
+        "turnTicks": 2
+      },
+      "cost": 1350,
+      "buildTime": 24,
+      "requires": [
+        "usa_depot",
+        "usa_tower"
+      ],
+      "description": "A 90 mm gun in an open turret on the M10's hull. The one American gun that deals with any German tank at range."
+    },
+    {
+      "id": "usa_artillery",
+      "base": "gbr_artillery",
+      "faction": "usa",
+      "requires": [
+        "usa_tower"
+      ],
+      "name": "M7 Priest",
+      "weapons": [
+        "howitzer_105"
+      ],
+      "cost": 1150,
+      "description": "A 105 mm howitzer on the Sherman's running gear, with the pulpit machine gun. Keeps up with the armour and fires all day."
+    },
+    {
+      "id": "usa_calliope",
+      "base": "usa_medium_tank",
+      "faction": "usa",
+      "name": "Calliope",
+      "model": "calliope",
+      "weapons": [
+        "calliope_rockets",
+        "mg_light"
+      ],
+      "nato": "artillery",
+      "group": "Support",
+      "cost": 1400,
+      "buildTime": 24,
+      "aiWeight": 2,
+      "turret": {
+        "turnTicks": 3
+      },
+      "requires": [
+        "usa_depot",
+        "usa_tower"
+      ],
+      "description": "A Sherman with sixty rocket tubes over its turret. A crashing salvo on one patch of ground, then a long reload; best before an assault."
+    },
+    {
+      "id": "usa_heavy_tank",
+      "base": "gbr_heavy_tank",
+      "faction": "usa",
+      "requires": [
+        "usa_depot",
+        "usa_tower"
+      ],
+      "name": "M26 Pershing",
+      "weapons": [
+        "cannon_90",
+        "mg_light"
+      ],
+      "speed": 16,
+      "health": 640,
+      "turret": {
+        "turnTicks": 2
+      },
+      "cost": 2000,
+      "description": "The heavy tank that came at the very end: a 90 mm gun, thick frontal armour and the speed of a medium. Rare and decisive."
+    },
+    {
+      "id": "usa_long_tom",
+      "base": "gbr_artillery",
+      "faction": "usa",
+      "name": "Long Tom",
+      "model": "long_tom",
+      "weapons": [
+        "gun_155"
+      ],
+      "speed": 12,
+      "health": 150,
+      "cost": 1800,
+      "buildTime": 28,
+      "aiWeight": 1,
+      "abilities": [],
+      "requires": [
+        "usa_depot",
+        "usa_tower"
+      ],
+      "description": "The 155 mm M1 gun behind its high-speed tractor. Reaches deeper than any other gun on the field; slow and blind, it needs observers."
+    },
+    {
+      "id": "usa_replacement",
+      "base": "gbr_recruit",
+      "faction": "usa",
+      "requires": [],
+      "name": "Replacements",
+      "description": "Men straight from the replacement depot, sent up through the post office with little training. They fill the line so the veterans can attack."
+    },
+    {
+      "id": "usa_supply_truck",
+      "base": "gbr_supply_truck",
+      "faction": "usa",
+      "requires": [],
+      "name": "GMC Supply Truck",
+      "description": "A 'Deuce and a half' that runs between a logistics office and your headquarters, paying in 400 supplies every trip. Unarmed: escort it."
+    },
+    {
+      "id": "usa_mcv",
+      "base": "gbr_mcv",
+      "faction": "usa",
+      "requires": [
+        "usa_factory"
+      ],
+      "deploysTo": "usa_yard",
+      "name": "Construction Truck",
+      "description": "Unfolds into a Construction Yard where it is deployed. The heart of a base: guard it."
     }
   ],
   "abilities": [

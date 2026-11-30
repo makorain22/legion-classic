@@ -848,6 +848,57 @@
     }
    }
   },
+  "en_us": {
+   "language": "en",
+   "speaker": "Sergeant",
+   "fallback": "en",
+   "cues": {
+    "attack": {
+     "cooldown": 7,
+     "priority": 2,
+     "chance": 0.8,
+     "radio": true,
+     "lines": [
+      {
+       "file": "rec/voice/vo_en_covering_fire.ogg",
+       "text": "Covering fire!"
+      },
+      {
+       "file": "rec/voice/vo_en_guns_up.ogg",
+       "text": "Guns up!"
+      }
+     ]
+    },
+    "incoming": {
+     "cooldown": 6,
+     "priority": 4,
+     "lines": [
+      {
+       "file": "rec/voice/vo_en_mortars_incoming.ogg",
+       "text": "Mortars incoming!"
+      },
+      {
+       "file": "rec/voice/vo_en_take_cover.ogg",
+       "text": "Take cover!"
+      },
+      {
+       "file": "rec/voice/vo_en_take_cover2.ogg",
+       "text": "Take cover!"
+      }
+     ]
+    },
+    "man_down": {
+     "cooldown": 8,
+     "priority": 3,
+     "lines": [
+      {
+       "file": "rec/voice/vo_en_medic.ogg",
+       "text": "Medic!"
+      }
+     ]
+    }
+   }
+  },
   "de": {
    "language": "de",
    "speaker": "Unteroffizier",
@@ -950,6 +1001,7 @@
   "gbr": "en",
   "ger": "de",
   "rus": "ru",
+  "usa": "en_us",
   "default": "en"
  }
 }

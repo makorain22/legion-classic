@@ -789,6 +789,104 @@
       "muzzle": 0,
       "sound": "",
       "impact": "explosion_small"
+    },
+    {
+      "id": "m1_garand",
+      "base": "rifle",
+      "name": "M1 Garand",
+      "damage": 13,
+      "cooldown": 17
+    },
+    {
+      "id": "bar",
+      "base": "bren",
+      "name": "Browning Automatic Rifle",
+      "damage": 9,
+      "range": 5.5,
+      "cooldown": 6,
+      "accuracy": 60
+    },
+    {
+      "id": "mg_30cal",
+      "base": "mg_heavy",
+      "name": ".30 calibre machine gun",
+      "damage": 8
+    },
+    {
+      "id": "mg_50cal",
+      "base": "mg_heavy",
+      "name": ".50 calibre machine gun",
+      "damage": 12,
+      "range": 7.0,
+      "cooldown": 5
+    },
+    {
+      "id": "bazooka",
+      "base": "panzerschreck",
+      "name": "Bazooka",
+      "damage": 90,
+      "cooldown": 62
+    },
+    {
+      "id": "cannon_75m3",
+      "base": "cannon_75qf",
+      "name": "75 mm M3 gun (AP)",
+      "vsInfantry": "cannon_75m3_he"
+    },
+    {
+      "id": "cannon_75m3_he",
+      "base": "cannon_75qf_he",
+      "name": "75 mm M3 gun (HE)"
+    },
+    {
+      "id": "cannon_76m1",
+      "base": "cannon_76",
+      "name": "76 mm M1 gun (AP)",
+      "damage": 125,
+      "range": 10.0,
+      "speed": 220,
+      "vsInfantry": "cannon_76m1_he"
+    },
+    {
+      "id": "cannon_76m1_he",
+      "base": "cannon_76_he",
+      "name": "76 mm M1 gun (HE)",
+      "damage": 75
+    },
+    {
+      "id": "cannon_90",
+      "base": "cannon_88",
+      "name": "90 mm M3 gun",
+      "damage": 205,
+      "vsInfantry": "cannon_90_he"
+    },
+    {
+      "id": "cannon_90_he",
+      "base": "cannon_88_he",
+      "name": "90 mm M3 gun (HE)"
+    },
+    {
+      "id": "calliope_rockets",
+      "base": "rocket_salvo",
+      "name": "4.5-inch rockets (Calliope)",
+      "damage": 75,
+      "range": 22.0,
+      "cooldown": 220,
+      "burst": 12,
+      "burstSpread": 2.6
+    },
+    {
+      "id": "gun_155",
+      "base": "gun_55in",
+      "name": "155 mm Long Tom",
+      "damage": 230,
+      "range": 42.0,
+      "cooldown": 125
+    },
+    {
+      "id": "howitzer_155",
+      "base": "howitzer_150",
+      "name": "155 mm howitzer"
     }
   ]
 }

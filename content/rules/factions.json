@@ -89,6 +89,36 @@
       }
     },
     {
+      "id": "usa",
+      "name": "United States",
+      "adjective": "American",
+      "short": "US",
+      "army": "US Army",
+      "insignia": "white_star",
+      "voices": "en_us",
+      "music": ["Breakthrough", "Iron Advance"],
+      "doctrine": {
+        "_comment": "Firepower: artillery and rockets in every attack, air support early and often, armour in mass; few field works.",
+        "infantryShare": 40, "waveScale": 135, "stream": false, "fortify": 1, "raidSize": 6, "regroupLoss": 40, "guns": 2, "callIns": 2,
+        "weights": {"artillery": 3, "calliope": 2, "long_tom": 2, "tank": 3, "sherman_76": 2, "tank_destroyer": 2, "m36": 2,
+                    "mg_team": 2, "bar_team": 2, "halftrack": 2}
+      },
+      "theme": {
+        "_comment": "Olive drab, white stencils, yellow markings, rules in faded blue.",
+        "plate": [82, 86, 58], "plateDark": [44, 47, 31], "plateLight": [126, 130, 92], "inset": [24, 26, 17],
+        "brass": [228, 208, 132], "brassDim": [112, 124, 152], "stencil": [240, 238, 228], "stencilDim": [158, 158, 134],
+        "stripe": [36, 50, 104, 140], "stripeLight": [234, 234, 226, 90]
+      },
+      "look": {
+        "_comment": "Olive drab everywhere, the white star, M1 helmets, tankers in ribbed helmets, khaki webbing.",
+        "base": [74, 78, 52], "uniform": [104, 96, 66], "helmet": [76, 80, 54],
+        "fade": [[86, 88, 60], [62, 64, 44]],
+        "webbing": [150, 136, 98], "blanket": [92, 90, 68], "cap": [106, 100, 72],
+        "helmetShape": "m1", "crewHat": "tanker", "antiTank": "bazooka", "marking": "white_star", "wingMarking": "star_bar",
+        "vehicles": "american"
+      }
+    },
+    {
       "id": "neutral",
       "name": "Civilian",
       "adjective": "Civilian",

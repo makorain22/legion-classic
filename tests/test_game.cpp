@@ -164,7 +164,7 @@ TEST_CASE("a saved game continues exactly as the original would") {
 }
 
 TEST_CASE("a game saved with an older roster loads with its units renumbered by id") {
-  // The rules as they were before the British: same files without the gbr entries.
+  // The rules as they were before the British: same files without the gbr (and usa) entries.
   auto read = [](const char* f) {
     std::ifstream in(std::string(LEGION_RULES_DIR) + f);
     return nlohmann::json::parse(in);
@@ -172,12 +172,12 @@ TEST_CASE("a game saved with an older roster loads with its units renumbered by 
   nlohmann::json w = read("weapons.json"), u = read("units.json"), b = read("buildings.json");
   for (nlohmann::json* doc : {&u, &b}) {
     auto& list = (*doc)["units"];
-    list.erase(std::remove_if(list.begin(), list.end(), [](const nlohmann::json& e) { return e["faction"] == "gbr"; }),
+    list.erase(std::remove_if(list.begin(), list.end(), [](const nlohmann::json& e) { return e["faction"] == "gbr" || e["faction"] == "usa"; }),
                list.end());
   }
   if (b.contains("support")) {  // and their call-ins
     auto& list = b["support"];
-    list.erase(std::remove_if(list.begin(), list.end(), [](const nlohmann::json& e) { return e["faction"] == "gbr"; }),
+    list.erase(std::remove_if(list.begin(), list.end(), [](const nlohmann::json& e) { return e["faction"] == "gbr" || e["faction"] == "usa"; }),
                list.end());
   }
   WeaponRegistry oldWeapons;
@@ -535,5 +535,52 @@ TEST_CASE("the British computer player digs in, brings up the guns and attacks")
   CHECK(peakTrench >= 5);       // a trench line
   CHECK(peakWire > 0);          // wired (fortify 2)
   CHECK(peakGuns > 0);          // Sextons or a medium gun pit
+  CHECK(sim.ai().player(0).waves > 0);  // and it attacked
+}
+
+TEST_CASE("the American computer player builds American kit, calls in support and attacks with guns and armour") {
+  Rules R;
+  Map map(128, 128);
+  map.generateCountryside(1944);
+  Simulation sim(map, R.types, R.weapons, 23);
+  base(sim, R, 0, "usa", {22 * 256, 64 * 256});
+  base(sim, R, 1, "ger", {106 * 256, 64 * 256});
+  for (uint8_t p : {uint8_t{0}, uint8_t{1}}) {
+    Command s;
+    s.type = CommandType::Spawn;
+    s.player = p;
+    s.unitType = R.t(p ? "ger_rifleman" : "usa_rifleman");
+    s.count = 10;
+    s.target = {(p ? 96 : 32) * 256, 64 * 256};
+    sim.queue(s);
+    Command c;
+    c.type = CommandType::SetController;
+    c.player = p;
+    c.amount = 2;
+    sim.queue(c);
+  }
+  sim.tick();
+  int peakGuns = 0, peakArmour = 0;
+  bool foreign = false, airPost = false;
+  for (int i = 0; i < 15 * 60 * 12; ++i) {
+    sim.tick();
+    if (i % 150) continue;
+    int guns = 0, armour = 0;
+    for (uint32_t e : sim.registry().pool<CUnit>().entities()) {
+      const CUnit& u = sim.registry().pool<CUnit>().get(e);
+      if (u.owner != 0) continue;
+      const UnitTypeDef& d = sim.types().get(u.type);
+      foreign |= d.faction != "usa";
+      airPost |= d.role == "airpost";
+      guns += d.nato == "artillery";
+      armour += d.nato == "armour" || d.nato == "antitank_armour";
+    }
+    peakGuns = std::max(peakGuns, guns);
+    peakArmour = std::max(peakArmour, armour);
+  }
+  CHECK_FALSE(foreign);      // only American kit
+  CHECK(airPost);            // an air support party (callIns 2: early)
+  CHECK(peakGuns > 0);       // Priests, Calliopes, Long Toms or a howitzer pit
+  CHECK(peakArmour >= 3);    // Shermans and tank destroyers
   CHECK(sim.ai().player(0).waves > 0);  // and it attacked
 }

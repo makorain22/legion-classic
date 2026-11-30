@@ -178,8 +178,8 @@ mid-battle.
 Every army fields the same kinds of unit, built its own way: German armour is
 boxy and camouflaged in three colours, Soviet armour sloped and plain green,
 British armour plain service brown with the white-red-white recognition flash
-(on German-style hulls until the British models are made; British soldiers wear
-the flat Brodie helmet). The table gives German / Soviet figures; the British
+(British soldiers wear the flat Brodie helmet), American armour olive drab
+with the white star (GIs in M1 helmets). The table gives German / Soviet figures; the British
 differences follow it.
 
 | Unit | Built at | Cost | Notes |
@@ -222,6 +222,38 @@ Slit Trench, Dannert Wire, Anti-Tank Cubes) and field:
 
 The British *Medium Gun Emplacement* mounts a 5.5-inch gun: 38 tiles, the
 longest reach on the field.
+
+**The United States** (9.16) build in olive drab under the white star:
+Quonset Barracks, Ordnance Depot, Army Post Office, Quartermaster Depot, Air
+Support Party, Foxholes, Concertina Wire, Hedgehogs, a .50 cal Nest and a
+155 mm Howitzer Pit. Their computer player fights with **firepower**: guns and
+rockets in every attack, air support early and often, armour in mass, few
+field works.
+
+| Unit | Slot | Cost | Notes |
+| --- | --- | --- | --- |
+| GI Rifleman | Rifleman | 11 | The semi-automatic M1 Garand: a little less per round, many more rounds. |
+| BAR Team | Infantry | 35 | A Browning Automatic Rifle that keeps up with the riflemen: the squad's base of fire. |
+| .30 cal Team | MG Team | 40 | A tripod machine gun: holds a line against infantry. |
+| Bazooka Team | AT Team | 45 | Light and quick to reload, deadly from the side. |
+| Combat Engineer, Sniper | Specialists | 30, 80 | As the others. |
+| M8 Greyhound | Scout Car | 450 | Six wheels and a 37 mm gun: kills other scouts. |
+| M3 Half-track | Half-track | 450 | A .50 calibre on a ring mount: murder on men and lorries. |
+| M5 Stuart | Light Tank | 550 | Fast and reliable, 37 mm. |
+| M4 Sherman | Medium Tank | 850 | Reliable, good HE; needs numbers or a flank against heavy armour. |
+| Sherman (76 mm) | Tanks (needs a Fuel Dump) | 1050 | The longer gun in a bigger turret. |
+| M18 Hellcat | Tank Destroyer | 950 | The fastest tracked vehicle on the field, 76 mm in an open turret; can't take a hit. |
+| M36 Jackson | Support (needs a Fuel Dump and an Observation Post) | 1350 | A 90 mm in an open turret: deals with any tank at range. |
+| M7 Priest | Artillery | 1150 | A 105 mm howitzer that keeps up with the armour. |
+| Calliope | Support (needs a Fuel Dump and an Observation Post) | 1400 | A Sherman with sixty rocket tubes: twelve rockets at once over 22 tiles, then a long reload. |
+| M26 Pershing | Heavy Tank | 2000 | A 90 mm gun, thick front, a medium's speed. |
+| Long Tom | Support (needs a Fuel Dump and an Observation Post) | 1800 | The 155 mm gun behind its tractor: 42 tiles, the longest reach on the field; slow and blind. |
+| Replacements | Post Office | 4 | Levy infantry. |
+
+Call-ins: Lightning reconnaissance, Thunderbolt rockets, Flying Fortress
+carpet bombing (four bombers, heavy bombs: keep your men clear), Mustang
+strafing, an airborne drop, Skytrain supplies, a US Navy destroyer and a
+Higgins boat landing.
 
 ### Biomes, villages and towns
 

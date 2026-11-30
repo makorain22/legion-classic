@@ -1284,7 +1284,7 @@ UnitModel americanSherman76(const FactionLook& look, int f) {
 // The Calliope: a 75 mm Sherman with a frame of sixty rocket tubes over the
 // turret, turning and elevating with the gun.
 UnitModel americanCalliope(const FactionLook& look, int f) {
-  const int GX = 82, GY = 28, GZ = 36;
+  const int GX = 82, GY = 28, GZ = 33;
   UnitModel um = blank(GX, GY, GZ, true);
   VoxelModel& t = um.turret;
   const int X0 = 22, X1 = 60;
@@ -1303,13 +1303,13 @@ UnitModel americanCalliope(const FactionLook& look, int f) {
       for (int x = 0; x < GX; ++x)
         if (const uint8_t c = turret.get(x, y, z)) t.set(x, y + 1, z, c);
   // The launcher: a box of tubes on arms from the turret sides, tilted up a little.
-  for (int y : {1, 26}) bar(t, tc - 2, y + 0.5f, 18, tc - 2, y + 0.5f, 27, 0.6f, STEEL_DARK);  // side arms
-  bar(t, tc + 6, 14, 22, tc + 4, 14, 26, 0.6f, STEEL_DARK);          // linked to the gun barrel
-  for (int x = static_cast<int>(tc) - 10; x < static_cast<int>(tc) + 14; ++x) {
-    const int lift = (x - static_cast<int>(tc) + 10) / 8;            // the front rides higher
-    for (int y = 1; y < 27; ++y)
-      for (int z = 26 + lift; z < 32 + lift; ++z) {
-        const bool mouth = x == static_cast<int>(tc) + 13 && (y % 2) && (z % 2);
+  for (int y : {2, 25}) bar(t, tc - 2, y + 0.5f, 18, tc - 2, y + 0.5f, 25, 0.6f, STEEL_DARK);  // side arms
+  bar(t, tc + 10, 14, 18.5f, tc + 8, 14, 24, 0.6f, STEEL_DARK);      // linked to the gun barrel
+  for (int x = static_cast<int>(tc) - 9; x < static_cast<int>(tc) + 12; ++x) {
+    const int lift = (x - static_cast<int>(tc) + 9) / 8;             // the front rides higher
+    for (int y = 2; y < 26; ++y)
+      for (int z = 24 + lift; z < 29 + lift; ++z) {
+        const bool mouth = x == static_cast<int>(tc) + 11 && (y % 2) && (z % 2);
         t.set(x, y, z, mouth ? MARK_BLACK : ((y + z) % 2 ? STEEL : STEEL_DARK));
       }
   }

@@ -286,6 +286,7 @@ A mod's rule file says **only what it changes**. Entries are matched by `id`
 * `"_remove": true` deletes the entry. On a field, `{"_remove": true}` clears
   that field back to its default.
 * A new id adds a new unit, building or weapon.
+* `"base": "<id>"` starts an entry as a copy of another (see below).
 * Mods load in the order shown in the Mods page; where two change the same
   field, the later one wins.
 
@@ -296,6 +297,67 @@ The game checks the merged rules when it loads them: an unknown weapon, a
 `requires` naming a building that doesn't exist, a model with no art, a
 duplicate id. A broken mod never stops the game starting: the mods are switched
 off for that run and the Mods page says why.
+
+## Built on another entry: `"base"` (new in 0.9.5, Milestone 9.16)
+
+Any entry of a rule list - a unit, building, weapon, call-in, ability or
+faction - may start as a copy of another of the same list and say only what
+differs:
+
+```json
+{ "id": "usa_sherman_76", "base": "usa_medium_tank", "name": "Sherman (76 mm)",
+  "model": "sherman_76", "weapons": ["cannon_76m1", "mg_light"], "cost": 1050 }
+```
+
+The copy takes every field of its base, then its own fields merge over them as
+a mod's do (objects key by key, lists replaced whole). Bases may chain; a base
+that doesn't exist or leads back to itself is an error naming the entry. Bases
+are resolved after the mods are merged, so a mod that changes
+`gbr_medium_tank`'s health changes every tank built on it - unless that tank
+says otherwise. The American army in the game's own files is written this way:
+most of it is the British entries with a new name, weapon and price. Mind
+the links a copy inherits: a British base's `requires`, `deploysTo` and
+`freeUnit` still name British buildings until the copy gives its own.
+
+## Armies: `rules/factions.json` (new in 0.9.5, Milestone 9.16)
+
+Who fights is data. Each entry of `factions.json` is an army; the menus list
+the `playable` ones in the file's order, and units belong to one through their
+`"faction"`. A mod adds an army with a new entry (and its units), or changes
+one by id like any rule:
+
+| Field | What |
+| --- | --- |
+| `name`, `adjective`, `short`, `army` | "United States", "American", "US" (narrow buttons), "US Army". |
+| `playable` | Offered in the menus (false for civilians). |
+| `insignia` | The interface emblem: `cross`, `star`, `roundel`, `white_star`. |
+| `voices` | A voice set of `audio/audio.json`. |
+| `music` | Battle tracks it favours (titles or file names). |
+| `doctrine` | How the computer fights with it: `infantryShare`, `waveScale`, `stream`, `fortify` (0-3), `raidSize`, `regroupLoss`, `guns`, `callIns` (0-3, 1 ordinary) and `weights` - preferences by unit id or model name, on top of each unit's `aiWeight`. |
+| `theme` | Interface colours, `[r, g, b]` or `[r, g, b, a]`: `plate`, `plateDark`, `plateLight`, `inset`, `brass`, `brassDim`, `stencil`, `stencilDim`, `stripe`, `stripeLight`. |
+| `look` | The voxel art (below). |
+
+`look` dresses every built-in model for the army - each one is baked once per
+army as `<model>@<faction>`:
+
+* Colours: `base` (paint), `uniform`, `helmet`, `webbing`, `blanket`, `cap`;
+  `camouflage` (two colours laid in patches) or `fade` (plain paint worn in
+  two colours).
+* Kit: `helmetShape` (`flared`, `round`, `brodie`, `m1`), `crewHat` (`cap`,
+  `padded`, `beret`, `tanker`), `antiTank` (`rocket`, `rifle`, `bazooka`),
+  `marking` and `wingMarking` (`cross`, `star`, `flash`, `white_star`,
+  `roundel`, `star_bar`, `none`).
+* Families of designs: `vehicles`, `aircraft` and `buildings` - `german`,
+  `soviet`, `british` or `american` - decide what a `tank`, a `halftrack`, a
+  `plane_bomber` or a `barracks` looks like. `families` takes single slots from
+  another family: a Commonwealth army in British kit with Shermans is
+  `"vehicles": "british", "families": {"tank": "american"}`.
+
+Models only one army fields (`firefly`, `sherman_76`, `calliope`, `m36`,
+`long_tom`, `bar_team`) are named directly as a unit's `model` and baked only
+for the armies whose units use them. An army without a `look` borrows the
+first one; units of a faction the file doesn't list still play, with the
+default doctrine. `pioneer_tool validate` checks every look and doctrine.
 
 ## Armour classes (changed in 0.9.1, Milestone 9.4)
 

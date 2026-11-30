@@ -2458,6 +2458,199 @@
         "against": "vehicles"
       },
       "description": "A heavy charge that breaks the tracks or belly of the first enemy vehicle over it; men walk across safely. Hidden from the enemy; their engineers lift mines they walk up to."
+    },
+    {
+      "id": "usa_yard",
+      "base": "gbr_yard",
+      "faction": "usa",
+      "name": "Construction Yard"
+    },
+    {
+      "id": "usa_power",
+      "base": "gbr_power",
+      "faction": "usa",
+      "name": "Generator Station",
+      "requires": [
+        "usa_yard"
+      ]
+    },
+    {
+      "id": "usa_depot",
+      "base": "gbr_depot",
+      "faction": "usa",
+      "name": "Fuel Dump",
+      "requires": [
+        "usa_warehouse"
+      ]
+    },
+    {
+      "id": "usa_barracks",
+      "base": "gbr_barracks",
+      "faction": "usa",
+      "name": "Quonset Barracks",
+      "requires": [
+        "usa_power"
+      ],
+      "description": "Two corrugated huts that train the infantry: GIs, BAR and bazooka teams, engineers and snipers."
+    },
+    {
+      "id": "usa_factory",
+      "base": "gbr_factory",
+      "faction": "usa",
+      "name": "Ordnance Depot",
+      "requires": [
+        "usa_warehouse"
+      ],
+      "description": "Assembles and repairs the army's vehicles, from Stuarts to Pershings."
+    },
+    {
+      "id": "usa_tower",
+      "base": "gbr_tower",
+      "faction": "usa",
+      "name": "Observation Post",
+      "requires": [
+        "usa_barracks"
+      ]
+    },
+    {
+      "id": "usa_bunker",
+      "base": "gbr_bunker",
+      "faction": "usa",
+      "name": "Pillbox",
+      "requires": [
+        "usa_barracks"
+      ]
+    },
+    {
+      "id": "usa_atgun",
+      "base": "gbr_atgun",
+      "faction": "usa",
+      "name": "57 mm Gun Pit",
+      "requires": [
+        "usa_factory"
+      ]
+    },
+    {
+      "id": "usa_sandbags",
+      "base": "gbr_sandbags",
+      "faction": "usa",
+      "name": "Sandbags",
+      "requires": [
+        "usa_yard"
+      ]
+    },
+    {
+      "id": "usa_trench",
+      "base": "gbr_trench",
+      "faction": "usa",
+      "name": "Foxhole",
+      "requires": [
+        "usa_barracks"
+      ]
+    },
+    {
+      "id": "usa_wire",
+      "base": "gbr_wire",
+      "faction": "usa",
+      "name": "Concertina Wire",
+      "requires": [
+        "usa_yard"
+      ]
+    },
+    {
+      "id": "usa_traps",
+      "base": "gbr_traps",
+      "faction": "usa",
+      "name": "Hedgehogs",
+      "requires": [
+        "usa_yard"
+      ]
+    },
+    {
+      "id": "usa_mg_nest",
+      "base": "gbr_mg_nest",
+      "faction": "usa",
+      "name": ".50 cal Nest",
+      "requires": [
+        "usa_barracks"
+      ],
+      "weapons": [
+        "mg_50cal"
+      ]
+    },
+    {
+      "id": "usa_howitzer_pit",
+      "base": "gbr_howitzer_pit",
+      "faction": "usa",
+      "name": "155 mm Howitzer Pit",
+      "requires": [
+        "usa_factory"
+      ],
+      "weapons": [
+        "howitzer_155"
+      ]
+    },
+    {
+      "id": "usa_post",
+      "base": "gbr_post",
+      "faction": "usa",
+      "name": "Army Post Office",
+      "requires": [
+        "usa_power"
+      ]
+    },
+    {
+      "id": "usa_warehouse",
+      "base": "gbr_warehouse",
+      "faction": "usa",
+      "name": "Quartermaster Depot",
+      "requires": [
+        "usa_post"
+      ]
+    },
+    {
+      "id": "usa_office",
+      "base": "gbr_office",
+      "faction": "usa",
+      "name": "Logistics Office",
+      "freeUnit": "usa_supply_truck"
+    },
+    {
+      "id": "usa_air_post",
+      "base": "gbr_air_post",
+      "faction": "usa",
+      "name": "Air Support Party",
+      "requires": [
+        "usa_factory"
+      ],
+      "description": "A radio team in touch with the tactical air force and the navy: unlocks and recharges the call-ins."
+    },
+    {
+      "id": "usa_flak",
+      "base": "gbr_flak",
+      "faction": "usa",
+      "name": "Bofors Gun Pit",
+      "requires": [
+        "usa_barracks"
+      ]
+    },
+    {
+      "id": "usa_mines_ap",
+      "base": "gbr_mines_ap",
+      "faction": "usa",
+      "name": "M2 bounding mines",
+      "requires": [
+        "usa_barracks"
+      ]
+    },
+    {
+      "id": "usa_mines_at",
+      "base": "gbr_mines_at",
+      "faction": "usa",
+      "name": "M1A1 anti-tank mines",
+      "requires": [
+        "usa_factory"
+      ]
     }
   ],
   "support": [
@@ -2949,6 +3142,107 @@
         "gbr_halftrack*1"
       ],
       "model": "gbr_landing_craft"
+    },
+    {
+      "id": "usa_recon",
+      "base": "gbr_recon",
+      "faction": "usa",
+      "requires": [
+        "usa_air_post"
+      ],
+      "name": "Lightning photo reconnaissance",
+      "description": "A P-38 flies over the target: for a while your side sees everything there, men hidden in woods included."
+    },
+    {
+      "id": "usa_attack",
+      "base": "gbr_attack",
+      "faction": "usa",
+      "requires": [
+        "usa_air_post"
+      ],
+      "name": "Thunderbolt rocket attack",
+      "description": "P-47s dive on one point with rockets and bombs: tanks, guns, a strongpoint."
+    },
+    {
+      "id": "usa_bombing",
+      "base": "gbr_bombing",
+      "faction": "usa",
+      "requires": [
+        "usa_air_post"
+      ],
+      "name": "Flying Fortress carpet bombing",
+      "description": "Heavy bombers lay a carpet of bombs along a line. Drag to choose it - and keep your own men well clear.",
+      "planes": 4,
+      "shots": 7,
+      "weapon": "bomb_500",
+      "cost": 1500,
+      "length": 12
+    },
+    {
+      "id": "usa_strafing",
+      "base": "gbr_strafing",
+      "faction": "usa",
+      "requires": [
+        "usa_air_post"
+      ],
+      "name": "Mustang strafing run",
+      "description": "P-51s rake a line with their .50s: deadly to men and lorries in the open. Drag to choose the line.",
+      "weapon": "strafe_mg",
+      "shots": 14
+    },
+    {
+      "id": "usa_paradrop",
+      "base": "gbr_paradrop",
+      "faction": "usa",
+      "requires": [
+        "usa_air_post"
+      ],
+      "name": "Airborne drop",
+      "description": "Skytrains drop a platoon of paratroopers where you point.",
+      "units": [
+        "usa_rifleman*8",
+        "usa_bar_team*2",
+        "usa_at_team*2"
+      ]
+    },
+    {
+      "id": "usa_supply",
+      "base": "gbr_supply",
+      "faction": "usa",
+      "requires": [
+        "usa_air_post"
+      ],
+      "name": "Skytrain supply drop",
+      "description": "C-47s drop crates of supplies. Whoever reaches a crate first takes it - keep the drop zone safe.",
+      "crates": 5
+    },
+    {
+      "id": "usa_naval",
+      "base": "gbr_naval",
+      "faction": "usa",
+      "requires": [
+        "usa_air_post"
+      ],
+      "name": "US Navy destroyer",
+      "description": "A destroyer off the coast shells the target. Only within reach of the open sea.",
+      "model": "usa_warship"
+    },
+    {
+      "id": "usa_landing",
+      "base": "gbr_landing",
+      "faction": "usa",
+      "requires": [
+        "usa_air_post"
+      ],
+      "name": "Higgins boat landing",
+      "description": "LCVPs put a company ashore on the beach nearest the target. Only where there is open sea and a beach.",
+      "units": [
+        "usa_rifleman*10",
+        "usa_bar_team*2",
+        "usa_at_team*2",
+        "usa_halftrack*1"
+      ],
+      "model": "usa_landing_craft"
     }
   ]
 }

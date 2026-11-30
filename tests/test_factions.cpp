@@ -212,3 +212,53 @@ TEST_CASE("faction looks: every army's look parses, and a look reads its kit and
   CHECK_FALSE(factionLookFromJson("x", json::parse(R"({"families": {"tank": "martian"}})"), can, err));
   CHECK(artStyleId(ArtStyle::American) == std::string("american"));
 }
+
+TEST_CASE("factions: the United States - its roster, base and call-ins are complete and its own") {
+  GameRules r;
+  const FactionDef* usa = r.types.factions().get("usa");
+  REQUIRE(usa != nullptr);
+  CHECK(usa->playable);
+  CHECK(usa->doctrine.callIns >= 2);
+  CHECK(usa->doctrine.guns == 2);
+  CHECK(usa->voices == "en_us");
+  int combat = 0, buildings = 0;
+  for (const UnitTypeDef& d : r.types.all()) {
+    if (d.faction != "usa") continue;
+    if (d.isStructure()) ++buildings;
+    else if (!d.weapons.empty()) ++combat;
+    // Everything it needs is American: nothing built on a British entry still points at British buildings.
+    for (int p : d.prereqs) CHECK_MESSAGE(r.types.get(p).faction == "usa", d.id);
+    if (d.deploysTo >= 0) CHECK(r.types.get(d.deploysTo).faction == "usa");
+    if (d.freeUnit >= 0) CHECK(r.types.get(d.freeUnit).faction == "usa");
+  }
+  CHECK(combat >= 16);  // riflemen to Pershings, Hellcat and Jackson both
+  CHECK(buildings >= 20);
+  for (const char* id : {"usa_rifleman", "usa_bar_team", "usa_mg_team", "usa_at_team", "usa_engineer", "usa_sniper",
+                         "usa_scout_car", "usa_halftrack", "usa_light_tank", "usa_medium_tank", "usa_sherman_76",
+                         "usa_tank_destroyer", "usa_jackson", "usa_artillery", "usa_calliope", "usa_heavy_tank",
+                         "usa_long_tom", "usa_mcv", "usa_yard", "usa_barracks", "usa_factory", "usa_air_post"})
+    CHECK_MESSAGE(r.types.find(id) >= 0, id);
+  // Inheritance at work: the Sherman 76 is a Sherman with another gun.
+  const UnitTypeDef& s75 = r.types.get(r.types.find("usa_medium_tank"));
+  const UnitTypeDef& s76 = r.types.get(r.types.find("usa_sherman_76"));
+  CHECK(s76.maxHealth == s75.maxHealth);
+  CHECK(s76.armor == s75.armor);
+  CHECK(r.weapons.get(s76.weapons[0]).id == "cannon_76m1");
+  CHECK(r.weapons.get(s76.weapons[0]).damage > r.weapons.get(s75.weapons[0]).damage);
+  CHECK(r.types.get(r.types.find("usa_jackson")).model == "m36");
+  // Call-ins: eight, all American, the drops and landings bringing American men.
+  const std::vector<int> calls = r.types.support().ofFaction("usa");
+  CHECK(calls.size() == 8);
+  for (int c : calls)
+    for (const auto& [type, n] : r.types.support().get(c).units) CHECK(r.types.get(type).faction == "usa");
+  // The look: olive drab, M1 helmets, bazookas, the white star, American vehicles.
+  FactionLook look;
+  std::string err;
+  REQUIRE(factionLookFromJson("usa", usa->look, look, err));
+  CHECK(look.helmetShape == HelmetShape::M1);
+  CHECK(look.antiTank == AntiTankKit::Bazooka);
+  CHECK(look.marking == Marking::WhiteStar);
+  CHECK(look.wingMarking == Marking::StarBar);
+  CHECK(look.styleFor("tank") == ArtStyle::American);
+  CHECK(look.buildings == ArtStyle::American);
+}

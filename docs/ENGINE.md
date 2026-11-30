@@ -1847,3 +1847,18 @@ call-in free. Tests: `tests/test_support.cpp` (9).
 `fireShot()` is the one place a round is fired (weapons, thrown grenades,
 barrages). Tests: `tests/test_combat_orders.cpp` (4),
 `tests/test_condition.cpp` (5), `tests/test_abilities.cpp` (5).
+
+## After 9.15: armies as data (Milestone 9.16)
+
+| Piece | Where | What |
+| --- | --- | --- |
+| Factions | `pioneer/sim/factions.hpp`, `FactionRegistry` in `UnitTypeRegistry::factions()` | `rules/factions.json`, the fourth of `kRuleFiles` (merged by id, in the rules hash): names, `playable`, insignia, voices, music, `AiDoctrine` (with `weightFor(unitId, model)` and `callIns`), raw `theme` and `look` JSON for the game and the art. `playable()`, `playableIndex()`, `playableId()`, `comboItems()`, `doctrineOf()` (the default doctrine for an unlisted army). |
+| Rule inheritance | `resolveRuleBases()` in `pioneer/core/content.hpp` | `"base": "<id>"` in any rule list: a copy merged with what the entry names (`mergeRules` semantics), chains allowed, loops and missing bases refused. Applied by every loader (units, weapons, call-ins, abilities, factions) on the merged documents, so mods that change a base reach its copies. |
+| Looks | `pioneer/assets/faction_look.hpp` (`pioneer_media`) | `FactionLook` read from a faction's `look`: colours, `HelmetShape`, `CrewHat`, `AntiTankKit`, `Marking` (vehicles and wings), `ArtStyle` families for vehicles, aircraft and buildings and per-slot `families` (`styleFor(slot)`). |
+| Art | `ArtOptions::factions`, `ArtOptions::used` | Every model is baked once per look; models only some armies field (`addUnit(..., common = false)`) only for the `model@faction` pairs the rules use. The first look dresses neutral props; art lookups fall back to it. |
+| Computer player | `ai.cpp` | Doctrines from data; `callIns` lowers the targets strikes wait for and the money kept back, and at 2 or more puts the liaison post before further income. |
+
+The German, Soviet and British sprites are byte-identical to 9.15 (checked by
+exporting every sprite before and after) and a 14-minute AI game between them
+plays out tick for tick as before. Tests: `tests/test_factions.cpp` (8) and an
+American computer-player case in `tests/test_game.cpp`.

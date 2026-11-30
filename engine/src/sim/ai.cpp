@@ -649,6 +649,12 @@ bool SkirmishAi::manageEconomy(Simulation& sim, uint8_t p) {
     if (warehouses < 1) wants.push_back(warehouse);
     if (roleCount[4] < 1) wants.push_back(typeOf("factory"));
     if (fuels < 1 && ps.credits > 800) wants.push_back(fuel);
+    // A liaison post for call-ins once the base is up (9.14). Armies keen on
+    // support (the doctrine's callIns) want it sooner, and before more income.
+    const int keen = doctrineFor(sim, faction).callIns;
+    const bool wantsAirPost = airPosts < 1 && roleCount[4] > 0 && ps.credits > 1800 - 200 * keen &&
+                              minutes >= (ai.difficulty == AiDifficulty::Easy ? 14 : 8) - 2 * std::max(0, keen - 1);
+    if (wantsAirPost && keen >= 2) wants.push_back(typeByRole("airpost"));
     if (grow) {
       // The best earner there is room for.
       wants.push_back(fuel);
@@ -657,12 +663,7 @@ bool SkirmishAi::manageEconomy(Simulation& sim, uint8_t p) {
     }
     if (roleCount[3] < tune.barracks && ps.credits > 1200) wants.push_back(typeOf("barracks"));
     if (roleCount[4] < tune.factories && ps.credits > 2500) wants.push_back(typeOf("factory"));
-    // A liaison post for call-ins once the base is up (9.14).
-    // Armies keen on support (the doctrine's callIns) put one up two minutes sooner a step.
-    const int keen = doctrineFor(sim, faction).callIns;
-    if (airPosts < 1 && roleCount[4] > 0 && ps.credits > 1800 - 200 * keen &&
-        minutes >= (ai.difficulty == AiDifficulty::Easy ? 14 : 8) - 2 * std::max(0, keen - 1))
-      wants.push_back(typeByRole("airpost"));
+    if (wantsAirPost && keen < 2) wants.push_back(typeByRole("airpost"));
     // Money piling up faster than the lines can spend it: more works and
     // barracks (each further one speeds its line up).
     if (ai.difficulty != AiDifficulty::Easy) {

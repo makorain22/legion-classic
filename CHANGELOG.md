@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.9.5 – in progress (Milestone 9.16: armies as data, and the United States)
+
+- **Part 1, armies as data** (30 Nov): `rules/factions.json`, a fourth rule
+  file merged by id through the mods: each army's names, whether it is
+  playable, insignia, voices, favoured music, the computer's doctrine (with
+  unit preferences and a new keenness on call-ins), interface theme and voxel
+  look. The engine names no army any more: the faction list, the doctrines,
+  the interface themes and the model builders' faction switches all read it.
+  **Rule inheritance:** `"base": "<id>"` makes an entry a copy of another that
+  changes only what it says (units, buildings, weapons, call-ins, abilities,
+  factions). **Kit and families as data:** helmets, crew headgear, anti-tank
+  kit, markings, colours and the family of vehicles, aircraft and buildings
+  each army fields, per slot if need be (Shermans for the Commonwealth later).
+  The German, Soviet and British art is unchanged to the pixel, and the
+  computer plays them exactly as before.
+- **Part 2, the United States** (30 Nov): a full army - GI riflemen with the
+  Garand, BAR and .30 cal teams, bazookas, engineers, snipers, M8 Greyhound,
+  M3 half-track, Stuart, Shermans with the 75 and the 76, Hellcat and Jackson,
+  Priest, Calliope, Pershing and the Long Tom - with its own base (Quonset
+  barracks), eight call-ins (Lightning, Thunderbolt, Flying Fortress, Mustang,
+  airborne, Skytrain, destroyer, Higgins boats), voxel models in olive drab
+  under the white star, B-17s and P-38s, an olive-drab interface, an American
+  voice set and encyclopedia entries. Its computer player fights with
+  firepower: guns, rockets and air support early and often, armour in mass,
+  few field works. A first balance against the others (the full pass is
+  9.19).
+
 ## 0.9.4 – in progress (Milestone 9.15: combat and controls)
 
 - **Part 1, fire orders** (27 Nov): **fire at the ground** (V, or *Fire
