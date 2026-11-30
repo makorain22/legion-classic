@@ -242,6 +242,12 @@ void Simulation::stepProjectiles() {
 
 void Simulation::impact(int weapon, uint8_t owner, Vec2i at, Entity directTarget, Vec2i from, Entity shooter) {
   const WeaponDef& wd = weapons_.get(weapon);
+  // Burning fuel finds men wherever they are (9.17): no cover counts while it lands.
+  struct Burning {
+    bool& flag;
+    Burning(bool& f, bool on) : flag(f) { flag = on; }
+    ~Burning() { flag = false; }
+  } burning(burning_, wd.flame);
   int32_t bonus = 100 + groupBonus(shooter);  // bound units hit harder
   // Charging men at close quarters hit half as hard again (9.15).
   if (shooter.valid() && reg_.alive(shooter) && charging(shooter.index) && distance(at.x - from.x, at.y - from.y) <= 384u)
@@ -346,14 +352,16 @@ void Simulation::damage(uint32_t victim, int32_t amount, Entity shooter) {
   // Infantry in a trench or behind sandbags take less; inside a building, half.
   if (vd.infantry()) {
     const CPosition& vp = reg_.pool<CPosition>().get(victim);
-    const uint8_t cover = coverAt(vp.x >> LEPTON_SHIFT, vp.y >> LEPTON_SHIFT);
+    const uint8_t cover = burning_ ? 0 : coverAt(vp.x >> LEPTON_SHIFT, vp.y >> LEPTON_SHIFT);
     if (cover && !reg_.pool<CGarrisoned>().has(victim)) amount = std::max(1, static_cast<int32_t>(static_cast<int64_t>(amount) * (100 - cover) / 100));
-    const int32_t shelter = shelterPercent(victim);
+    const int32_t shelter = burning_ ? 100 : shelterPercent(victim);
     if (shelter < 100) amount = std::max(1, static_cast<int32_t>(static_cast<int64_t>(amount) * shelter / 100));
     const int32_t low = conditionShelterPercent(victim);  // prone or pinned: harder to hit (9.15)
     if (low < 100) amount = std::max(1, static_cast<int32_t>(static_cast<int64_t>(amount) * low / 100));
+    const int32_t escorted = escortPercent(victim);  // beside an armoured carrier (9.17)
+    if (escorted < 100) amount = std::max(1, static_cast<int32_t>(static_cast<int64_t>(amount) * escorted / 100));
   }
-  if (const int32_t dug = abilityShelterPercent(victim); dug < 100)  // dug in (9.15)
+  if (const int32_t dug = burning_ ? 100 : abilityShelterPercent(victim); dug < 100)  // dug in (9.15)
     amount = std::max(1, static_cast<int32_t>(static_cast<int64_t>(amount) * dug / 100));
   // Remember who is shooting at us, so we can answer.
   if (shooter.valid() && reg_.alive(shooter) && reg_.has<CUnit>(shooter) &&

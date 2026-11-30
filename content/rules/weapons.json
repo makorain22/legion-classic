@@ -1,5 +1,5 @@
 {
-  "_comment": "Weapons and warheads. range and splash are in tiles; cooldown in ticks (15 per second); speed in leptons per tick (256 = 1 tile). Warhead values are percent damage against each armour class; armour-piercing rounds come in three weights (ap_light: 37-45 mm and anti-tank rifles, ap: 57-76 mm and rocket teams, ap_heavy: 85 mm and up, long 75s and 17-pounders) and only the heavy ones go through a heavy tank's front at full effect; 'facing' is percent damage by the side of a vehicle that is struck (front / side / rear), so flanking pays. accuracy is the percent chance an instant-hit weapon hits (rifles miss 30% of the time: green troops). A gun's 'vsInfantry' names the round it switches to against soldiers. burst: shells fired at once per shot (rocket salvoes), scattered over burstSpread tiles. sound / impact (presentation only): the firing sound and the sound where it lands, names from content/audio/audio.json; left out, they are chosen by the kind of weapon and its warhead.",
+  "_comment": "Weapons and warheads. range and splash are in tiles; cooldown in ticks (15 per second); speed in leptons per tick (256 = 1 tile). Warhead values are percent damage against each armour class; armour-piercing rounds come in three weights (ap_light: 37-45 mm and anti-tank rifles, ap: 57-76 mm and rocket teams, ap_heavy: 85 mm and up, long 75s and 17-pounders) and only the heavy ones go through a heavy tank's front at full effect; 'facing' is percent damage by the side of a vehicle that is struck (front / side / rear), so flanking pays. accuracy is the percent chance an instant-hit weapon hits (rifles miss 30% of the time: green troops). A gun's 'vsInfantry' names the round it switches to against soldiers. burst: shells fired at once per shot (rocket salvoes), scattered over burstSpread tiles. sound / impact (presentation only): the firing sound and the sound where it lands, names from content/audio/audio.json; left out, they are chosen by the kind of weapon and its warhead. flame (9.17): a flamethrower - drawn as a jet of fire, and men in trenches, behind sandbags, dug in or in buildings get no protection from it (the 'flame' warhead).",
   "warheads": {
     "bullet": {
       "infantry": 100,
@@ -60,6 +60,14 @@
         "rear": 200
       },
       "structure": 90
+    },
+    "flame": {
+      "infantry": 130,
+      "soft": 60,
+      "light": 18,
+      "medium": 8,
+      "heavy": 5,
+      "structure": 60
     }
   },
   "weapons": [
@@ -887,6 +895,81 @@
       "id": "howitzer_155",
       "base": "howitzer_150",
       "name": "155 mm howitzer"
+    },
+    {
+      "id": "owen_gun",
+      "base": "bren",
+      "name": "Owen submachine gun",
+      "damage": 7,
+      "range": 3.5,
+      "cooldown": 4,
+      "accuracy": 55,
+      "sound": "mg"
+    },
+    {
+      "id": "vickers",
+      "base": "mg_heavy",
+      "name": "Vickers machine gun",
+      "damage": 9,
+      "range": 7.0
+    },
+    {
+      "id": "cannon_2pdr",
+      "base": "cannon_37",
+      "name": "2-pounder gun",
+      "damage": 60,
+      "range": 8.0
+    },
+    {
+      "id": "wasp_flame",
+      "name": "Wasp flame projector",
+      "warhead": "flame",
+      "damage": 55,
+      "range": 4.0,
+      "cooldown": 12,
+      "projectile": "shell",
+      "speed": 110,
+      "splash": 0.9,
+      "muzzle": 0,
+      "flame": true,
+      "sound": "flame"
+    },
+    {
+      "id": "rifle_mas36",
+      "base": "rifle",
+      "name": "MAS-36 rifle",
+      "damage": 14,
+      "cooldown": 21
+    },
+    {
+      "id": "fm_24_29",
+      "base": "bren",
+      "name": "FM 24/29 light machine gun",
+      "damage": 9,
+      "cooldown": 6,
+      "accuracy": 60
+    },
+    {
+      "id": "cannon_47",
+      "base": "cannon_45",
+      "name": "47 mm SA35 gun",
+      "damage": 72,
+      "range": 8.0
+    },
+    {
+      "id": "howitzer_75_hull",
+      "base": "cannon_75qf_he",
+      "name": "75 mm hull howitzer",
+      "damage": 95,
+      "range": 7.5,
+      "cooldown": 50
+    },
+    {
+      "id": "cannon_3in",
+      "base": "cannon_76m1",
+      "name": "3-inch M7 gun (AP)",
+      "damage": 118,
+      "range": 9.5
     }
   ]
 }

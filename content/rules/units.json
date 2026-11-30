@@ -1,5 +1,5 @@
 {
-  "_comment": "Unit types. speed: leptons per tick (256 leptons = 1 tile, 15 ticks = 1 second). turnTicks: ticks per 1/16 turn (0 = instant). sight in tiles. armor: infantry, soft (cars, carriers, lorries, self-propelled guns: bullets hurt them), light (light tanks), medium (medium tanks), heavy (heavy tanks and casemate tank destroyers) or structure. Health scale: a medium tank has half its army's heavy tank, a light tank a quarter. cost in supplies; buildTime in seconds at full power; builtAt: the structure role that makes it (barracks, factory); requires: structures the side must own first. capacity: supplies a supply truck brings from a logistics office to the headquarters each trip. deploysTo: the structure a construction truck unfolds into. repair: hit points per tick an engineer restores to a friendly structure. nato: the symbol on unit cards and chips (infantry, mg, antitank, engineer, sniper, recon, mech, armour, antitank_armour, artillery, hq); recon units are scouts: they fall back by themselves when an enemy comes close.",
+  "_comment": "Unit types. speed: leptons per tick (256 leptons = 1 tile, 15 ticks = 1 second). turnTicks: ticks per 1/16 turn (0 = instant). sight in tiles. armor: infantry, soft (cars, carriers, lorries, self-propelled guns: bullets hurt them), light (light tanks), medium (medium tanks), heavy (heavy tanks and casemate tank destroyers) or structure. Health scale: a medium tank has half its army's heavy tank, a light tank a quarter. cost in supplies; buildTime in seconds at full power; builtAt: the structure role that makes it (barracks, factory); requires: structures the side must own first. capacity: supplies a supply truck brings from a logistics office to the headquarters each trip. deploysTo: the structure a construction truck unfolds into. repair: hit points per tick an engineer restores to a friendly structure. nato: the symbol on unit cards and chips (infantry, mg, antitank, engineer, sniper, recon, mech, armour, antitank_armour, artillery, hq); recon units are scouts: they fall back by themselves when an enemy comes close. nightSight (9.17): percent of the sight that night and bad weather take away which the unit keeps (night-trained men). escort (9.17): {radius in tiles, cover percent} - friendly infantry that close take that much less damage (an armoured carrier).",
   "units": [
     {
       "id": "ger_rifleman",
@@ -1631,6 +1631,436 @@
       "deploysTo": "usa_yard",
       "name": "Construction Truck",
       "description": "Unfolds into a Construction Yard where it is deployed. The heart of a base: guard it."
+    },
+    {
+      "id": "cw_rifleman",
+      "base": "gbr_rifleman",
+      "faction": "cw",
+      "requires": [],
+      "name": "Canadian Rifleman",
+      "description": "A volunteer of the First Canadian Army with the Lee-Enfield: steady, well drilled and hard to shift once he has dug in."
+    },
+    {
+      "id": "cw_digger",
+      "base": "gbr_rifleman",
+      "faction": "cw",
+      "model": "digger",
+      "weapons": [
+        "owen_gun"
+      ],
+      "cost": 13,
+      "buildTime": 2,
+      "nightSight": 35,
+      "requires": [],
+      "name": "Australian Infantry",
+      "description": "Diggers with the Owen gun and the slouch hat, from the desert and the jungle: deadly at close range, at home in the dark."
+    },
+    {
+      "id": "cw_gurkha",
+      "base": "gbr_rifleman",
+      "faction": "cw",
+      "model": "gurkha",
+      "health": 115,
+      "cost": 18,
+      "buildTime": 2.5,
+      "nightSight": 60,
+      "aiWeight": 3,
+      "abilities": [
+        "grenade",
+        "sprint",
+        "kukri",
+        "dig_in"
+      ],
+      "requires": [
+        "cw_tower"
+      ],
+      "name": "Gurkha Rifleman",
+      "description": "A Gurkha of the Indian Army: a rifle, the kukri, and the night. Moves unseen, sees in the dark, and closes with the blade when the moment comes."
+    },
+    {
+      "id": "cw_mg_team",
+      "base": "gbr_mg_team",
+      "faction": "cw",
+      "weapons": [
+        "vickers"
+      ],
+      "speed": 8,
+      "health": 120,
+      "cost": 45,
+      "buildTime": 3.5,
+      "requires": [],
+      "name": "Vickers Team",
+      "description": "The water-cooled Vickers of an Indian machine-gun battalion: slow to move, but it fires all day and reaches further than a Bren."
+    },
+    {
+      "id": "cw_at_team",
+      "base": "gbr_at_team",
+      "faction": "cw",
+      "requires": [],
+      "name": "PIAT Team",
+      "description": "A spring-fired anti-tank projector and its number two. Short-ranged, but it stops a tank from the side or rear."
+    },
+    {
+      "id": "cw_engineer",
+      "base": "gbr_engineer",
+      "faction": "cw",
+      "requires": [],
+      "name": "Sapper",
+      "description": "Builds field works, repairs vehicles and buildings, lays and lifts mines. Unarmed."
+    },
+    {
+      "id": "cw_scout_car",
+      "base": "gbr_scout_car",
+      "faction": "cw",
+      "model": "marmon",
+      "weapons": [
+        "cannon_2pdr",
+        "mg_light"
+      ],
+      "speed": 32,
+      "health": 100,
+      "cost": 450,
+      "requires": [],
+      "name": "Marmon-Herrington",
+      "description": "A South African armoured car on a Ford lorry chassis, with a 2-pounder in an open turret. Rugged and well-armed for a scout."
+    },
+    {
+      "id": "cw_wasp",
+      "base": "gbr_halftrack",
+      "faction": "cw",
+      "model": "wasp",
+      "weapons": [
+        "wasp_flame"
+      ],
+      "speed": 30,
+      "health": 110,
+      "cost": 550,
+      "buildTime": 11,
+      "aiWeight": 2,
+      "nato": "mech",
+      "requires": [
+        "cw_tower"
+      ],
+      "name": "Wasp",
+      "description": "A Universal Carrier with a flame gun in the front and the fuel tank behind. Burns men out of trenches, buildings and bunkers at close range: cover is no help against it."
+    },
+    {
+      "id": "cw_kangaroo",
+      "base": "gbr_halftrack",
+      "faction": "cw",
+      "model": "kangaroo",
+      "weapons": [
+        "mg_light"
+      ],
+      "speed": 22,
+      "health": 260,
+      "armor": "medium",
+      "radius": 100,
+      "turnTicks": 2,
+      "escort": {
+        "radius": 2.0,
+        "cover": 35
+      },
+      "cost": 650,
+      "buildTime": 14,
+      "aiWeight": 2,
+      "requires": [
+        "cw_warehouse"
+      ],
+      "name": "Kangaroo",
+      "description": "A Ram with its turret taken off: the first armoured personnel carrier. Infantry advancing beside it walk in its lee and take a third less damage."
+    },
+    {
+      "id": "cw_ram",
+      "base": "gbr_medium_tank",
+      "faction": "cw",
+      "model": "ram",
+      "weapons": [
+        "cannon_6pdr",
+        "mg_light"
+      ],
+      "speed": 20,
+      "health": 330,
+      "cost": 700,
+      "buildTime": 16,
+      "aiWeight": 3,
+      "requires": [
+        "cw_warehouse"
+      ],
+      "name": "Ram II",
+      "description": "The Canadian cruiser tank: a cast hull on American running gear and a 6-pounder. Cheaper than a Sherman, and the hull every Kangaroo was made from."
+    },
+    {
+      "id": "cw_medium_tank",
+      "base": "gbr_medium_tank",
+      "faction": "cw",
+      "weapons": [
+        "cannon_75m3",
+        "mg_light"
+      ],
+      "speed": 20,
+      "health": 380,
+      "cost": 850,
+      "requires": [
+        "cw_warehouse"
+      ],
+      "name": "Grizzly",
+      "description": "The Sherman built in Montreal: the 75 mm, rubber tracks for Canadian mud, and plenty of them."
+    },
+    {
+      "id": "cw_firefly",
+      "base": "gbr_firefly",
+      "faction": "cw",
+      "requires": [
+        "cw_depot",
+        "cw_tower"
+      ],
+      "name": "Sherman Firefly",
+      "description": "A Sherman with the 17-pounder: one in each troop, for the Tigers and Panthers."
+    },
+    {
+      "id": "cw_artillery",
+      "base": "gbr_artillery",
+      "faction": "cw",
+      "requires": [
+        "cw_tower"
+      ],
+      "name": "Sexton",
+      "description": "The 25-pounder on a Canadian-built Ram chassis. Quick to fire and quick to move: it follows the infantry forward."
+    },
+    {
+      "id": "cw_recruit",
+      "base": "gbr_recruit",
+      "faction": "cw",
+      "requires": [],
+      "name": "Reinforcements",
+      "description": "Men from the reinforcement depots, sent up through the post office. Short on training; in numbers they hold a line."
+    },
+    {
+      "id": "cw_supply_truck",
+      "base": "gbr_supply_truck",
+      "faction": "cw",
+      "requires": [],
+      "name": "CMP Lorry",
+      "description": "A Canadian Military Pattern lorry between a logistics office and your headquarters, 400 supplies a trip. Unarmed: escort it."
+    },
+    {
+      "id": "cw_mcv",
+      "base": "gbr_mcv",
+      "faction": "cw",
+      "requires": [
+        "cw_factory"
+      ],
+      "deploysTo": "cw_yard",
+      "name": "Construction Lorry",
+      "description": "Unfolds into a Construction Yard where it is deployed. The heart of a base: guard it."
+    },
+    {
+      "id": "fra_rifleman",
+      "base": "usa_rifleman",
+      "faction": "fra",
+      "weapons": [
+        "m1_garand"
+      ],
+      "cost": 11,
+      "requires": [],
+      "name": "Fusilier",
+      "description": "A soldier of the Free French in American kit, with the M1 Garand: four years in exile, home at last."
+    },
+    {
+      "id": "fra_legionnaire",
+      "base": "gbr_rifleman",
+      "faction": "fra",
+      "model": "kepi",
+      "weapons": [
+        "rifle_mas36"
+      ],
+      "health": 120,
+      "cost": 16,
+      "buildTime": 2.2,
+      "aiWeight": 3,
+      "abilities": [
+        "grenade",
+        "sprint",
+        "rally",
+        "dig_in"
+      ],
+      "requires": [
+        "fra_tower"
+      ],
+      "name": "Legionnaire",
+      "description": "The Foreign Legion in its white kepi: veterans of Bir Hakeim, tough and steady. They take more killing than anyone and stand where others run."
+    },
+    {
+      "id": "fra_goumier",
+      "base": "gbr_rifleman",
+      "faction": "fra",
+      "model": "goumier",
+      "weapons": [
+        "rifle_mas36"
+      ],
+      "speed": 12,
+      "health": 95,
+      "cost": 13,
+      "nightSight": 55,
+      "aiWeight": 3,
+      "abilities": [
+        "grenade",
+        "sprint",
+        "raid"
+      ],
+      "requires": [],
+      "name": "Goumier",
+      "description": "A Moroccan goumier in his striped djellaba: a mountain fighter who moves fast, sees in the dark, and rushes the enemy with the knife."
+    },
+    {
+      "id": "fra_mg_team",
+      "base": "gbr_mg_team",
+      "faction": "fra",
+      "weapons": [
+        "fm_24_29"
+      ],
+      "cost": 38,
+      "requires": [],
+      "name": "FM 24/29 Team",
+      "description": "The French light machine gun and its loader: light, accurate, it keeps up with the section."
+    },
+    {
+      "id": "fra_at_team",
+      "base": "usa_at_team",
+      "faction": "fra",
+      "requires": [],
+      "name": "Bazooka Team",
+      "description": "Two men and an American rocket launcher. Light and quick to reload; it wants a tank's side."
+    },
+    {
+      "id": "fra_engineer",
+      "base": "gbr_engineer",
+      "faction": "fra",
+      "requires": [],
+      "name": "Sapeur",
+      "description": "Builds field works, repairs vehicles and buildings, lays and lifts mines. Unarmed."
+    },
+    {
+      "id": "fra_scout_car",
+      "base": "usa_scout_car",
+      "faction": "fra",
+      "requires": [],
+      "name": "M8 Greyhound",
+      "description": "The spahis' armoured car: a 37 mm in an open turret and the speed to range far ahead of the columns."
+    },
+    {
+      "id": "fra_halftrack",
+      "base": "usa_halftrack",
+      "faction": "fra",
+      "aiWeight": 2,
+      "requires": [],
+      "name": "M3 Half-track",
+      "description": "The half-track of the marching regiments: the infantry of a mobile column ride in it and fight beside it."
+    },
+    {
+      "id": "fra_somua",
+      "base": "gbr_medium_tank",
+      "faction": "fra",
+      "model": "somua",
+      "weapons": [
+        "cannon_47",
+        "mg_light"
+      ],
+      "speed": 18,
+      "health": 300,
+      "cost": 650,
+      "buildTime": 14,
+      "aiWeight": 2,
+      "requires": [
+        "fra_warehouse"
+      ],
+      "name": "Somua S35",
+      "description": "The best French tank of 1940, kept and brought back into the fight: a cast hull and a good 47 mm. Cheap and still dangerous."
+    },
+    {
+      "id": "fra_medium_tank",
+      "base": "usa_medium_tank",
+      "faction": "fra",
+      "requires": [
+        "fra_warehouse"
+      ],
+      "name": "M4A2 Sherman",
+      "description": "The diesel Sherman of the 2nd Armoured Division: the tanks that drove into Paris."
+    },
+    {
+      "id": "fra_tank_destroyer",
+      "base": "gbr_tank_destroyer",
+      "faction": "fra",
+      "model": "m10",
+      "weapons": [
+        "cannon_3in"
+      ],
+      "speed": 19,
+      "health": 240,
+      "cost": 950,
+      "requires": [
+        "fra_warehouse"
+      ],
+      "name": "M10 Wolverine",
+      "description": "A 3-inch gun in an open turret on the Sherman's chassis. Kills medium tanks at range; thin-skinned up close."
+    },
+    {
+      "id": "fra_b1bis",
+      "base": "gbr_heavy_tank",
+      "faction": "fra",
+      "model": "b1bis",
+      "weapons": [
+        "cannon_47",
+        "howitzer_75_hull"
+      ],
+      "speed": 9,
+      "health": 640,
+      "cost": 1500,
+      "buildTime": 28,
+      "requires": [
+        "fra_depot",
+        "fra_tower"
+      ],
+      "name": "Char B1 bis",
+      "description": "The heavy tank of 1940: a 75 mm in the hull, a 47 mm in the turret and armour that shrugged off German guns. Slow, thirsty, and a fortress."
+    },
+    {
+      "id": "fra_artillery",
+      "base": "usa_artillery",
+      "faction": "fra",
+      "requires": [
+        "fra_tower"
+      ],
+      "name": "M7 Priest",
+      "description": "A 105 mm howitzer on a Sherman's running gear: it keeps up with the columns."
+    },
+    {
+      "id": "fra_recruit",
+      "base": "gbr_recruit",
+      "faction": "fra",
+      "requires": [],
+      "name": "FFI Volunteers",
+      "description": "Men of the Resistance, come out of hiding to join the army as it passes. Brave, half-trained and armed with whatever there is."
+    },
+    {
+      "id": "fra_supply_truck",
+      "base": "usa_supply_truck",
+      "faction": "fra",
+      "requires": [],
+      "name": "GMC Supply Truck",
+      "description": "Runs between a logistics office and your headquarters, 400 supplies every trip. Unarmed: escort it."
+    },
+    {
+      "id": "fra_mcv",
+      "base": "usa_mcv",
+      "faction": "fra",
+      "requires": [
+        "fra_factory"
+      ],
+      "deploysTo": "fra_yard",
+      "name": "Construction Truck",
+      "description": "Unfolds into a Construction Yard where it is deployed. The heart of a base: guard it."
     }
   ],
   "abilities": [
@@ -1704,6 +2134,28 @@
       "range": 22,
       "cooldown": 60,
       "description": "Four smoke rounds on a point: a screen across the enemy's view for half a minute."
+    },
+    {
+      "id": "kukri",
+      "name": "Kukri charge",
+      "icon": "Charge",
+      "kind": "charge",
+      "percent": 40,
+      "duration": 7,
+      "range": 10,
+      "cooldown": 70,
+      "description": "The Gurkhas close with the kukri: forty per cent faster for seven seconds, deaf to fire, and half as hard again at close quarters."
+    },
+    {
+      "id": "raid",
+      "name": "Raid",
+      "icon": "Charge",
+      "kind": "charge",
+      "percent": 60,
+      "duration": 6,
+      "range": 10,
+      "cooldown": 80,
+      "description": "The goumiers rush the point, knives out: sixty per cent faster for six seconds, deaf to fire, and half as hard again at close quarters. Best from cover, best at night."
     }
   ]
 }

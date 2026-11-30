@@ -532,6 +532,28 @@ int32_t Simulation::shelterPercent(uint32_t victim) const {
   return level >= 3 ? 40 : level == 2 ? 45 : 50;
 }
 
+// Infantry beside a friendly armoured carrier (an "escort" in the rules, 9.17)
+// walk in its lee: the best escort within reach counts.
+int32_t Simulation::escortPercent(uint32_t victim) const {
+  const int32_t reach = types_.escortReach();
+  if (reach <= 0) return 100;
+  auto& units = reg_.pool<CUnit>();
+  auto& pos = reg_.pool<CPosition>();
+  const CUnit& v = units.get(victim);
+  if (v.owner >= MAX_PLAYERS || reg_.pool<CGarrisoned>().has(victim)) return 100;
+  const CPosition& at = pos.get(victim);
+  int32_t best = 0;
+  spatial_.query(at.x, at.y, reach, [&](uint32_t o) {
+    if (o == victim || !units.has(o) || !pos.has(o)) return;
+    const CUnit& e = units.get(o);
+    const UnitTypeDef& d = types_.get(e.type);
+    if (d.escortCover <= best || e.health <= 0 || e.owner != v.owner) return;
+    const CPosition& q = pos.get(o);
+    if (distance(q.x - at.x, q.y - at.y) <= static_cast<uint32_t>(d.escortRadius)) best = d.escortCover;
+  });
+  return 100 - best;
+}
+
 // ---------------------------------------------------------------------------
 // Income from buildings (logistics points and convoys: logistics.cpp)
 // ---------------------------------------------------------------------------

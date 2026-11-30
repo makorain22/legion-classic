@@ -353,6 +353,27 @@ void emblem(ImDrawList* dl, ImVec2 c, float s) {
     // A white star on a dark blue disc.
     dl->AddCircleFilled(c, 0.5f * s, IM_COL32(30, 44, 96, 255), 32);
     star(0.44f, 0.18f, IM_COL32(240, 238, 230, 255), IM_COL32(212, 210, 200, 255), 0);
+  } else if (gInsignia == "maple") {
+    // A red maple leaf on a white disc (9.17): eleven points round a short stem.
+    dl->AddCircleFilled(c, 0.5f * s, IM_COL32(236, 234, 226, 255), 32);
+    const ImU32 red = IM_COL32(190, 30, 28, 255);
+    static const float kLeaf[][2] = {{0.00f, -0.42f}, {0.08f, -0.24f}, {0.18f, -0.30f}, {0.15f, -0.08f}, {0.36f, -0.20f},
+                                     {0.30f, -0.04f}, {0.38f, 0.02f},  {0.18f, 0.16f},  {0.22f, 0.24f},  {0.03f, 0.20f},
+                                     {0.03f, 0.38f},  {-0.03f, 0.38f}, {-0.03f, 0.20f}, {-0.22f, 0.24f}, {-0.18f, 0.16f},
+                                     {-0.38f, 0.02f}, {-0.30f, -0.04f}, {-0.36f, -0.20f}, {-0.15f, -0.08f}, {-0.18f, -0.30f},
+                                     {-0.08f, -0.24f}};
+    constexpr int kN = static_cast<int>(sizeof(kLeaf) / sizeof(kLeaf[0]));
+    ImVec2 pts[kN];
+    for (int i = 0; i < kN; ++i) pts[i] = P(kLeaf[i][0], kLeaf[i][1]);
+    for (int i = 0; i < kN; ++i) dl->AddTriangleFilled(P(0.0f, 0.02f), pts[i], pts[(i + 1) % kN], red);
+  } else if (gInsignia == "lorraine") {
+    // The cross of Lorraine (9.17): two bars, the upper one shorter, in white on a blue disc with a red rim.
+    dl->AddCircleFilled(c, 0.5f * s, IM_COL32(178, 34, 30, 255), 32);
+    dl->AddCircleFilled(c, 0.43f * s, IM_COL32(30, 50, 110, 255), 32);
+    const ImU32 w = IM_COL32(240, 238, 230, 255);
+    dl->AddRectFilled(P(-0.045f, -0.34f), P(0.045f, 0.34f), w);
+    dl->AddRectFilled(P(-0.14f, -0.20f), P(0.14f, -0.12f), w);
+    dl->AddRectFilled(P(-0.22f, -0.02f), P(0.22f, 0.06f), w);
   } else {
     dl->AddCircle(c, 0.42f * s, kBrass, 20, std::max(1.0f, s * 0.07f));
     dl->AddCircleFilled(c, 0.16f * s, kBrass, 12);

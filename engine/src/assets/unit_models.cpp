@@ -1743,7 +1743,7 @@ void parapet(VoxelModel& m, Post post, int fx, int y0, int y1, uint32_t seed) {
 }
 
 UnitModel dugIn(const FactionLook& look, int f, Post post, Kit lead, Kit second, bool cap = false, bool smock = false,
-                bool levy = false) {
+                bool levy = false, SoldierSpec dress = {}) {
   const bool pair = second != lead || lead == Kit::MachineGun;
   const int GX = 30, GY = pair ? 24 : 16, GZ = 20;
   UnitModel um;
@@ -1768,6 +1768,14 @@ UnitModel dugIn(const FactionLook& look, int f, Post post, Kit lead, Kit second,
   a.levy = levy;
   a.aim = up;
   a.frame = 0;
+  // The new armies' dress (9.17): headgear, robe, kukri and skin for every man of the post.
+  auto dressed = [&](SoldierSpec& x) {
+    x.hat = dress.hat;
+    x.robe = dress.robe;
+    x.kukri = dress.kukri;
+    x.tan = dress.tan;
+  };
+  dressed(a);
   const float leadY = pair ? GY * 0.5f - 4.5f : GY * 0.5f;
   const int fx = cx + 4;
   if (lead == Kit::MachineGun) {
@@ -1793,6 +1801,7 @@ UnitModel dugIn(const FactionLook& look, int f, Post post, Kit lead, Kit second,
       SoldierSpec b;
       b.kit = second;
       b.aim = up;
+      dressed(b);
       place(leadY + 9, b);
     }
     parapet(m, post, fx + (lead == Kit::RocketTube || lead == Kit::AtRifle || lead == Kit::Bazooka ? 1 : 0), static_cast<int>(leadY) - 3,
@@ -1820,6 +1829,309 @@ UnitModel bagAt(const FactionLook& look, int f) {
 UnitModel dugBar(const FactionLook& look, int f) { return dugIn(look, f, Post::Trench, Kit::Automatic, Kit::Rifle); }
 UnitModel bagBar(const FactionLook& look, int f) { return dugIn(look, f, Post::Bags, Kit::Automatic, Kit::Rifle); }
 
+
+// ---------------------------------------------------------------------------
+// The Commonwealth and the French (9.17): the Canadian Ram and its turretless
+// Kangaroo, the Wasp flamethrower carrier, the South African Marmon-Herrington
+// armoured car; the Somua S35 and Char B1 bis of 1940 and the M10 the Free
+// French fought with. Their men: Australians in slouch hats with Owen guns,
+// Gurkhas with the kukri, riflemen in the white kepi, goumiers in robes.
+// ---------------------------------------------------------------------------
+// The Ram's hull: the M3's running gear under a cast upper hull with rounded
+// sides and a door in each.
+void ramHull(VoxelModel& b, const FactionLook& look, int X0, int X1, int f) {
+  vvss(b, static_cast<float>(X0), static_cast<float>(X1), f);
+  shermanNose(b, X0, X1);
+  armourBox(b, X1 - 13, X1, 2, 24, 9, 16, 1.4f, 0, 0.3f, BASE);     // the cast nose, more upright than a Sherman's
+  armourBox(b, X0, X1 - 11, 1, 25, 9, 17, 0, 0.5f, 0.45f, BASE);    // high, round-shouldered upper hull
+  b.box(X0 - 1, 1, 9, X1 - 11, 25, 10, BASE_DARK);
+  for (int y : {1, 24}) b.box(X0 + 15, y, 11, X0 + 20, y + 1, 15, BASE_DARK);  // the side doors
+  for (int y : {1, 24}) b.set(X0 + 19, y, 13, STEEL);                          // their handles
+  b.box(X1 - 10, 15, 15, X1 - 6, 20, 16, BASE_LIGHT);                // driver's hatch
+  for (int x = X0 + 2; x < X0 + 12; x += 2) b.box(x, 6, 17, x + 1, 20, 18, STEEL_DARK);  // engine deck
+  b.box(X0 - 2, 5, 6, X0, 21, 12, BASE_DARK);
+  headlight(b, X1 - 3, 3, 10);
+  headlight(b, X1 - 3, 22, 10);
+  stampSide(b, X0 + 9, 15, false, nationalMark(look, true));
+  stampSide(b, X0 + 9, 15, true, nationalMark(look, true));
+}
+
+UnitModel canadianRam(const FactionLook& look, int f) {
+  const int GX = 82, GY = 26, GZ = 28;
+  UnitModel um = blank(GX, GY, GZ, true);
+  VoxelModel& b = um.body;
+  VoxelModel& t = um.turret;
+  const int X0 = 22, X1 = 60;
+  ramHull(b, look, X0, X1, f);
+  // The small machine-gun turret on the left front of the hull.
+  cylinder(b, X1 - 9, 6, 2.6f, 17, 20, BASE);
+  cylX(b, X1 - 7, X1 - 3, 6, 18.5f, 0.45f, STEEL_DARK);
+  // A cast turret with a broad, flat mantlet and the 6-pounder.
+  const float tc = 40.0f;
+  armourBox(t, tc - 8, tc + 6, 5, 21, 17, 23, 0.5f, 0.5f, 0.5f, BASE);
+  roundPlan(t, tc - 1, 13, 8.2f, 8.0f, 17, 23);
+  t.box(static_cast<int>(tc) + 5, 7, 18, static_cast<int>(tc) + 8, 19, 22, BASE_DARK);   // mantlet
+  cylX(t, tc + 8, tc + 23, 13, 20, 0.6f, BASE_DARK);                 // 6-pdr
+  cylX(t, tc + 8, tc + 10, 9.5f, 20, 0.4f, STEEL_DARK);              // coaxial Browning
+  cylinder(t, tc - 3, 16, 2.0f, 23, 24, BASE);                       // cupola
+  crewman(t, look, tc - 3, 16, 24);
+  t.box(static_cast<int>(tc) - 4, 6, 23, static_cast<int>(tc), 10, 24, BASE_LIGHT);
+  cylinder(t, tc - 8, 7, 0.5f, 22, 27, STEEL_DARK);                  // aerial
+  teamBand(t, 20, 21, 0, static_cast<int>(tc) + 5);
+  um.pivotX = tc;
+  um.pivotY = 13;
+  finish(um, look, 5101, 8);
+  return um;
+}
+
+// The Kangaroo: a Ram with the turret taken off and a section of infantry in
+// the hull. Bench seats, an open ring, a Browning on the front.
+UnitModel canadianKangaroo(const FactionLook& look, int f) {
+  const int GX = 80, GY = 26, GZ = 24;
+  UnitModel um = blank(GX, GY, GZ, true);
+  VoxelModel& b = um.body;
+  VoxelModel& t = um.turret;
+  const int X0 = 20, X1 = 58;
+  ramHull(b, look, X0, X1, f);
+  hollow(b, X0 + 10, 4, 11, X1 - 13, 22, 17);                        // where the turret was: an open well
+  b.box(X0 + 10, 4, 10, X1 - 13, 22, 11, BASE_DARK);
+  for (int k = 0; k < 4; ++k) {                                      // the section, helmets above the rim
+    SoldierSpec s;
+    s.frame = k;
+    s.kit = Kit::Rifle;
+    VoxelModel man(GX, GY, 24);
+    soldier(man, look, X0 + 14.0f + (k / 2) * 8, k % 2 ? 17.0f : 9.0f, s);
+    for (int z = 6; z < 24; ++z)
+      for (int y = 0; y < GY; ++y)
+        for (int x = 0; x < GX; ++x)
+          if (const uint8_t c = man.get(x, y, z); c && z - 6 + 10 < GZ) b.set(x, y, z - 6 + 10, c);
+  }
+  b.box(X0 + 8, 1, 16, X0 + 12, 25, 18, BLANKET);                    // kit piled on the engine deck
+  teamBand(b, 15, 16, X0, X1 - 12);
+  // A Browning on a pintle at the front of the well.
+  const float pc = X1 - 14.0f;
+  t.box(static_cast<int>(pc), 12, 17, static_cast<int>(pc) + 1, 14, 20, STEEL_DARK);
+  cylX(t, pc - 1, pc + 6, 13, 20.5f, 0.45f, STEEL_DARK);
+  um.pivotX = pc;
+  um.pivotY = 13;
+  finish(um, look, 5102, 8);
+  return um;
+}
+
+// The Wasp: a Universal Carrier with the fuel tank behind and the flame gun
+// through the front plate.
+UnitModel canadianWasp(const FactionLook& look, int f) {
+  UnitModel um = britishCarrier(look, f);
+  VoxelModel& b = um.body;
+  VoxelModel& t = um.turret;
+  const int X0 = 8, X1 = 39;
+  hollow(b, X0, 6, 7, X0 + 6, 16, 12);                               // the rear crew seats give way to the fuel tank
+  cylY(b, X0 + 3, 10, 3.0f, 5, 17, STEEL);                           // the big fuel tank across the back
+  cylY(b, X0 + 3, 10, 3.0f, 10, 11, STEEL_DARK);                     // its band
+  b.box(X0 + 3, 10, 13, X0 + 4, 12, 14, STEEL_DARK);                 // the filler
+  bar(b, X0 + 5, 11, 9, X1 - 6, 9, 9, 0.5f, RUBBER);                 // the hose along the floor
+  t = VoxelModel(t.sizeX(), t.sizeY(), t.sizeZ());
+  const float pc = X1 - 5.0f;
+  cylX(t, pc - 2, pc + 9, 7.5f, 10, 0.75f, STEEL_DARK);              // the flame projector: a thick tube
+  cylX(t, pc + 8, pc + 10, 7.5f, 10, 1.0f, STEEL);                   // its nozzle
+  t.set(static_cast<int>(pc) + 10, 7, 10, LAMP);                     // the igniter's flicker
+  crewman(t, look, pc - 3, 7.5f, 7);
+  return um;
+}
+
+// The Marmon-Herrington: a South African armoured car on a Ford truck chassis,
+// a faceted welded hull, four wheels and a small open turret with a 2-pounder.
+UnitModel marmonHerrington(const FactionLook& look, int f) {
+  const int GX = 52, GY = 20, GZ = 18;
+  UnitModel um = blank(GX, GY, GZ, true);
+  VoxelModel& b = um.body;
+  VoxelModel& t = um.turret;
+  const int X0 = 8, X1 = 44;
+  for (float wx : {X0 + 6.0f, X1 - 7.0f})
+    for (float y0 : {0.0f, 17.0f}) truckWheel(b, wx, 3.0f, y0, y0 + 3, f);
+  b.box(X0 + 1, 3, 3, X1 - 1, 17, 5, STEEL_DARK);
+  armourBox(b, X0, X1, 2.5f, 17.5f, 5, 9, -0.4f, -0.4f, -0.3f, BASE);  // flared lower hull
+  armourBox(b, X0 + 1, X1, 3, 17, 9, 13, 1.5f, 0.6f, 0.45f, BASE);    // faceted upper hull, sloped all round
+  b.box(X1 - 5, 7, 11, X1 - 4, 13, 12, STEEL_DARK);                   // driver's visor
+  b.box(X0 - 1, 5, 6, X0, 15, 10, STEEL_DARK);                        // rear grille
+  for (int y0 : {0, 17}) {                                            // mudguards over the wheels
+    b.box(X0 + 2, y0, 8, X0 + 11, y0 + 3, 9, BASE_DARK);
+    b.box(X1 - 12, y0, 8, X1 - 2, y0 + 3, 9, BASE_DARK);
+  }
+  b.box(X0 + 14, 0, 7, X0 + 20, 2, 10, WOOD);                         // sand channels on the side
+  b.box(X0 + 14, 18, 7, X0 + 20, 20, 10, WOOD);
+  headlight(b, X1 - 1, 4, 9);
+  headlight(b, X1 - 1, 15, 9);
+  stampSide(b, X0 + 9, 11, false, nationalMark(look, true));
+  stampSide(b, X0 + 9, 11, true, nationalMark(look, true));
+  // The open, eight-sided turret.
+  const float tc = 24.0f;
+  armourBox(t, tc - 6, tc + 5, 4, 16, 13, 17, 0.6f, 0.6f, 0.6f, BASE);
+  hollow(t, static_cast<int>(tc) - 4, 6, 14, static_cast<int>(tc) + 3, 14, 17);
+  t.box(static_cast<int>(tc) + 4, 7, 13, static_cast<int>(tc) + 6, 13, 16, BASE_DARK);   // mantlet
+  cylX(t, tc + 6, tc + 17, 10, 15, 0.55f, BASE_DARK);                // 2-pdr
+  cylX(t, tc + 6, tc + 8, 7.5f, 15, 0.4f, STEEL_DARK);               // Bren beside it
+  crewman(t, look, tc - 1, 10, 14);
+  teamBand(t, 14, 15);
+  um.pivotX = tc;
+  um.pivotY = 10;
+  finish(um, look, 5103, 6, 1.3f);
+  return um;
+}
+
+// The Somua S35: a rounded cast hull, a skirt over the running gear and a
+// cast APX turret with the short 47 mm and a cupola.
+UnitModel somuaS35(const FactionLook& look, int f) {
+  const int GX = 70, GY = 24, GZ = 25;
+  UnitModel um = blank(GX, GY, GZ, true);
+  VoxelModel& b = um.body;
+  VoxelModel& t = um.turret;
+  const int X0 = 15, X1 = 55;
+  for (float y0 : {0.0f, 19.0f}) tracks(b, {X0 + 0.0f, X1 + 0.0f, y0, y0 + 5, 9, 8, 2.0f, false, true}, f);
+  for (int y0 : {0, 23}) b.box(X0 + 3, y0, 3, X1 - 6, y0 + 1, 8, BASE);  // the armoured skirt over the bogies
+  for (int y0 : {0, 23})
+    for (int x = X0 + 6; x < X1 - 7; x += 6) b.box(x, y0, 3, x + 2, y0 + 1, 4, STEEL_DARK);  // mud chutes
+  b.box(X0 + 1, 5, 2, X1 - 1, 19, 9, BASE_DARK);
+  armourBox(b, X0, X1, 1, 23, 8, 15, 1.5f, 1.2f, 0.9f, BASE);        // the cast hull, rounded every way
+  roundPlan(b, X1 - 7, 12, 8.0f, 11.0f, 8, 14, false);
+  b.box(X1 - 7, 14, 14, X1 - 4, 18, 15, STEEL_DARK);                 // driver's visor
+  for (int x = X0 + 2; x < X0 + 11; x += 2) b.box(x, 6, 14, x + 1, 18, 15, STEEL_DARK);  // engine grille
+  b.box(X0 - 1, 9, 9, X0 + 1, 15, 12, BASE_DARK);                    // the tail
+  headlight(b, X1 - 2, 4, 11);
+  stampSide(b, X0 + 13, 13, false, nationalMark(look, true));
+  stampSide(b, X0 + 13, 13, true, nationalMark(look, true));
+  const float tc = 36.0f;
+  armourBox(t, tc - 7, tc + 5, 6, 18, 15, 21, 0.6f, 0.6f, 0.6f, BASE);
+  roundPlan(t, tc - 1, 12, 6.8f, 6.4f, 15, 21);
+  t.box(static_cast<int>(tc) + 4, 10, 16, static_cast<int>(tc) + 6, 15, 20, BASE_DARK);  // mantlet
+  cylX(t, tc + 6, tc + 15, 12, 18, 0.6f, BASE_DARK);                 // 47 mm SA35
+  cylX(t, tc + 6, tc + 8, 14.5f, 18, 0.4f, STEEL_DARK);              // coaxial MG
+  cylinder(t, tc - 2, 12, 2.2f, 21, 24, BASE);                       // the tall cupola
+  dome(t, tc - 2, 12, 24, 2.2f, 2.2f, 1, BASE_DARK);
+  crewman(t, look, tc - 7, 12, 17);                                  // the commander out of the rear hatch
+  teamBand(t, 18, 19, 0, static_cast<int>(tc) + 4);
+  um.pivotX = tc;
+  um.pivotY = 12;
+  finish(um, look, 5201, 8);
+  return um;
+}
+
+// The Char B1 bis: tall, long, its tracks running right round the hull; a
+// 75 mm howitzer low in the right of the bow and a 47 mm in the turret.
+UnitModel charB1bis(const FactionLook& look, int f) {
+  const int GX = 100, GY = 30, GZ = 30;
+  UnitModel um = blank(GX, GY, GZ, true);
+  VoxelModel& b = um.body;
+  VoxelModel& t = um.turret;
+  const int X0 = 22, X1 = 76;
+  for (float y0 : {0.0f, 23.0f}) tracks(b, {X0 + 0.0f, X1 + 0.0f, y0, y0 + 7, 16, 12, 1.8f, true, true}, f);
+  for (int y0 : {0, 29}) {
+    b.box(X0 + 6, y0, 4, X1 - 6, y0 + 1, 13, BASE);                  // the side plates hiding the bogies
+    for (int x = X0 + 8; x < X1 - 8; x += 5) b.box(x, y0, 4, x + 2, y0 + 1, 5, STEEL_DARK);  // mud chutes
+    b.box(X0 + 20, y0, 7, X0 + 26, y0 + 1, 12, BASE_DARK);           // the side door
+  }
+  b.box(X0 + 3, 7, 3, X1 - 3, 23, 18, BASE);                         // the tall box of the hull between the tracks
+  armourBox(b, X1 - 10, X1 - 1, 7, 23, 12, 19, 1.0f, 0, 0, BASE);    // a short sloped glacis
+  b.box(X0 + 3, 7, 18, X1 - 10, 23, 19, BASE_DARK);
+  // The bow howitzer in its casemate on the right.
+  b.box(X1 - 4, 15, 7, X1, 22, 12, BASE_DARK);
+  cylX(b, X1, X1 + 7, 18.5f, 9.5f, 1.0f, BASE_DARK);
+  b.box(X1 - 4, 9, 13, X1 - 1, 13, 15, STEEL_DARK);                  // driver's visor beside it
+  for (int x = X0 + 4; x < X0 + 18; x += 2) b.box(x, 9, 19, x + 1, 21, 20, STEEL_DARK);  // the engine louvres
+  b.box(X0, 9, 8, X0 + 3, 21, 14, BASE_DARK);                        // the tail
+  headlight(b, X1 - 1, 8, 15);
+  stampSide(b, X0 + 34, 12, false, nationalMark(look, true));
+  stampSide(b, X0 + 34, 12, true, nationalMark(look, true));
+  // The cast APX4 turret, small for the hull, with the 47 mm SA35.
+  const float tc = 50.0f;
+  armourBox(t, tc - 7, tc + 5, 9, 21, 19, 25, 0.6f, 0.6f, 0.6f, BASE);
+  roundPlan(t, tc - 1, 15, 6.8f, 6.4f, 19, 25);
+  t.box(static_cast<int>(tc) + 4, 13, 20, static_cast<int>(tc) + 6, 18, 24, BASE_DARK);
+  cylX(t, tc + 6, tc + 15, 15, 22, 0.6f, BASE_DARK);
+  cylX(t, tc + 6, tc + 8, 17.5f, 22, 0.4f, STEEL_DARK);
+  cylinder(t, tc - 2, 15, 2.2f, 25, 28, BASE);                       // cupola
+  dome(t, tc - 2, 15, 28, 2.2f, 2.2f, 1, BASE_DARK);
+  crewman(t, look, tc - 7, 15, 21);
+  teamBand(t, 22, 23, 0, static_cast<int>(tc) + 4);
+  teamBand(b, 16, 17, X0 + 4, X1 - 10);
+  um.pivotX = tc;
+  um.pivotY = 15;
+  finish(um, look, 5202, 9);
+  return um;
+}
+
+// The M10 the Free French fought with: the Achilles' hull and open turret with
+// the 3-inch gun - shorter, no muzzle brake, wedge-shaped counterweights.
+UnitModel frenchM10(const FactionLook& look, int f) {
+  const int GX = 90, GY = 26, GZ = 24;
+  UnitModel um = blank(GX, GY, GZ, true);
+  VoxelModel& b = um.body;
+  VoxelModel& t = um.turret;
+  const int X0 = 24, X1 = 62;
+  m10Hull(b, look, X0, X1, f);
+  airStar(b, look, X0 + 6, 13);
+  const float tc = 42.0f;
+  armourBox(t, tc - 8, tc + 7, 3, 23, 15, 21, 1.0f, 0.3f, 0.7f, BASE);
+  hollow(t, static_cast<int>(tc) - 6, 6, 16, static_cast<int>(tc) + 4, 20, 21);
+  t.box(static_cast<int>(tc) - 6, 6, 15, static_cast<int>(tc) + 4, 20, 16, BASE_DARK);
+  armourBox(t, tc - 14, tc - 8, 6, 20, 15, 20, 0, 1.2f, 0, BASE_DARK);  // wedge counterweights
+  t.box(static_cast<int>(tc) + 6, 9, 16, static_cast<int>(tc) + 10, 17, 20, BASE_DARK);  // mantlet
+  cylX(t, tc + 10, tc + 30, 13, 18, 0.7f, BASE_DARK);                // 3-inch M7
+  cylX(t, tc + 29, tc + 31, 13, 18, 0.9f, BASE_DARK);
+  crewman(t, look, tc - 2, 8, 16);
+  crewman(t, look, tc - 2, 17, 16);
+  fiftyCal(t, tc - 6, 20, 21);
+  teamBand(t, 19, 20, 0, static_cast<int>(tc) + 6);
+  um.pivotX = tc;
+  um.pivotY = 13;
+  finish(um, look, 5203, 8);
+  return um;
+}
+
+// The new armies' men.
+SoldierSpec dressOf(SoldierSpec::Hat hat, bool robe = false, bool kukri = false, bool tan = false) {
+  SoldierSpec d;
+  d.hat = hat;
+  d.robe = robe;
+  d.kukri = kukri;
+  d.tan = tan;
+  return d;
+}
+UnitModel dressed(const FactionLook& look, int f, Kit kit, const SoldierSpec& d) {
+  UnitModel um;
+  um.body = VoxelModel(20, 12, 21);
+  SoldierSpec s = d;
+  s.kit = kit;
+  s.frame = f;
+  soldier(um.body, look, 10, 6, s);
+  return um;
+}
+const SoldierSpec kDigger = dressOf(SoldierSpec::Hat::Slouch);
+const SoldierSpec kGurkha = dressOf(SoldierSpec::Hat::Gurkha, false, true, true);
+const SoldierSpec kKepi = dressOf(SoldierSpec::Hat::Kepi);
+const SoldierSpec kGoumier = dressOf(SoldierSpec::Hat::Turban, true, false, true);
+UnitModel digger(const FactionLook& look, int f) { return dressed(look, f, Kit::Smg, kDigger); }
+UnitModel gurkha(const FactionLook& look, int f) { return dressed(look, f, Kit::Rifle, kGurkha); }
+UnitModel kepiRifleman(const FactionLook& look, int f) { return dressed(look, f, Kit::Rifle, kKepi); }
+UnitModel goumier(const FactionLook& look, int f) { return dressed(look, f, Kit::Rifle, kGoumier); }
+UnitModel dugDigger(const FactionLook& look, int f) { return dugIn(look, f, Post::Trench, Kit::Smg, Kit::Smg, false, false, false, kDigger); }
+UnitModel bagDigger(const FactionLook& look, int f) { return dugIn(look, f, Post::Bags, Kit::Smg, Kit::Smg, false, false, false, kDigger); }
+UnitModel dugGurkha(const FactionLook& look, int f) { return dugIn(look, f, Post::Trench, Kit::Rifle, Kit::Rifle, false, false, false, kGurkha); }
+UnitModel bagGurkha(const FactionLook& look, int f) { return dugIn(look, f, Post::Bags, Kit::Rifle, Kit::Rifle, false, false, false, kGurkha); }
+UnitModel dugKepi(const FactionLook& look, int f) { return dugIn(look, f, Post::Trench, Kit::Rifle, Kit::Rifle, false, false, false, kKepi); }
+UnitModel bagKepi(const FactionLook& look, int f) { return dugIn(look, f, Post::Bags, Kit::Rifle, Kit::Rifle, false, false, false, kKepi); }
+UnitModel dugGoumier(const FactionLook& look, int f) { return dugIn(look, f, Post::Trench, Kit::Rifle, Kit::Rifle, false, false, false, kGoumier); }
+UnitModel bagGoumier(const FactionLook& look, int f) { return dugIn(look, f, Post::Bags, Kit::Rifle, Kit::Rifle, false, false, false, kGoumier); }
+VoxelModel corpseDressed(const FactionLook& look, const SoldierSpec& d) {
+  VoxelModel m(22, 12, 6);
+  SoldierSpec s = d;
+  s.pose = Pose::Dead;
+  soldier(m, look, 11, 6, s);
+  return m;
+}
+VoxelModel corpseGurkha(const FactionLook& look, int) { return corpseDressed(look, kGurkha); }
+VoxelModel corpseGoumier(const FactionLook& look, int) { return corpseDressed(look, kGoumier); }
+
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -1828,7 +2140,8 @@ UnitModel bagBar(const FactionLook& look, int f) { return dugIn(look, f, Post::B
 void soldier(VoxelModel& m, const FactionLook& look, float ox, float oy, const SoldierSpec& s) {
   const int X = static_cast<int>(std::floor(ox)) - 1;  // body spans X..X+3 front to back
   const int Y = static_cast<int>(std::floor(oy)) - 2;  // and Y..Y+4 side to side
-  const uint8_t tunic = s.levy ? BLANKET : UNIFORM, trousers = s.levy ? CANVAS_DARK : UNIFORM_DARK;
+  const uint8_t tunic = s.robe ? ROBE : s.levy ? BLANKET : UNIFORM, trousers = s.levy ? CANVAS_DARK : UNIFORM_DARK;
+  const uint8_t skin = s.tan ? SKIN_TAN : SKIN;
 
   if (s.pose == Pose::Dead || s.pose == Pose::Prone) {
     // Lying along X, head toward +X.
@@ -1837,11 +2150,11 @@ void soldier(VoxelModel& m, const FactionLook& look, float ox, float oy, const S
     m.box(X - 7, Y + 1, z, X - 6, Y + 3, z + 2, BOOT);
     m.box(X - 1, Y, z, X + 4, Y + 4, z + 2, tunic);             // torso
     m.box(X, Y + 1, z + 2, X + 3, Y + 3, z + 3, TEAM_DARK);     // pack
-    m.box(X + 4, Y + 1, z, X + 6, Y + 3, z + 2, SKIN);          // head
+    m.box(X + 4, Y + 1, z, X + 6, Y + 3, z + 2, skin);          // head
     if (s.pose == Pose::Dead) {
       m.box(X + 7, Y + 3, z, X + 9, Y + 5, z + 1, HELMET);  // helmet rolled away
       m.box(X - 2, Y + 5, z, X + 7, Y + 6, z + 1, STOCK);       // dropped rifle
-      m.box(X + 1, Y - 1, z, X + 3, Y, z + 1, SKIN);            // flung arm
+      m.box(X + 1, Y - 1, z, X + 3, Y, z + 1, skin);            // flung arm
     } else {
       m.box(X + 4, Y + 1, z + 2, X + 6, Y + 3, z + 3, HELMET);
       m.box(X + 6, Y + 2, z + 1, X + 12, Y + 3, z + 2, STEEL_DARK);
@@ -1865,9 +2178,20 @@ void soldier(VoxelModel& m, const FactionLook& look, float ox, float oy, const S
   // Torso and kit.
   m.box(X, Y, zt, X + 3, Y + 4, zt + 6, tunic);
   if (s.smock) speckle(m, tunic, CAMO_A, CAMO_B, 4141u, 30, 22);
+  if (s.robe) {
+    // The djellaba: a long hooded robe in brown and dark stripes, down to the shins, the hood thrown back.
+    m.box(X, Y, 3, X + 3, Y + 4, zt, ROBE);
+    for (int z = 3; z < zt + 6; z += 3) m.box(X, Y, z, X + 3, Y + 4, z + 1, ROBE_DARK);
+    m.box(X - 1, Y + 1, zt + 4, X, Y + 3, zt + 6, ROBE_DARK);  // the hood on the back
+  }
   m.box(X, Y, zt, X + 3, Y + 4, zt + 1, LEATHER);                // belt
   m.box(X + 2, Y, zt + 1, X + 3, Y + 1, zt + 2, LEATHER);        // ammunition pouches
   m.box(X + 2, Y + 3, zt + 1, X + 3, Y + 4, zt + 2, LEATHER);
+  if (s.kukri) {
+    m.box(X - 1, Y + 3, zt - 1, X, Y + 4, zt + 1, LEATHER);  // the kukri's scabbard, curved back along the hip
+    m.set(X - 2, Y + 3, zt - 1, LEATHER);
+    m.set(X, Y + 3, zt + 1, WOOD_DARK);                       // its handle
+  }
   m.set(X + 2, Y + 1, zt + 3, WEBBING);                          // braces
   m.set(X + 2, Y + 2, zt + 4, WEBBING);
   if (s.levy) {
@@ -1883,9 +2207,30 @@ void soldier(VoxelModel& m, const FactionLook& look, float ox, float oy, const S
   }
   // Head and helmet.
   const int zh = zt + 6;
-  m.box(X + 1, Y + 1, zh, X + 3, Y + 3, zh + 3, SKIN);
-  m.set(X + 1, Y + 1, zh + 1, SKIN);
-  if (s.cap || s.levy) {
+  m.box(X + 1, Y + 1, zh, X + 3, Y + 3, zh + 3, skin);
+  m.set(X + 1, Y + 1, zh + 1, skin);
+  if (s.hat == SoldierSpec::Hat::Slouch || s.hat == SoldierSpec::Hat::Gurkha) {
+    // The slouch hat (Australians) and the Gurkha's hat: a wide felt brim and a tall crown. The Australians pin
+    // the left side up; the Gurkha wears it flat, tilted, the crown pinched.
+    const bool pinned = s.hat == SoldierSpec::Hat::Slouch;
+    m.box(X - 1, pinned ? Y + 1 : Y - 1, zh + 2, X + 5, Y + 5, zh + 3, CAP);
+    m.box(X, Y, zh + 3, X + 4, Y + 4, zh + 4, CAP);
+    m.box(X + 1, Y + 1, zh + 4, X + 3, Y + 3, zh + 5, CAP);
+    m.box(X, Y, zh + 3, X + 1, Y + 4, zh + 4, TEAM_DARK);  // the puggaree band, in team colour
+    if (pinned) m.box(X + 1, Y, zh + 3, X + 3, Y + 1, zh + 5, CAP);  // the brim turned up against the crown
+    else m.set(X + 2, Y + 2, zh + 5, HELMET_DARK);                // the pinch in the crown
+  } else if (s.hat == SoldierSpec::Hat::Kepi) {
+    // The kepi: a white cover over a tall flat-topped crown, a short peak, the neck cloth behind.
+    m.box(X + 1, Y + 1, zh + 2, X + 3, Y + 3, zh + 5, KEPI_WHITE);
+    m.box(X + 3, Y + 1, zh + 2, X + 4, Y + 3, zh + 3, BOOT);       // black peak
+    m.box(X, Y + 1, zh, X + 1, Y + 3, zh + 3, KEPI_WHITE);         // couvre-nuque
+    m.box(X + 1, Y + 1, zh + 2, X + 2, Y + 3, zh + 3, TEAM_DARK);  // band in team colour
+  } else if (s.hat == SoldierSpec::Hat::Turban) {
+    // A wound turban (the goumier's rezza) in the robe's dark brown.
+    m.box(X, Y, zh + 2, X + 4, Y + 4, zh + 3, ROBE_DARK);
+    m.box(X + 1, Y + 1, zh + 3, X + 3, Y + 3, zh + 4, ROBE_DARK);
+    m.box(X, Y + 1, zh + 2, X + 1, Y + 3, zh + 3, TEAM_DARK);  // the loose end, in team colour
+  } else if (s.cap || s.levy) {
     m.box(X + 1, Y + 1, zh + 2, X + 3, Y + 3, zh + 3, CAP);
     m.box(X + 3, Y + 1, zh + 2, X + 4, Y + 3, zh + 3, CAP);      // peak
   } else if (look.helmetShape == pioneer::HelmetShape::Brodie) {
@@ -1915,8 +2260,8 @@ void soldier(VoxelModel& m, const FactionLook& look, float ox, float oy, const S
     m.box(X + 1, Y + 4, za, X + 2, Y + 5, zt + 6, tunic);
     m.box(X + 2, Y - 1, za, X + 2 + fwd, Y, za + 1, tunic);
     m.box(X + 2, Y + 4, za, X + 2 + fwd, Y + 5, za + 1, tunic);
-    m.set(X + 2 + fwd, Y - 1, za, SKIN);
-    m.set(X + 2 + fwd, Y + 4, za, SKIN);
+    m.set(X + 2 + fwd, Y - 1, za, skin);
+    m.set(X + 2 + fwd, Y + 4, za, skin);
   };
   if (s.aim && (s.kit == Kit::Rifle || s.kit == Kit::ScopedRifle || s.kit == Kit::Smg || s.kit == Kit::Ammo ||
                 s.kit == Kit::Automatic)) {
@@ -1924,7 +2269,7 @@ void soldier(VoxelModel& m, const FactionLook& look, float ox, float oy, const S
     const int zs = zt + 5;
     m.box(X + 1, Y - 1, zs - 1, X + 2, Y, zt + 6, tunic);
     m.box(X + 2, Y - 1, zs - 1, X + 5, Y, zs, tunic);
-    m.set(X + 5, Y - 1, zs - 1, SKIN);
+    m.set(X + 5, Y - 1, zs - 1, skin);
     m.box(X + 2, Y + 3, zs - 1, X + 4, Y + 4, zs, tunic);
     if (s.kit == Kit::Smg) {
       m.box(X + 1, Y + 2, zs, X + 8, Y + 3, zs + 1, STEEL_DARK);
@@ -2036,6 +2381,26 @@ void addUnitModels(BakeQueue& q, SpriteCatalog& cat) {
   addUnit(q, cat, "artillery", &artillery, 4);
   addUnit(q, cat, "truck", &supplyTruck, 3);
   addUnit(q, cat, "mcv", &constructionTruck, 3);
+  // The Commonwealth and the French (9.17): baked only for the armies whose rules use them.
+  addUnit(q, cat, "digger", &digger, 4, &corpseOne, kInfantryVoxel, false);  // Australians: slouch hat, Owen gun
+  addUnit(q, cat, "digger_dug", &dugDigger, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "digger_bags", &bagDigger, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "gurkha", &gurkha, 4, &corpseGurkha, kInfantryVoxel, false);
+  addUnit(q, cat, "gurkha_dug", &dugGurkha, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "gurkha_bags", &bagGurkha, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "kepi", &kepiRifleman, 4, &corpseOne, kInfantryVoxel, false);
+  addUnit(q, cat, "kepi_dug", &dugKepi, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "kepi_bags", &bagKepi, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "goumier", &goumier, 4, &corpseGoumier, kInfantryVoxel, false);
+  addUnit(q, cat, "goumier_dug", &dugGoumier, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "goumier_bags", &bagGoumier, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "ram", &canadianRam, 4, nullptr, kVehicleVoxel, false);
+  addUnit(q, cat, "kangaroo", &canadianKangaroo, 4, nullptr, kVehicleVoxel, false);
+  addUnit(q, cat, "wasp", &canadianWasp, 4, nullptr, kVehicleVoxel, false);
+  addUnit(q, cat, "marmon", &marmonHerrington, 3, nullptr, kVehicleVoxel, false);
+  addUnit(q, cat, "somua", &somuaS35, 4, nullptr, kVehicleVoxel, false);
+  addUnit(q, cat, "b1bis", &charB1bis, 4, nullptr, kVehicleVoxel, false);
+  addUnit(q, cat, "m10", &frenchM10, 4, nullptr, kVehicleVoxel, false);
 }
 
 }  // namespace pioneer::art

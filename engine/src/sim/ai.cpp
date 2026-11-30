@@ -35,6 +35,8 @@ const AiDoctrine& doctrineFor(const Simulation& sim, const std::string& faction)
   return sim.types().factions().doctrineOf(faction);
 }
 bool fast(const std::string& model) { return model == "scoutcar" || model == "halftrack" || model == "light_tank"; }
+// Raiders: the fast models above, and any scout vehicle of an army's own design (9.17).
+bool fast(const UnitTypeDef& d) { return fast(d.model) || (d.scout && !d.infantry()); }
 
 int32_t dist(Vec2i a, Vec2i b) { return static_cast<int32_t>(distance(a.x - b.x, a.y - b.y)); }
 constexpr int32_t T = LEPTONS_PER_TILE;
@@ -969,11 +971,11 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
     const ProductionQueue& vq = ps.queues[static_cast<size_t>(Queue::Vehicles)];
     // Short of raiders: favour the fast vehicles for a while.
     int fastCount = 0;
-    for (Entity e : army) fastCount += fast(modelOf(e));
+    for (Entity e : army) fastCount += fast(types.get(reg.get<CUnit>(e).type));
     const int fastBoost = fastCount < doc.raidSize ? 3 : 1;
     auto weightOf = [&](int t) {
       const UnitTypeDef& d = types.get(t);
-      return std::max(0, d.aiWeight) * doctrineFor(sim, faction).weightFor(d.id, d.model) * (fast(d.model) ? fastBoost : 1);
+      return std::max(0, d.aiWeight) * doctrineFor(sim, faction).weightFor(d.id, d.model) * (fast(d) ? fastBoost : 1);
     };
     auto weighted = [&](const std::vector<int>& list, uint32_t salt) {
       int32_t total = 0;
@@ -1262,7 +1264,7 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
   if (ai.raiders.empty() && sim.tick_ >= ai.raidReady && threat.x < 0 && allowed(p, kAiRaid)) {
     std::vector<Entity> pick;
     for (Entity e : home)
-      if (!isInfantry(e) && fast(modelOf(e)) && static_cast<int>(pick.size()) < doc.raidSize) pick.push_back(e);
+      if (!isInfantry(e) && fast(types.get(reg.get<CUnit>(e).type)) && static_cast<int>(pick.size()) < doc.raidSize) pick.push_back(e);
     // Enough to bind into an armoured platoon (easy sends what it has).
     if (static_cast<int>(pick.size()) >= (ai.difficulty == AiDifficulty::Easy ? 3 : std::min(doc.raidSize, 5))) {
       ai.raiders = pick;
@@ -1344,6 +1346,9 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
   // --- The main force ----------------------------------------------------------------
   int32_t needed = (tune.waveSize + tune.waveGrowth * static_cast<int>(std::min<uint32_t>(ai.waves, 8))) * doc.waveScale / 100;
   if (ai.waveScale > 0) needed = std::max<int32_t>(1, needed * ai.waveScale / 100);
+  // Armies that work at night (the doctrine's night, 9.17) go in with less once the dark hides them.
+  if (doc.night > 0 && sim.visionRules_.weatherSight() && sim.weatherSightPercent() <= 75)
+    needed = std::max<int32_t>(1, needed * (100 - 12 * doc.night) / 100);
   // A script may hold it back (no attacks, or a place to defend), or send it at a place.
   const bool mayAttack = allowed(p, kAiAttack) && ai.order != 2;
   if (!mayAttack && ai.phase != 0 && !ai.wave.empty()) {
@@ -1352,7 +1357,7 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
     ai.phase = 0;
   }
   // Fast vehicles stay back for raiding.
-  std::erase_if(home, [&](Entity e) { return fast(modelOf(e)); });
+  std::erase_if(home, [&](Entity e) { return fast(types.get(reg.get<CUnit>(e).type)); });
   // Whatever stands at the staging point is a unit already while it gathers,
   // so it fights as one if the enemy comes to it.
   keepBound(home, 25, true);

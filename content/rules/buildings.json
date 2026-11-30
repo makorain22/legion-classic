@@ -2651,6 +2651,387 @@
       "requires": [
         "usa_factory"
       ]
+    },
+    {
+      "id": "cw_yard",
+      "base": "gbr_yard",
+      "faction": "cw",
+      "name": "Construction Yard"
+    },
+    {
+      "id": "cw_power",
+      "base": "gbr_power",
+      "faction": "cw",
+      "name": "Power Station",
+      "requires": [
+        "cw_yard"
+      ]
+    },
+    {
+      "id": "cw_depot",
+      "base": "gbr_depot",
+      "faction": "cw",
+      "name": "Fuel Depot",
+      "requires": [
+        "cw_warehouse"
+      ]
+    },
+    {
+      "id": "cw_barracks",
+      "base": "gbr_barracks",
+      "faction": "cw",
+      "name": "Depot Hut Lines",
+      "requires": [
+        "cw_power"
+      ],
+      "description": "Long wooden huts where the Canadians, Australians, Indians and Gurkhas train: riflemen, Vickers and PIAT teams, sappers."
+    },
+    {
+      "id": "cw_factory",
+      "base": "gbr_factory",
+      "faction": "cw",
+      "name": "Tank Workshop",
+      "requires": [
+        "cw_warehouse"
+      ]
+    },
+    {
+      "id": "cw_tower",
+      "base": "gbr_tower",
+      "faction": "cw",
+      "name": "Observation Post",
+      "requires": [
+        "cw_barracks"
+      ]
+    },
+    {
+      "id": "cw_bunker",
+      "base": "gbr_bunker",
+      "faction": "cw",
+      "name": "Pillbox",
+      "requires": [
+        "cw_barracks"
+      ]
+    },
+    {
+      "id": "cw_atgun",
+      "base": "gbr_atgun",
+      "faction": "cw",
+      "name": "6-pdr Gun Pit",
+      "requires": [
+        "cw_factory"
+      ]
+    },
+    {
+      "id": "cw_sandbags",
+      "base": "gbr_sandbags",
+      "faction": "cw",
+      "name": "Sandbags",
+      "requires": [
+        "cw_yard"
+      ]
+    },
+    {
+      "id": "cw_trench",
+      "base": "gbr_trench",
+      "faction": "cw",
+      "name": "Slit Trench",
+      "requires": [
+        "cw_barracks"
+      ]
+    },
+    {
+      "id": "cw_wire",
+      "base": "gbr_wire",
+      "faction": "cw",
+      "name": "Dannert Wire",
+      "requires": [
+        "cw_yard"
+      ]
+    },
+    {
+      "id": "cw_traps",
+      "base": "gbr_traps",
+      "faction": "cw",
+      "name": "Anti-Tank Cubes",
+      "requires": [
+        "cw_yard"
+      ]
+    },
+    {
+      "id": "cw_mg_nest",
+      "base": "gbr_mg_nest",
+      "faction": "cw",
+      "name": "Vickers Nest",
+      "requires": [
+        "cw_barracks"
+      ],
+      "weapons": [
+        "vickers"
+      ]
+    },
+    {
+      "id": "cw_howitzer_pit",
+      "base": "gbr_howitzer_pit",
+      "faction": "cw",
+      "name": "Medium Gun Emplacement",
+      "requires": [
+        "cw_factory"
+      ]
+    },
+    {
+      "id": "cw_post",
+      "base": "gbr_post",
+      "faction": "cw",
+      "name": "Field Post Office",
+      "requires": [
+        "cw_power"
+      ]
+    },
+    {
+      "id": "cw_warehouse",
+      "base": "gbr_warehouse",
+      "faction": "cw",
+      "name": "Ordnance Depot",
+      "requires": [
+        "cw_post"
+      ]
+    },
+    {
+      "id": "cw_office",
+      "base": "gbr_office",
+      "faction": "cw",
+      "name": "Logistics Office",
+      "freeUnit": "cw_supply_truck"
+    },
+    {
+      "id": "cw_air_post",
+      "base": "gbr_air_post",
+      "faction": "cw",
+      "name": "RCAF Forward Control",
+      "requires": [
+        "cw_factory"
+      ],
+      "description": "A control team in touch with the RCAF and the Royal Navy: unlocks and recharges the call-ins."
+    },
+    {
+      "id": "cw_flak",
+      "base": "gbr_flak",
+      "faction": "cw",
+      "name": "Bofors Gun Pit",
+      "requires": [
+        "cw_barracks"
+      ]
+    },
+    {
+      "id": "cw_mines_ap",
+      "base": "gbr_mines_ap",
+      "faction": "cw",
+      "name": "Anti-personnel mines",
+      "requires": [
+        "cw_barracks"
+      ]
+    },
+    {
+      "id": "cw_mines_at",
+      "base": "gbr_mines_at",
+      "faction": "cw",
+      "name": "Mk V anti-tank mines",
+      "requires": [
+        "cw_factory"
+      ]
+    },
+    {
+      "id": "fra_yard",
+      "base": "gbr_yard",
+      "faction": "fra",
+      "name": "Construction Yard"
+    },
+    {
+      "id": "fra_power",
+      "base": "gbr_power",
+      "faction": "fra",
+      "name": "Generator Station",
+      "requires": [
+        "fra_yard"
+      ]
+    },
+    {
+      "id": "fra_depot",
+      "base": "gbr_depot",
+      "faction": "fra",
+      "name": "Fuel Dump",
+      "requires": [
+        "fra_warehouse"
+      ]
+    },
+    {
+      "id": "fra_barracks",
+      "base": "gbr_barracks",
+      "faction": "fra",
+      "name": "Caserne",
+      "requires": [
+        "fra_power"
+      ],
+      "description": "The barracks of an army coming home: fusiliers, legionnaires and goumiers, machine-gun and bazooka teams, sappers."
+    },
+    {
+      "id": "fra_factory",
+      "base": "gbr_factory",
+      "faction": "fra",
+      "name": "Repair Workshop",
+      "requires": [
+        "fra_warehouse"
+      ]
+    },
+    {
+      "id": "fra_tower",
+      "base": "gbr_tower",
+      "faction": "fra",
+      "name": "Observation Post",
+      "requires": [
+        "fra_barracks"
+      ]
+    },
+    {
+      "id": "fra_bunker",
+      "base": "gbr_bunker",
+      "faction": "fra",
+      "name": "Casemate",
+      "requires": [
+        "fra_barracks"
+      ]
+    },
+    {
+      "id": "fra_atgun",
+      "base": "gbr_atgun",
+      "faction": "fra",
+      "name": "57 mm Gun Pit",
+      "requires": [
+        "fra_factory"
+      ]
+    },
+    {
+      "id": "fra_sandbags",
+      "base": "gbr_sandbags",
+      "faction": "fra",
+      "name": "Sandbags",
+      "requires": [
+        "fra_yard"
+      ]
+    },
+    {
+      "id": "fra_trench",
+      "base": "gbr_trench",
+      "faction": "fra",
+      "name": "Foxhole",
+      "requires": [
+        "fra_barracks"
+      ]
+    },
+    {
+      "id": "fra_wire",
+      "base": "gbr_wire",
+      "faction": "fra",
+      "name": "Barbed Wire",
+      "requires": [
+        "fra_yard"
+      ]
+    },
+    {
+      "id": "fra_traps",
+      "base": "gbr_traps",
+      "faction": "fra",
+      "name": "Hedgehogs",
+      "requires": [
+        "fra_yard"
+      ]
+    },
+    {
+      "id": "fra_mg_nest",
+      "base": "gbr_mg_nest",
+      "faction": "fra",
+      "name": "Machine-Gun Nest",
+      "requires": [
+        "fra_barracks"
+      ],
+      "weapons": [
+        "mg_50cal"
+      ]
+    },
+    {
+      "id": "fra_howitzer_pit",
+      "base": "gbr_howitzer_pit",
+      "faction": "fra",
+      "name": "155 mm Howitzer Pit",
+      "requires": [
+        "fra_factory"
+      ],
+      "weapons": [
+        "howitzer_155"
+      ]
+    },
+    {
+      "id": "fra_post",
+      "base": "gbr_post",
+      "faction": "fra",
+      "name": "Army Post Office",
+      "requires": [
+        "fra_power"
+      ]
+    },
+    {
+      "id": "fra_warehouse",
+      "base": "gbr_warehouse",
+      "faction": "fra",
+      "name": "Quartermaster Depot",
+      "requires": [
+        "fra_post"
+      ]
+    },
+    {
+      "id": "fra_office",
+      "base": "gbr_office",
+      "faction": "fra",
+      "name": "Logistics Office",
+      "freeUnit": "fra_supply_truck"
+    },
+    {
+      "id": "fra_air_post",
+      "base": "gbr_air_post",
+      "faction": "fra",
+      "name": "Air Liaison Post",
+      "requires": [
+        "fra_factory"
+      ],
+      "description": "A liaison team in touch with the French air groups and the navy: unlocks and recharges the call-ins."
+    },
+    {
+      "id": "fra_flak",
+      "base": "gbr_flak",
+      "faction": "fra",
+      "name": "Bofors Gun Pit",
+      "requires": [
+        "fra_barracks"
+      ]
+    },
+    {
+      "id": "fra_mines_ap",
+      "base": "gbr_mines_ap",
+      "faction": "fra",
+      "name": "Anti-personnel mines",
+      "requires": [
+        "fra_barracks"
+      ]
+    },
+    {
+      "id": "fra_mines_at",
+      "base": "gbr_mines_at",
+      "faction": "fra",
+      "name": "Anti-tank mines",
+      "requires": [
+        "fra_factory"
+      ]
     }
   ],
   "support": [
@@ -3243,6 +3624,197 @@
         "usa_halftrack*1"
       ],
       "model": "usa_landing_craft"
+    },
+    {
+      "id": "cw_recon",
+      "base": "gbr_recon",
+      "faction": "cw",
+      "requires": [
+        "cw_air_post"
+      ],
+      "name": "Spitfire photo reconnaissance",
+      "description": "An RCAF reconnaissance Spitfire flies over the target: for a while your side sees everything there, men hidden in woods included."
+    },
+    {
+      "id": "cw_attack",
+      "base": "gbr_attack",
+      "faction": "cw",
+      "requires": [
+        "cw_air_post"
+      ],
+      "name": "Typhoon rocket attack",
+      "description": "Typhoons of the RCAF's 143 Wing dive on one point with rockets: tanks, guns, a strongpoint."
+    },
+    {
+      "id": "cw_bombing",
+      "base": "gbr_bombing",
+      "faction": "cw",
+      "requires": [
+        "cw_air_post"
+      ],
+      "name": "Halifax bombing raid",
+      "description": "Halifaxes of No. 6 Group lay their bombs along a line. Drag to choose it - and keep your own men clear.",
+      "planes": 3,
+      "shots": 7,
+      "weapon": "bomb_500",
+      "cost": 1300
+    },
+    {
+      "id": "cw_strafing",
+      "base": "gbr_strafing",
+      "faction": "cw",
+      "requires": [
+        "cw_air_post"
+      ],
+      "name": "Spitfire strafing run",
+      "description": "RCAF Spitfires rake a line with cannon: deadly to men and lorries in the open. Drag to choose the line."
+    },
+    {
+      "id": "cw_paradrop",
+      "base": "gbr_paradrop",
+      "faction": "cw",
+      "requires": [
+        "cw_air_post"
+      ],
+      "name": "Canadian parachute drop",
+      "description": "The 1st Canadian Parachute Battalion drops where you point.",
+      "units": [
+        "cw_rifleman*8",
+        "cw_mg_team*2",
+        "cw_at_team*2"
+      ]
+    },
+    {
+      "id": "cw_supply",
+      "base": "gbr_supply",
+      "faction": "cw",
+      "requires": [
+        "cw_air_post"
+      ],
+      "name": "Dakota supply drop",
+      "description": "Dakotas drop crates of supplies. Whoever reaches a crate first takes it - keep the drop zone safe."
+    },
+    {
+      "id": "cw_naval",
+      "base": "gbr_naval",
+      "faction": "cw",
+      "requires": [
+        "cw_air_post"
+      ],
+      "name": "HMCS destroyer",
+      "description": "A Canadian destroyer off the coast shells the target. Only within reach of the open sea.",
+      "model": "cw_warship"
+    },
+    {
+      "id": "cw_landing",
+      "base": "gbr_landing",
+      "faction": "cw",
+      "requires": [
+        "cw_air_post"
+      ],
+      "name": "Assault landing",
+      "description": "Landing craft put a company ashore on the beach nearest the target, as at Juno. Only where there is open sea and a beach.",
+      "units": [
+        "cw_rifleman*10",
+        "cw_mg_team*2",
+        "cw_at_team*2",
+        "cw_wasp*1"
+      ],
+      "model": "cw_landing_craft"
+    },
+    {
+      "id": "fra_recon",
+      "base": "gbr_recon",
+      "faction": "fra",
+      "requires": [
+        "fra_air_post"
+      ],
+      "name": "Lightning photo reconnaissance",
+      "description": "A P-38 of the 2/33 reconnaissance group flies over the target: for a while your side sees everything there, men hidden in woods included."
+    },
+    {
+      "id": "fra_attack",
+      "base": "gbr_attack",
+      "faction": "fra",
+      "requires": [
+        "fra_air_post"
+      ],
+      "name": "Thunderbolt rocket attack",
+      "description": "Thunderbolts of a French fighter group dive on one point with rockets and bombs: tanks, guns, a strongpoint.",
+      "cost": 650
+    },
+    {
+      "id": "fra_bombing",
+      "base": "gbr_bombing",
+      "faction": "fra",
+      "requires": [
+        "fra_air_post"
+      ],
+      "name": "Marauder bombing raid",
+      "description": "French Marauders fly a line across the target and drop their bombs along it. Drag to choose the line."
+    },
+    {
+      "id": "fra_strafing",
+      "base": "gbr_strafing",
+      "faction": "fra",
+      "requires": [
+        "fra_air_post"
+      ],
+      "name": "Spitfire strafing run",
+      "description": "French Spitfires rake a line with cannon: deadly to men and lorries in the open. Drag to choose the line."
+    },
+    {
+      "id": "fra_paradrop",
+      "base": "gbr_paradrop",
+      "faction": "fra",
+      "requires": [
+        "fra_air_post"
+      ],
+      "name": "SAS drop",
+      "description": "French paratroopers of the SAS drop where you point.",
+      "units": [
+        "fra_rifleman*8",
+        "fra_mg_team*2",
+        "fra_at_team*2"
+      ]
+    },
+    {
+      "id": "fra_supply",
+      "base": "gbr_supply",
+      "faction": "fra",
+      "requires": [
+        "fra_air_post"
+      ],
+      "name": "Dakota supply drop",
+      "description": "Dakotas drop crates of supplies. Whoever reaches a crate first takes it - keep the drop zone safe."
+    },
+    {
+      "id": "fra_naval",
+      "base": "gbr_naval",
+      "faction": "fra",
+      "requires": [
+        "fra_air_post"
+      ],
+      "name": "French Navy cruiser",
+      "description": "A French cruiser off the coast shells the target. Only within reach of the open sea.",
+      "model": "fra_warship"
+    },
+    {
+      "id": "fra_landing",
+      "base": "gbr_landing",
+      "faction": "fra",
+      "requires": [
+        "fra_air_post"
+      ],
+      "name": "Landing in force",
+      "description": "Landing craft put a company ashore on the beach nearest the target, as in Provence. Only where there is open sea and a beach.",
+      "units": [
+        "fra_rifleman*8",
+        "fra_goumier*4",
+        "fra_mg_team*2",
+        "fra_halftrack*1"
+      ],
+      "model": "fra_landing_craft"
     }
   ]
 }

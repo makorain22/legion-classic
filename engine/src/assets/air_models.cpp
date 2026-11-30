@@ -23,8 +23,14 @@ const std::vector<const char*>& starAndBars() {
                                              "WWWBWWWBWWW", "...BWBWB...", "....BBB...."};
   return r;
 }
+// The French cocarde (9.17): blue centre, white ring, red rim.
+const std::vector<const char*>& cocarde() {
+  static const std::vector<const char*> r = {"..RRR..", ".RWWWR.", "RWWUWWR", "RWUUUWR", "RWWUWWR", ".RWWWR.", "..RRR.."};
+  return r;
+}
 const std::vector<const char*>& wingMark(const FactionLook& look) {
   if (look.wingMarking == pioneer::Marking::Roundel) return roundel();
+  if (look.wingMarking == pioneer::Marking::Cocarde) return cocarde();
   if (look.wingMarking == pioneer::Marking::StarBar) return starAndBars();
   FactionLook asWing = look;
   asWing.marking = look.wingMarking;

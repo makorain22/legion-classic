@@ -1862,3 +1862,29 @@ The German, Soviet and British sprites are byte-identical to 9.15 (checked by
 exporting every sprite before and after) and a 14-minute AI game between them
 plays out tick for tick as before. Tests: `tests/test_factions.cpp` (8) and an
 American computer-player case in `tests/test_game.cpp`.
+
+## After 9.16: the Commonwealth and France (Milestone 9.17)
+
+Two more armies, nearly all data (`factions.json` entries `cw` and `fra`,
+units and buildings by `"base"` on the British and American ones). What the
+engine gained for them, all of it general:
+
+| Piece | Where | What |
+| --- | --- | --- |
+| Flame weapons | `WeaponDef::flame` (`"flame": true`) | While a flame round lands (`Simulation::burning_`, set for one `impact()`), infantry get nothing from cover, sandbags, garrisons or digging in. The game draws a jet of fire and burning ground (`battle_fx.cpp`) and plays `flame` (a synthesised sound, `tools/audio/sfx.py`). |
+| Escorts | `UnitTypeDef::escortRadius/escortCover` (`"escort"`), `Simulation::escortPercent()` | Friendly infantry within reach of the unit take less damage; the best escort counts. `UnitTypeRegistry::escortReach()` is the widest, so the search costs nothing in rule sets without escorts. |
+| Night sight | `UnitTypeDef::nightSight` (`"nightSight"`) | In the vision pass, a unit keeps that share of what night and weather take from its sight (integer arithmetic). |
+| Night doctrine | `AiDoctrine::night` (0-3) | Where night and weather cut sight and the light is at 75 % or less, the computer's main force goes in with 12 % less strength gathered per step. |
+| Raiders | `ai.cpp` `fast(const UnitTypeDef&)` | Any scout vehicle (`nato: recon`) now counts as a raider, not only the `scoutcar`, `halftrack` and `light_tank` models. |
+| Looks | `Marking::Maple`, `Lorraine`, `Cocarde`; palette `MARK_BLUE`, `SKIN_TAN`, `KEPI_WHITE`, `ROBE`, `ROBE_DARK` (appended: older sprites keep their colours) | National markings, and `SoldierSpec::hat` (`Slouch`, `Gurkha`, `Kepi`, `Turban`), `robe`, `kukri`, `tan` for the new armies' men; `dugIn()` takes the same dress. |
+| Models | `unit_models.cpp` | `ram`, `kangaroo`, `wasp`, `marmon`, `somua`, `b1bis`, `m10`, `digger`, `gurkha`, `kepi`, `goumier` (with `_dug` and `_bags`): baked only for the armies that use them. |
+
+**Fixed:** the `SetVisionRules` command masked off `kWeatherSight`, so the
+skirmish option *night and weather* (on by default since 9.15) never took
+effect; it does now.
+
+Every German, Soviet, British and American sprite is byte-identical to 9.16
+(exported before and after). Tests: `tests/test_new_armies.cpp` (4: flame
+against cover, escorts, night sight, rule checks), the two rosters in
+`tests/test_factions.cpp`, and a Commonwealth-against-France computer game in
+`tests/test_game.cpp`.

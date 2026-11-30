@@ -262,3 +262,95 @@ TEST_CASE("factions: the United States - its roster, base and call-ins are compl
   CHECK(look.styleFor("tank") == ArtStyle::American);
   CHECK(look.buildings == ArtStyle::American);
 }
+
+namespace {
+// What every new army must be: its own buildings and men all the way down, eight call-ins bringing its own men.
+void checkArmyComplete(const GameRules& r, const char* faction, int minCombat, int minBuildings) {
+  int combat = 0, buildings = 0;
+  for (const UnitTypeDef& d : r.types.all()) {
+    if (d.faction != faction) continue;
+    if (d.isStructure()) ++buildings;
+    else if (!d.weapons.empty()) ++combat;
+    for (int p : d.prereqs) CHECK_MESSAGE(r.types.get(p).faction == faction, d.id);
+    if (d.deploysTo >= 0) CHECK_MESSAGE(r.types.get(d.deploysTo).faction == faction, d.id);
+    if (d.freeUnit >= 0) CHECK_MESSAGE(r.types.get(d.freeUnit).faction == faction, d.id);
+  }
+  CHECK(combat >= minCombat);
+  CHECK(buildings >= minBuildings);
+  const std::vector<int> calls = r.types.support().ofFaction(faction);
+  CHECK(calls.size() == 8);
+  for (int c : calls) {
+    for (int p : r.types.support().get(c).prereqs) CHECK(r.types.get(p).faction == faction);
+    for (const auto& [type, n] : r.types.support().get(c).units) CHECK(r.types.get(type).faction == faction);
+  }
+}
+}  // namespace
+
+TEST_CASE("factions: the Commonwealth - Canadians, Australians, Gurkhas; Rams, Kangaroos and Wasps; night work") {
+  GameRules r;
+  const FactionDef* cw = r.types.factions().get("cw");
+  REQUIRE(cw != nullptr);
+  CHECK(cw->playable);
+  CHECK(cw->insignia == "maple");
+  CHECK(cw->doctrine.night == 3);
+  CHECK(cw->doctrine.infantryShare >= 60);
+  checkArmyComplete(r, "cw", 12, 20);
+  for (const char* id : {"cw_rifleman", "cw_digger", "cw_gurkha", "cw_mg_team", "cw_at_team", "cw_engineer", "cw_scout_car",
+                         "cw_wasp", "cw_kangaroo", "cw_ram", "cw_medium_tank", "cw_firefly", "cw_artillery", "cw_mcv",
+                         "cw_yard", "cw_barracks", "cw_factory", "cw_air_post"})
+    CHECK_MESSAGE(r.types.find(id) >= 0, id);
+  auto get = [&](const char* id) -> const UnitTypeDef& { return r.types.get(r.types.find(id)); };
+  // Gurkhas: night-trained, the kukri charge; the Wasp burns; the Kangaroo shelters the men beside it.
+  CHECK(get("cw_gurkha").nightSight >= 50);
+  CHECK(get("cw_gurkha").model == "gurkha");
+  CHECK(r.types.abilitySlot(r.types.find("cw_gurkha"), r.types.abilities().find("kukri")) >= 0);
+  CHECK(r.weapons.get(get("cw_wasp").weapons[0]).flame);
+  CHECK(get("cw_kangaroo").escortCover > 0);
+  CHECK(get("cw_kangaroo").armor == ArmorClass::Medium);
+  CHECK(get("cw_digger").model == "digger");
+  // Inheritance: the Commonwealth's riflemen are the British regulars.
+  CHECK(get("cw_rifleman").maxHealth == get("gbr_rifleman").maxHealth);
+  CHECK(get("cw_rifleman").weapons == get("gbr_rifleman").weapons);
+  FactionLook look;
+  std::string err;
+  REQUIRE(factionLookFromJson("cw", cw->look, look, err));
+  CHECK(look.helmetShape == HelmetShape::Brodie);
+  CHECK(look.marking == Marking::Maple);
+  CHECK(look.wingMarking == Marking::Roundel);
+  CHECK(look.styleFor("tank") == ArtStyle::American);       // the Grizzly is a Sherman
+  CHECK(look.styleFor("artillery") == ArtStyle::British);   // the Sexton
+}
+
+TEST_CASE("factions: France - legionnaires and goumiers, Somuas and the B1 bis beside Shermans; mobile columns") {
+  GameRules r;
+  const FactionDef* fra = r.types.factions().get("fra");
+  REQUIRE(fra != nullptr);
+  CHECK(fra->playable);
+  CHECK(fra->insignia == "lorraine");
+  CHECK(fra->doctrine.stream);
+  CHECK(fra->doctrine.weightFor("fra_halftrack", "halftrack") >= 2);  // the columns ride in half-tracks
+  checkArmyComplete(r, "fra", 12, 20);
+  for (const char* id : {"fra_rifleman", "fra_legionnaire", "fra_goumier", "fra_mg_team", "fra_at_team", "fra_engineer",
+                         "fra_scout_car", "fra_halftrack", "fra_somua", "fra_medium_tank", "fra_tank_destroyer", "fra_b1bis",
+                         "fra_artillery", "fra_mcv", "fra_yard", "fra_barracks", "fra_factory", "fra_air_post"})
+    CHECK_MESSAGE(r.types.find(id) >= 0, id);
+  auto get = [&](const char* id) -> const UnitTypeDef& { return r.types.get(r.types.find(id)); };
+  CHECK(get("fra_legionnaire").maxHealth > get("gbr_rifleman").maxHealth);  // the Legion takes more killing
+  CHECK(get("fra_goumier").nightSight >= 50);
+  CHECK(r.types.abilitySlot(r.types.find("fra_goumier"), r.types.abilities().find("raid")) >= 0);
+  CHECK(get("fra_b1bis").armor == ArmorClass::Heavy);
+  CHECK(get("fra_b1bis").weapons.size() == 2);   // the hull 75 and the turret 47
+  CHECK(get("fra_somua").model == "somua");
+  CHECK(get("fra_tank_destroyer").model == "m10");
+  // Free French in American kit: the Sherman and the Priest are the American ones.
+  CHECK(get("fra_medium_tank").maxHealth == get("usa_medium_tank").maxHealth);
+  CHECK(get("fra_medium_tank").weapons == get("usa_medium_tank").weapons);
+  FactionLook look;
+  std::string err;
+  REQUIRE(factionLookFromJson("fra", fra->look, look, err));
+  CHECK(look.helmetShape == HelmetShape::M1);
+  CHECK(look.antiTank == AntiTankKit::Bazooka);
+  CHECK(look.marking == Marking::Lorraine);
+  CHECK(look.wingMarking == Marking::Cocarde);
+  CHECK(look.vehicles == ArtStyle::American);
+}

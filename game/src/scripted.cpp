@@ -448,7 +448,7 @@ void GameScene::runBattleDemo() {
     sim_->queue(std::move(rm));
     const Vec2i c = findLand({map_.widthLeptons() / 2, map_.heightLeptons() / 2});
     galleryAt_ = c;
-    auto line = [&](const char* id, uint8_t owner, Vec2i at, int n, int gap, int facing) {
+    auto line = [&](const std::string& id, uint8_t owner, Vec2i at, int n, int gap, int facing) {
       Command sp;
       sp.type = CommandType::SpawnList;
       const int t = types_.find(id);
@@ -457,12 +457,20 @@ void GameScene::runBattleDemo() {
         sp.spawns.push_back({static_cast<uint16_t>(t), owner, {at.x + (i - n / 2) * gap / 2, at.y + (i - n / 2) * gap}, angleOfFacing(facing), -1});
       sim_->queue(std::move(sp));
     };
-    line("ger_rifleman", 0, {c.x - 5 * T, c.y}, 15, T / 2, 0);
-    line("ger_mg_team", 0, {c.x - 6 * T, c.y + T}, 2, T * 2, 0);
-    line("ger_medium_tank", 0, {c.x - 8 * T, c.y - T}, 3, T * 2, 0);
-    line("rus_rifleman", 1, {c.x + 5 * T, c.y}, 18, T / 2, 8);
-    line("rus_mg_team", 1, {c.x + 6 * T, c.y - T}, 2, T * 2, 8);
-    line("rus_medium_tank", 1, {c.x + 8 * T, c.y + T}, 3, T * 2, 8);
+    // --factions a,b picks the two armies (9.17); Germany and the Soviet Union by default.
+    std::string a = "ger", b = "rus";
+    if (const size_t comma = opt_.factions.find(','); comma != std::string::npos) {
+      a = opt_.factions.substr(0, comma);
+      b = opt_.factions.substr(comma + 1);
+    }
+    line(a + "_rifleman", 0, {c.x - 5 * T, c.y}, 15, T / 2, 0);
+    line(a + "_mg_team", 0, {c.x - 6 * T, c.y + T}, 2, T * 2, 0);
+    line(a + "_medium_tank", 0, {c.x - 8 * T, c.y - T}, 3, T * 2, 0);
+    line(a + "_wasp", 0, {c.x - 7 * T, c.y + 2 * T}, 2, T * 2, 0);  // an army's flame carriers, where it has them
+    line(b + "_rifleman", 1, {c.x + 5 * T, c.y}, 18, T / 2, 8);
+    line(b + "_mg_team", 1, {c.x + 6 * T, c.y - T}, 2, T * 2, 8);
+    line(b + "_medium_tank", 1, {c.x + 8 * T, c.y + T}, 3, T * 2, 8);
+    line(b + "_wasp", 1, {c.x + 7 * T, c.y - 2 * T}, 2, T * 2, 8);
     centerOn(c);
   }
   if (frame_ == 4) {

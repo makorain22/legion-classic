@@ -507,13 +507,20 @@ void Simulation::stepVision() {
   // threads there are.
   visionStamps_.clear();
   int32_t sightNow = visionRules_.sightPercent;
-  if (visionRules_.weatherSight()) sightNow = std::max(10, sightNow * weatherSightPercent() / 100);
+  const int32_t dark = visionRules_.weatherSight() ? weatherSightPercent() : 100;
+  if (visionRules_.weatherSight()) sightNow = std::max(10, sightNow * dark / 100);
   reg_.each<CUnit, CPosition>([&](uint32_t, CUnit& u, CPosition& p) {
     if (u.owner >= MAX_PLAYERS) return;  // neutral: nobody sees through civilians' eyes
     const UnitTypeDef& def = types_.get(u.type);
     int r = def.sight >> LEPTON_SHIFT;
     if (r <= 0) return;
-    if (sightNow != 100) r = std::max(1, r * sightNow / 100);
+    if (sightNow != 100) {
+      int32_t percent = sightNow;
+      // Night-trained men (9.17) keep part of what the dark takes away.
+      if (def.nightSight > 0 && dark < 100)
+        percent = std::max(10, visionRules_.sightPercent * (dark + (100 - dark) * def.nightSight / 100) / 100);
+      r = std::max(1, r * percent / 100);
+    }
     vision_.prepare(r);
     visionStamps_.push_back({static_cast<int16_t>(p.x >> LEPTON_SHIFT), static_cast<int16_t>(p.y >> LEPTON_SHIFT),
                              static_cast<int16_t>(r), u.owner, static_cast<uint8_t>(def.scout ? 1 : 0)});

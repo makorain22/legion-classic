@@ -719,6 +719,7 @@ class Simulation {
   void applyUnload(const Command& cmd);
   void stepGarrisons();
   int32_t shelterPercent(uint32_t victim) const;
+  int32_t escortPercent(uint32_t victim) const;  // beside a friendly armoured carrier (9.17): 100 = no escort
   void stepIncome();
   void stepPoints();
   void stepConvoys();
@@ -884,6 +885,7 @@ class Simulation {
   std::vector<GoalState> goalState_;
   std::unique_ptr<MissionLua> lua_;
   bool scriptDamage_ = false;
+  bool burning_ = false;  // a flame weapon's round is landing: cover, garrisons and digging in don't count (9.17)
   bool scriptCommand_ = false;  // a script is giving the orders: locks and computer control don't apply  // a script is hurting units: invulnerability doesn't count
   SkirmishAi ai_;
   bool recording_ = false;

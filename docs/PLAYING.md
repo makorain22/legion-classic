@@ -179,7 +179,8 @@ Every army fields the same kinds of unit, built its own way: German armour is
 boxy and camouflaged in three colours, Soviet armour sloped and plain green,
 British armour plain service brown with the white-red-white recognition flash
 (British soldiers wear the flat Brodie helmet), American armour olive drab
-with the white star (GIs in M1 helmets). The table gives German / Soviet figures; the British
+with the white star (GIs in M1 helmets), Commonwealth armour olive green under
+the maple leaf, French armour American olive drab under the cross of Lorraine. The table gives German / Soviet figures; the British
 differences follow it.
 
 | Unit | Built at | Cost | Notes |
@@ -254,6 +255,65 @@ Call-ins: Lightning reconnaissance, Thunderbolt rockets, Flying Fortress
 carpet bombing (four bombers, heavy bombs: keep your men clear), Mustang
 strafing, an airborne drop, Skytrain supplies, a US Navy destroyer and a
 Higgins boat landing.
+
+**The Commonwealth** (9.17) is the British army's cousins: Canadians,
+Australians, the Indian Army's Gurkhas and machine-gunners, South African
+armoured cars. Its base is the British one under other names (Depot Hut Lines,
+Field Post Office, Ordnance Depot, RCAF Forward Control); its armour is olive
+green under the red maple leaf, its soldiers in Brodie helmets and khaki
+slouch hats. Its computer player is an **infantry army that works at night**:
+big infantry attacks with Kangaroos beside them, and it goes in sooner once
+darkness or bad weather hides it (with *night and weather* on in the skirmish
+options).
+
+| Unit | Slot | Cost | Notes |
+| --- | --- | --- | --- |
+| Canadian Rifleman | Rifleman | 10 | The British regular with the Lee-Enfield. |
+| Australian Infantry | Infantry | 13 | The Owen gun: deadly up close, short-ranged; sees a little further at night. |
+| Gurkha Rifleman | Infantry (needs an Observation Post) | 18 | Tough, night-trained (keeps most of his sight in the dark) and the **kukri charge**: forty per cent faster, deaf to fire, half as hard again at close quarters. |
+| Vickers Team | MG Team | 45 | A water-cooled heavy machine gun: slow, reaches further than a Bren. |
+| PIAT Team, Sapper | AT Team, Engineer | 50, 30 | As the British. |
+| Marmon-Herrington | Scout Car | 450 | A South African armoured car with a 2-pounder. |
+| Wasp | Half-track (needs an Observation Post) | 550 | A carrier with a **flamethrower**: four tiles, and trenches, sandbags, digging in and buildings give no protection from it. |
+| Kangaroo | Recon & transport (needs a Logistics Warehouse) | 650 | A turretless Ram: medium armour and a machine gun, and **infantry beside it (two tiles) take a third less damage**. |
+| Ram II | Tanks (needs a Logistics Warehouse) | 700 | The Canadian cruiser: a 6-pounder in a cast hull, cheaper than a Sherman. |
+| Grizzly | Medium Tank | 850 | The Canadian-built Sherman, 75 mm. |
+| Sherman Firefly | Tanks (needs a Fuel Depot and an Observation Post) | 1150 | The 17-pounder: the Tiger-killer. |
+| Sexton | Artillery | 1100 | The 25-pounder on a Canadian Ram chassis. |
+| Reinforcements | Post Office | 4 | Levy infantry. |
+
+Call-ins: an RCAF Spitfire over the target, Typhoon rockets, a Halifax raid,
+Spitfire strafing, the Canadian paratroopers, Dakota supplies, a Canadian
+destroyer and an assault landing with Wasps.
+
+**France** (9.17) is the Free French: American vehicles and uniforms under the
+cross of Lorraine, with the Foreign Legion, Moroccan goumiers and the tanks of
+1940 brought back into the fight. Its base is the American one under French
+names (Caserne, Casemate, Air Liaison Post). Its computer player fights in
+**mobile columns**: half-tracks, armoured cars and Shermans together,
+reinforcements fed into an attack already under way, little digging.
+
+| Unit | Slot | Cost | Notes |
+| --- | --- | --- | --- |
+| Fusilier | Rifleman | 11 | The M1 Garand, like a GI. |
+| Legionnaire | Infantry (needs an Observation Post) | 16 | The white kepi: more health than any rifleman, rally and dig in. |
+| Goumier | Infantry | 13 | Fast, night-trained, and the **raid**: a rush with the knife, sixty per cent faster, deaf to fire, hard at close quarters. |
+| FM 24/29 Team | MG Team | 38 | The French light machine gun: keeps up with the section. |
+| Bazooka Team, Sapeur | AT Team, Engineer | 45, 30 | As the Americans. |
+| M8 Greyhound, M3 Half-track | Scout Car, Half-track | 450 | The spahis' cars and the marching regiments' half-tracks. |
+| Somua S35 | Tanks (needs a Quartermaster Depot) | 650 | The best tank of 1940: a cast hull and a good 47 mm. |
+| M4A2 Sherman | Medium Tank | 850 | The 2nd Armoured Division's Shermans. |
+| M10 Wolverine | Tank Destroyer | 950 | A 3-inch gun in an open turret. |
+| Char B1 bis | Heavy Tank | 1500 | A 75 mm in the hull and a 47 mm in the turret, thick armour, very slow. |
+| M7 Priest | Artillery | 1150 | The 105 mm that keeps up with the columns. |
+| FFI Volunteers | Post Office | 4 | The Resistance joining the army: levy infantry. |
+
+Call-ins: a Lightning of the 2/33 over the target, Thunderbolt rockets, a
+Marauder raid, Spitfire strafing, an SAS drop, Dakota supplies, a French
+cruiser and a landing in force with goumiers.
+
+Neither army has voices of its own yet: both use the British voice set until
+freely licensed (CC0 / CC BY) recordings are found.
 
 ### Biomes, villages and towns
 

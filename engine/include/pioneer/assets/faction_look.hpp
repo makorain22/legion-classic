@@ -11,7 +11,7 @@
 //     "fade": [[72, 74, 52], [60, 56, 44]],         // plain paint, faded and touched up in these
 //     "webbing": [56, 50, 40], "blanket": [86, 84, 70], "cap": [76, 80, 72],
 //     "helmetShape": "brodie", "crewHat": "beret", "antiTank": "rocket",
-//     "marking": "flash", "wingMarking": "roundel",
+//     "marking": "flash", "wingMarking": "roundel",   // also maple, lorraine, cocarde (9.17)
 //     "vehicles": "british", "aircraft": "british", "buildings": "british",
 //     "families": {"tank": "american"}               // one slot from another family
 //   }
@@ -38,7 +38,9 @@ bool artStyleFromId(const std::string& id, ArtStyle& out);
 enum class HelmetShape : uint8_t { Flared, Round, Brodie, M1 };     // Stahlhelm, SSh-40, Brodie, M1
 enum class CrewHat : uint8_t { Cap, Padded, Beret, Tanker };        // tank crews in their hatches
 enum class AntiTankKit : uint8_t { Rocket, Rifle, Bazooka };        // what an anti-tank team carries
-enum class Marking : uint8_t { None, Cross, Star, Flash, WhiteStar, Roundel, StarBar };
+// Maple: a red maple leaf (Canadian); Lorraine: the Free French cross of Lorraine; Cocarde: the French roundel,
+// blue in the centre (9.17).
+enum class Marking : uint8_t { None, Cross, Star, Flash, WhiteStar, Roundel, StarBar, Maple, Lorraine, Cocarde };
 
 struct FactionLook {
   std::string id;  // the faction id: sprites are "<model>@<id>"

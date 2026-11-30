@@ -116,6 +116,11 @@ VoxelPalette makePalette(const FactionLook& f) {
   p.set(TILE_ROOF_DARK, {100, 56, 42, 255});
   p.set(CACTUS, {88, 112, 64, 255});
   p.set(BIRCH, {196, 192, 180, 255});
+  p.set(MARK_BLUE, {40, 62, 128, 255});
+  p.set(SKIN_TAN, {164, 118, 84, 255});
+  p.set(KEPI_WHITE, {214, 210, 196, 255});
+  p.set(ROBE, {124, 100, 74, 255});
+  p.set(ROBE_DARK, {82, 64, 48, 255});
 
   // Structures: German works are grey concrete under dark roofs; Soviet ones
   // brick and weathered timber under green-grey tin; American ones olive-drab
@@ -356,8 +361,8 @@ void grime(VoxelModel& m, uint32_t seed, int mudHeight, float amount) {
     for (int y = 0; y < m.sizeY(); ++y)
       for (int x = 0; x < m.sizeX(); ++x) {
         const uint8_t c = src.get(x, y, z);
-        if (!c || c == TEAM || c == TEAM_DARK || c == TEAM_LIGHT || c == GLASS || c == LAMP || c == SKIN ||
-            c == MARK_WHITE || c == MARK_BLACK || c == MARK_RED)
+        if (!c || c == TEAM || c == TEAM_DARK || c == TEAM_LIGHT || c == GLASS || c == LAMP || c == SKIN || c == SKIN_TAN ||
+            c == MARK_WHITE || c == MARK_BLACK || c == MARK_RED || c == MARK_BLUE)
           continue;
         const uint32_t h = hash32(static_cast<uint32_t>((z * 211 + y) * 157 + x) ^ seed) % 1000;
         const bool openTop = !solid(src, x, y, z + 1);
@@ -399,7 +404,7 @@ void stampSide(VoxelModel& m, float cx, int ztop, bool right, const std::vector<
     for (int col = 0; col < w; ++col) {
       const char ch = rows[r][col];
       if (ch == '.' || ch == 0) continue;
-      const uint8_t c = ch == 'W' ? MARK_WHITE : ch == 'B' ? MARK_BLACK : ch == 'R' ? MARK_RED : TEAM;
+      const uint8_t c = ch == 'W' ? MARK_WHITE : ch == 'B' ? MARK_BLACK : ch == 'R' ? MARK_RED : ch == 'U' ? MARK_BLUE : TEAM;
       // The marking faces the viewer, so it goes on the far end of the
       // row along X mirrored for the right side.
       const int x = right ? x0 + (w - 1 - col) : x0 + col;
@@ -427,7 +432,7 @@ void stampTop(VoxelModel& m, float cx, float cy, const std::vector<const char*>&
     for (int col = 0; col < w; ++col) {
       const char ch = rows[static_cast<size_t>(r)][col];
       if (ch == '.') continue;
-      const uint8_t c = ch == 'W' ? MARK_WHITE : ch == 'B' ? MARK_BLACK : ch == 'R' ? MARK_RED : TEAM;
+      const uint8_t c = ch == 'W' ? MARK_WHITE : ch == 'B' ? MARK_BLACK : ch == 'R' ? MARK_RED : ch == 'U' ? MARK_BLUE : TEAM;
       // Row r runs along -X (top of the picture = front of the vehicle).
       const int x = static_cast<int>(cx) + hgt / 2 - r, y = static_cast<int>(cy) - w / 2 + col;
       for (int z = m.sizeZ() - 1; z >= 0; --z)
@@ -444,7 +449,7 @@ void teamBand(VoxelModel& m, int z0, int z1, int xMin, int xMax) {
     for (int y = 0; y < m.sizeY(); ++y)
       for (int x = std::max(0, xMin); x < std::min(m.sizeX(), xMax); ++x) {
         const uint8_t c = src.get(x, y, z);
-        if (!c || c == STEEL_DARK || c == SKIN || c == GLASS) continue;
+        if (!c || c == STEEL_DARK || c == SKIN || c == SKIN_TAN || c == GLASS) continue;
         const bool outer = !solid(src, x + 1, y, z) || !solid(src, x - 1, y, z) || !solid(src, x, y + 1, z) ||
                            !solid(src, x, y - 1, z);
         if (outer) m.set(x, y, z, TEAM_DARK);
@@ -466,8 +471,16 @@ const std::vector<const char*>& nationalMark(const FactionLook& look, bool small
   static const std::vector<const char*> whiteStar = {"...W...", "..WWW..", "WWWWWWW", ".WWWWW.",
                                                      "..WWW..", ".WW.WW.", "WW...WW"};
   static const std::vector<const char*> whiteStarSmall = {"..W..", "WWWWW", ".WWW.", ".W.W.", "W...W"};
+  // Canadian: a red maple leaf. Free French: the cross of Lorraine, white on blue (small: the tricolour).
+  static const std::vector<const char*> maple = {"...R...", ".R.R.R.", "RRRRRRR", ".RRRRR.", "RRRRRRR", "...R...", "...R..."};
+  static const std::vector<const char*> mapleSmall = {"..R..", "RRRRR", ".RRR.", "..R.."};
+  static const std::vector<const char*> lorraine = {"UUUWUUU", "UUWWWUU", "UUUWUUU", "UWWWWWU", "UUUWUUU", "UUUWUUU"};
+  static const std::vector<const char*> tricolour = {"UWR", "UWR", "UWR"};
   static const std::vector<const char*> none;
   switch (look.marking) {
+    case pioneer::Marking::Maple: return small ? mapleSmall : maple;
+    case pioneer::Marking::Lorraine:
+    case pioneer::Marking::Cocarde: return small ? tricolour : lorraine;
     case pioneer::Marking::None: return none;
     case pioneer::Marking::Flash: return small ? flashSmall : flash;
     case pioneer::Marking::Star: return small ? starSmall : star;

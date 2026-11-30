@@ -11,9 +11,11 @@ domain) or **CC BY** (credit to its author). Every recording, its author,
 link and licence: **[RECORDINGS.md](RECORDINGS.md)**. That list is the credit
 the CC BY licences ask for; keep it with the game.
 
-## Interface sounds (`sfx/ui_*.ogg`)
+## Interface sounds and synthesised effects (`sfx/`)
 
-Synthesised from scratch by `tools/audio/sfx.py` (shaped noise, swept tones,
+The interface sounds (`sfx/ui_*.ogg`), the call-ins' planes, flak, bombs and
+naval guns (9.14) and the flamethrower (`sfx/flame_*.ogg`, 9.17) are
+synthesised from scratch by `tools/audio/sfx.py` (shaped noise, swept tones,
 inharmonic partials). No recordings or samples are used. Released under
 **CC0 1.0** (public domain dedication). (Until part 7 of Milestone 9.13 the
 battle's sounds were synthesised the same way.)

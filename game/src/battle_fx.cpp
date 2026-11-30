@@ -172,6 +172,32 @@ void BattleFx::onEvent(const SimEvent& ev, bool visible, const std::array<uint32
     case EventType::Fire: {
       if (!visible) return;
       const WeaponDef& w = weapons_->get(ev.weapon);
+      if (w.flame) {
+        // A flamethrower (9.17): a rolling jet of burning fuel from the nozzle to the target.
+        const Vec2f a = toScreen_(static_cast<float>(ev.from.x), static_cast<float>(ev.from.y));
+        const Vec2f b = toScreen_(static_cast<float>(ev.at.x), static_cast<float>(ev.at.y));
+        const int ftx = ev.from.x >> LEPTON_SHIFT, fty = ev.from.y >> LEPTON_SHIFT;
+        constexpr int kJet = 9;
+        for (int i = 1; i <= kJet; ++i) {
+          const float k = static_cast<float>(i) / kJet;
+          const Vec2f at{a.x + (b.x - a.x) * k + rnd(-3, 3), a.y + (b.y - a.y) * k + rnd(-2, 2)};
+          Particle& f = add(Kind::Flame, at, ftx, fty);
+          f.frame = fx.fire[0];
+          f.additive = true;
+          f.h = 7.0f * (1.0f - k) + 3.0f + 4.0f * k * (1.0f - k) * 4.0f;  // an arc, dropping at the end
+          f.life = rnd(0.25f, 0.45f);
+          f.scale0 = 0.35f + 0.5f * k;
+          f.scale1 = 0.7f + 0.7f * k;
+          f.alpha0 = 0.95f;
+          f.alpha1 = 0;
+          f.color = rgba8(255, 170 + static_cast<int>(40 * (1.0f - k)), 90);
+          f.vx = (b.x - a.x) * 0.8f;
+          f.vy = (b.y - a.y) * 0.8f;
+          f.vh = 6;
+          f.drag = 2.0f;
+        }
+        return;
+      }
       if (w.muzzle == 0 && w.projectile == ProjectileKind::Shell) return;  // thrown: no flash (9.15)
       // Muzzle: a little way along the line of fire, at gun height.
       const float dx = static_cast<float>(ev.at.x - ev.from.x), dy = static_cast<float>(ev.at.y - ev.from.y);
@@ -220,7 +246,33 @@ void BattleFx::onEvent(const SimEvent& ev, bool visible, const std::array<uint32
       if (!visible) return;
       const WeaponDef& w = weapons_->get(ev.weapon);
       const Vec2f at = toScreen_(static_cast<float>(ev.at.x), static_cast<float>(ev.at.y));
-      if (w.projectile == ProjectileKind::Shell) {
+      if (w.flame) {
+        // Burning fuel splashed over the ground (9.17): flames for a few seconds, oily smoke and a scorch mark.
+        for (int i = 0; i < 6; ++i) {
+          Particle& f = add(Kind::Flame, {at.x + rnd(-10, 10), at.y + rnd(-5, 5)}, tx, ty);
+          f.frame = fx.fire[0];
+          f.additive = true;
+          f.h = rnd(0, 3);
+          f.life = rnd(0.8f, 2.2f);
+          f.scale0 = rnd(0.6f, 1.0f);
+          f.scale1 = 0.2f;
+          f.alpha0 = 0.9f;
+          f.alpha1 = 0;
+          f.color = rgba8(255, 176, 96);
+          f.vh = rnd(4, 10);
+        }
+        for (int i = 0; i < 3; ++i)
+          puff(at, tx, ty, fx.smoke, rnd(6, 12), rnd(2.0f, 3.2f), 0.5f, 1.8f, 0.6f, rgba8(36, 32, 30), 14, 8);
+        Decal d;
+        d.x = at.x + rnd(-2, 2);
+        d.y = at.y + rnd(-1, 1);
+        d.frame = fx.scorch;
+        d.life = 90;
+        d.alpha = 0.7f;
+        d.tx = tx;
+        d.ty = ty;
+        addDecal(decals_, kMaxDecals, d);
+      } else if (w.projectile == ProjectileKind::Shell) {
         explosion(at, tx, ty, 0.8f + w.splash / 400.0f, !ev.hit, false);
         if (ev.hit) sparks(at, tx, ty, 10, 10, 150);
       } else if (ev.hit) {

@@ -625,7 +625,13 @@ recognition flash on vehicles and a roundel in the interface.
        .30 cal teams, bazooka, engineers, sniper, M8, half-track, Stuart,
        Sherman 75/76, Jackson or Hellcat, Priest, Calliope, Pershing,
        Long Tom; a doctrine of firepower: artillery, call-ins, mass armour).
-     - **9.17 The Commonwealth and France** (lighter rosters, 8-12 each).
+     - **9.17 The Commonwealth and France** - **done 30 Nov** in two parts
+       (the engine pieces with the Commonwealth, then France); see
+       docs/ENGINE.md "the Commonwealth and France" and MODDING.md "Combat
+       keys". 13 and 14 units; flame weapons, escorts (the Kangaroo, there
+       being no transports), night sight and a night doctrine; the skirmish's
+       night-and-weather option fixed on the way. No voices of their own yet.
+       Planned as (lighter rosters, 8-12 each).
        **Commonwealth:** on the British base by inheritance, its own men
        and kit (Canadians, Australians and New Zealanders, Indians and
        Gurkhas, South Africans): Ram and Grizzly, Kangaroo carriers, Wasp

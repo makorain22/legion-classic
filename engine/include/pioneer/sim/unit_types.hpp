@@ -91,6 +91,10 @@ struct UnitTypeDef {
   bool isMine() const { return mineWeapon >= 0; }
   std::vector<std::string> abilityIds;  // abilities it has (9.15; "abilities" in units.json), at most four...
   std::vector<int> abilities;           // ...resolved (AbilityRegistry indices)
+  // The new armies (9.17).
+  int32_t nightSight = 0;     // percent of the sight that night and bad weather take away which it keeps (night-trained men)
+  int32_t escortRadius = 0;   // an armoured carrier: friendly infantry within this many leptons...
+  int32_t escortCover = 0;    // ...take this many percent less damage (the best escort counts, they don't add up)
 
   bool isStructure() const { return footW > 0; }
   bool infantry() const { return locomotor == Locomotor::Foot && !isStructure(); }
@@ -125,9 +129,12 @@ class UnitTypeRegistry {
   bool loadFactionsFile(const std::string& path, std::string& error);
   const FactionRegistry& factions() const { return factions_; }
   FactionRegistry& factions() { return factions_; }
+  // The widest escort of any type (9.17), 0 if none: how far to look for one.
+  int32_t escortReach() const { return escortReach_; }
 
  private:
   std::vector<UnitTypeDef> types_;
+  int32_t escortReach_ = 0;
   SupportRegistry support_;
   AbilityRegistry abilities_;
   FactionRegistry factions_;

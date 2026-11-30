@@ -1,5 +1,5 @@
 {
-  "_comment": "The armies (9.16), in the order the menus list them. id: what units' \"faction\" says. name, adjective, short (narrow buttons), army (the side's name in skirmish). playable: offered in the menus (civilians are not). insignia: the interface emblem (cross, star, roundel, white_star). voices: a voice set of audio/audio.json. music: tracks it favours in battle (titles or file names). doctrine: how the computer fights with it - infantryShare (percent of orders that are infantry), waveScale (percent: attack size), stream (reinforcements join an attack under way), fortify (0-3: how much it digs in), raidSize (vehicles in a raid), regroupLoss (percent of the launch strength left when it falls back), guns (extra howitzer emplacements at home), callIns (0-3: how keen on air and naval support; 1 is ordinary), weights (preferences within the roster by unit id or model name, on top of each unit's aiWeight; unlisted 1). theme: interface colours as [r, g, b(, a)] - plate, plateDark, plateLight, inset, brass, brassDim, stencil, stencilDim, stripe, stripeLight. look: the voxel art - base, uniform, helmet, webbing, blanket, cap colours; camouflage (two colours in patches) or fade (plain paint faded in two colours); helmetShape (flared, round, brodie, m1); crewHat (cap, padded, beret, tanker); antiTank (rocket, rifle, bazooka); marking and wingMarking (cross, star, flash, white_star, roundel, star_bar, none); vehicles, aircraft and buildings: the family of designs (german, soviet, british, american); families: single vehicle slots from another family, e.g. {\"tank\": \"american\"}. Any entry may be \"base\": another faction's id, and give only what differs.",
+  "_comment": "The armies (9.16), in the order the menus list them. id: what units' \"faction\" says. name, adjective, short (narrow buttons), army (the side's name in skirmish). playable: offered in the menus (civilians are not). insignia: the interface emblem (cross, star, roundel, white_star, maple, lorraine). voices: a voice set of audio/audio.json. music: tracks it favours in battle (titles or file names). doctrine: how the computer fights with it - infantryShare (percent of orders that are infantry), waveScale (percent: attack size), stream (reinforcements join an attack under way), fortify (0-3: how much it digs in), raidSize (vehicles in a raid), regroupLoss (percent of the launch strength left when it falls back), guns (extra howitzer emplacements at home), callIns (0-3: how keen on air and naval support; 1 is ordinary), night (0-3: how readily it attacks in the dark, where night and weather cut sight; 9.17), weights (preferences within the roster by unit id or model name, on top of each unit's aiWeight; unlisted 1). theme: interface colours as [r, g, b(, a)] - plate, plateDark, plateLight, inset, brass, brassDim, stencil, stencilDim, stripe, stripeLight. look: the voxel art - base, uniform, helmet, webbing, blanket, cap colours; camouflage (two colours in patches) or fade (plain paint faded in two colours); helmetShape (flared, round, brodie, m1); crewHat (cap, padded, beret, tanker); antiTank (rocket, rifle, bazooka); marking and wingMarking (cross, star, flash, white_star, roundel, star_bar, maple, lorraine, cocarde, none); vehicles, aircraft and buildings: the family of designs (german, soviet, british, american); families: single vehicle slots from another family, e.g. {\"tank\": \"american\"}. Any entry may be \"base\": another faction's id, and give only what differs.",
   "factions": [
     {
       "id": "ger",
@@ -115,6 +115,64 @@
         "fade": [[86, 88, 60], [62, 64, 44]],
         "webbing": [150, 136, 98], "blanket": [92, 90, 68], "cap": [106, 100, 72],
         "helmetShape": "m1", "crewHat": "tanker", "antiTank": "bazooka", "marking": "white_star", "wingMarking": "star_bar",
+        "vehicles": "american"
+      }
+    },
+    {
+      "id": "cw",
+      "name": "Commonwealth",
+      "adjective": "Commonwealth",
+      "short": "Cwlth",
+      "army": "Commonwealth Forces",
+      "insignia": "maple",
+      "voices": "en",
+      "music": ["Hold the Line", "Before Dawn"],
+      "doctrine": {
+        "_comment": "Infantry and night work: big infantry waves with carriers beside them, attacks in the dark, Gurkhas and Wasps for the close fighting.",
+        "infantryShare": 60, "waveScale": 125, "stream": false, "fortify": 2, "raidSize": 4, "regroupLoss": 40, "guns": 1, "callIns": 1, "night": 3,
+        "weights": {"cw_gurkha": 3, "cw_digger": 2, "kangaroo": 3, "wasp": 2, "artillery": 2, "tank": 2, "ram": 2, "mg_team": 2}
+      },
+      "theme": {
+        "_comment": "Khaki drill and dark green, brass, the maple-leaf red.",
+        "plate": [88, 86, 62], "plateDark": [48, 47, 33], "plateLight": [134, 130, 96], "inset": [27, 26, 18],
+        "brass": [224, 196, 124], "brassDim": [140, 112, 92], "stencil": [236, 230, 210], "stencilDim": [160, 154, 126],
+        "stripe": [168, 32, 30, 140], "stripeLight": [232, 228, 214, 90]
+      },
+      "look": {
+        "_comment": "Olive-green armour, khaki battledress, Brodie helmets and khaki slouch hats, blancoed webbing, the maple leaf; Shermans in the tank slot.",
+        "base": [80, 82, 58], "uniform": [118, 102, 70], "helmet": [80, 84, 58],
+        "fade": [[90, 90, 64], [64, 64, 46]],
+        "webbing": [150, 140, 104], "blanket": [90, 86, 66], "cap": [124, 106, 74],
+        "helmetShape": "brodie", "crewHat": "beret", "antiTank": "rocket", "marking": "maple", "wingMarking": "roundel",
+        "vehicles": "british", "families": {"tank": "american"}
+      }
+    },
+    {
+      "id": "fra",
+      "name": "France",
+      "adjective": "French",
+      "short": "French",
+      "army": "Free French Forces",
+      "insignia": "lorraine",
+      "voices": "en",
+      "music": ["Breakthrough", "Iron Advance"],
+      "doctrine": {
+        "_comment": "Mobile columns: half-tracks, armoured cars and Shermans together, reinforcements fed into an attack under way, wide raids; little digging.",
+        "infantryShare": 50, "waveScale": 115, "stream": true, "fortify": 1, "raidSize": 5, "regroupLoss": 35, "guns": 0, "callIns": 1, "night": 1,
+        "weights": {"halftrack": 2, "scoutcar": 2, "tank": 3, "m10": 2, "fra_legionnaire": 2, "fra_goumier": 2, "artillery": 2}
+      },
+      "theme": {
+        "_comment": "Horizon blue-grey, gold, the tricolour.",
+        "plate": [72, 80, 92], "plateDark": [38, 43, 51], "plateLight": [116, 126, 140], "inset": [22, 25, 30],
+        "brass": [226, 196, 110], "brassDim": [150, 96, 90], "stencil": [238, 236, 228], "stencilDim": [156, 160, 166],
+        "stripe": [40, 62, 128, 150], "stripeLight": [210, 60, 52, 90]
+      },
+      "look": {
+        "_comment": "American olive drab under the cross of Lorraine, American uniforms and M1 helmets, dark berets for the crews.",
+        "base": [78, 80, 54], "uniform": [106, 98, 68], "helmet": [78, 82, 56],
+        "fade": [[88, 90, 62], [64, 66, 46]],
+        "webbing": [140, 128, 92], "blanket": [90, 88, 66], "cap": [44, 48, 66],
+        "helmetShape": "m1", "crewHat": "beret", "antiTank": "bazooka", "marking": "lorraine", "wingMarking": "cocarde",
         "vehicles": "american"
       }
     },

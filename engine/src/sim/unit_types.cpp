@@ -124,6 +124,16 @@ bool UnitTypeRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
       d.hidden = u.value("hidden", false);
       d.spotter = u.value("spotter", false);
       if (u.contains("abilities")) d.abilityIds = u["abilities"].get<std::vector<std::string>>();
+      d.nightSight = std::clamp(u.value("nightSight", 0), 0, 100);
+      if (u.contains("escort")) {
+        const auto& es = u["escort"];
+        d.escortRadius = static_cast<int32_t>(es.value("radius", 0.0) * 256.0 + 0.5);
+        d.escortCover = std::clamp(es.value("cover", 0), 0, 90);
+        if (d.escortRadius <= 0 || d.escortRadius > 6 * 256 || d.escortCover <= 0) {
+          error = "unit '" + d.id + "': \"escort\" needs a \"radius\" of up to 6 tiles and a \"cover\" percent";
+          return false;
+        }
+      }
       if (d.abilityIds.size() > static_cast<size_t>(kMaxAbilities)) {
         error = "unit '" + d.id + "': at most four abilities";
         return false;
@@ -156,6 +166,7 @@ bool UnitTypeRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
       error = "duplicate unit id '" + d.id + "'";
       return false;
     }
+    escortReach_ = std::max(escortReach_, d.escortRadius);
     types_.push_back(std::move(d));
   }
   return true;

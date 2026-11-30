@@ -711,6 +711,29 @@ def naval_gun(v):
     return norm(outdoors(lp(s, 1500), 2.5, 0.55, 1800), 0.85)
 
 
+# ---------------------------------------------------------------------------
+# The new armies (9.17): the flamethrower
+# ---------------------------------------------------------------------------
+def flame(v):
+    """A flamethrower's burst: the hiss of fuel under pressure, the roar as it catches, crackle as it dies."""
+    global rng
+    rng = np.random.default_rng(1917 + v)  # its own seed: made last, and the same when made alone
+    sec = 1.6
+    t = t_(sec)
+    shape = np.interp(t, [0, 0.06, 0.95 + 0.15 * v, sec], [0, 1.0, 0.8, 0])
+    roar = lp(brown(sec), 380) * 1.4 + bp(pink(sec), 250, 1800) * 0.7      # burning fuel
+    hiss = bp(noise(sec), 2500, 7000) * np.interp(t, [0, 0.04, 0.5, sec], [0, 0.5, 0.15, 0])  # the jet leaving the nozzle
+    flutter = 1 + 0.35 * np.sin(2 * np.pi * rng.uniform(9, 13) * t)       # the flame tearing in the air
+    s = (roar * flutter + hiss) * shape
+    s = mix(s, debris(sec, 14, 0.3, (1200, 5000), 0.12))                  # crackle
+    return norm(outdoors(fade(s, 0.01, 0.2), 1.0, 0.25, 3000), 0.8)
+
+
+def new_army_jobs():
+    """9.17's sounds: made after everything else, each on its own seed."""
+    return [(f'flame_{v}', lambda v=v: flame(v)) for v in range(2)]
+
+
 def write_ogg(path, x, quality=4, loop=False):
     if not loop:
         x = trim(x)
@@ -760,7 +783,7 @@ def main():
     loops = {'tank_engine', 'truck_engine', 'march', 'fire'}
     only = set(sys.argv[2:])  # name some effects to make just those (the rest are left as they are)
     if only:
-        for name, make in jobs + call_in_jobs():
+        for name, make in jobs + call_in_jobs() + new_army_jobs():
             if name in only:
                 write_ogg(os.path.join(sfx, name + '.ogg'), make(), loop=name in loops)
                 print('sfx', name, flush=True)
@@ -773,6 +796,9 @@ def main():
         write_ogg(os.path.join(amb, name + '.ogg'), make(), quality=3, loop=True)
         print('ambience', name, flush=True)
     for name, make in call_in_jobs():
+        write_ogg(os.path.join(sfx, name + '.ogg'), make())
+        print('sfx', name, flush=True)
+    for name, make in new_army_jobs():
         write_ogg(os.path.join(sfx, name + '.ogg'), make())
         print('sfx', name, flush=True)
 

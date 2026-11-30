@@ -28,8 +28,10 @@ bool readDoctrine(const nlohmann::json& j, AiDoctrine& d, std::string& error) {
   d.regroupLoss = j.value("regroupLoss", d.regroupLoss);
   d.guns = j.value("guns", d.guns);
   d.callIns = j.value("callIns", d.callIns);
+  d.night = j.value("night", d.night);
   if (d.infantryShare < 0 || d.infantryShare > 100 || d.waveScale <= 0 || d.fortify < 0 || d.fortify > 3 ||
-      d.raidSize < 0 || d.regroupLoss < 0 || d.regroupLoss > 100 || d.guns < 0 || d.callIns < 0 || d.callIns > 3) {
+      d.raidSize < 0 || d.regroupLoss < 0 || d.regroupLoss > 100 || d.guns < 0 || d.callIns < 0 || d.callIns > 3 ||
+      d.night < 0 || d.night > 3) {
     error = "doctrine value out of range";
     return false;
   }

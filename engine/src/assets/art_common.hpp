@@ -42,6 +42,8 @@ enum : uint8_t {
   SNOW = 70, SNOW_SHADE = 71, PALM = 72, PALM_DARK = 73, PALM_TRUNK = 74, DRY_GRASS = 75, DRY_DARK = 76,
   DEAD_WOOD = 77, JUNGLE = 78, JUNGLE_DARK = 79, JUNGLE_LIGHT = 80, SAND_ROCK = 81, SAND_ROCK_DARK = 82,
   PLASTER = 83, PLASTER_DARK = 84, TILE_ROOF = 85, TILE_ROOF_DARK = 86, CACTUS = 87, BIRCH = 88,
+  // The new armies (9.17): the French blue of markings, a darker skin, white kepi covers, striped robes.
+  MARK_BLUE = 89, SKIN_TAN = 90, KEPI_WHITE = 91, ROBE = 92, ROBE_DARK = 93,
 };
 
 // How each army looks (colours, kit, families of designs) comes from the
@@ -127,8 +129,8 @@ void camouflage(VoxelModel& m, const FactionLook& look, uint32_t seed, float sca
 // edges and faded paint: everything that makes a machine look used.
 void grime(VoxelModel& m, uint32_t seed, int mudHeight, float amount = 1.0f);
 // Stamps a small picture onto the outermost voxels of a side (+Y side when
-// right, else -Y): rows top to bottom, 'W' white, 'B' black, 'R' red, 'T'
-// team colour, '.' leaves the paint.
+// right, else -Y): rows top to bottom, 'W' white, 'B' black, 'R' red, 'U'
+// blue (9.17), 'T' team colour, '.' leaves the paint.
 void stampSide(VoxelModel& m, float cx, int ztop, bool right, const std::vector<const char*>& rows, int yLimit = -1);
 // Stamps onto the topmost voxels seen from above (roof markings, air ID).
 void stampTop(VoxelModel& m, float cx, float cy, const std::vector<const char*>& rows);
@@ -152,6 +154,12 @@ struct SoldierSpec {
   bool smock = false;   // camouflage smock
   bool aim = false;     // weapon up at the shoulder, pointing ahead (dug-in men firing)
   bool levy = false;    // levy infantry: a greatcoat, a cap and an armband instead of uniform, helmet and pack
+  // The new armies' men (9.17). Headgear other than the look's helmet; a hooded, striped robe over the uniform
+  // (goumiers); a kukri on the belt (Gurkhas); a darker skin.
+  enum class Hat : uint8_t { Look, Slouch, Gurkha, Kepi, Turban } hat = Hat::Look;
+  bool robe = false;
+  bool kukri = false;
+  bool tan = false;
 };
 // Draws one soldier facing +X with his feet centred at (ox, oy).
 void soldier(VoxelModel& m, const FactionLook& look, float ox, float oy, const SoldierSpec& s);

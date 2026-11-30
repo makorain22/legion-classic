@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.9.6 – in progress (Milestone 9.17: the Commonwealth and France)
+
+- **The Commonwealth** (30 Nov): Canadians, Australians, the Indian Army's
+  Gurkhas and Vickers gunners, South African armoured cars - Canadian
+  riflemen, Australian infantry with the Owen gun, Gurkha riflemen (night
+  sight and the kukri charge), Vickers and PIAT teams, sappers, the
+  Marmon-Herrington, the **Wasp** flamethrower carrier, the **Kangaroo**
+  (infantry beside it take a third less damage), the Ram, the Grizzly, the
+  Firefly and the Sexton; a British-pattern base under Commonwealth names,
+  eight call-ins (RCAF Spitfires and Typhoons, Halifaxes, Canadian
+  paratroopers, a Canadian destroyer, an assault landing), olive green under
+  the maple leaf, Brodie helmets and slouch hats. Its computer player is an
+  infantry army that **attacks at night**.
+- **France** (30 Nov): the Free French in American kit with their own -
+  fusiliers with the Garand, **legionnaires** in the white kepi, Moroccan
+  **goumiers** (night sight and the knife raid), FM 24/29 and bazooka teams,
+  sapeurs, Greyhounds and half-tracks, the **Somua S35** and the **Char B1
+  bis** of 1940, the M4A2 Sherman, the M10 and the Priest; an American-pattern
+  base under French names, eight call-ins (the 2/33's Lightning,
+  Thunderbolts, Marauders, Spitfires, an SAS drop, a French cruiser, a
+  landing with goumiers), olive drab under the cross of Lorraine. Its
+  computer player fights in **mobile columns**.
+- **New rule keys**: weapons `"flame": true` (burning fuel: no cover, no
+  digging in, no building protects from it; a jet of fire on screen and a
+  new synthesised sound), units `"nightSight"` (night-trained men) and
+  `"escort"` (armoured carriers shelter the infantry beside them), doctrine
+  `"night"`; markings `maple`, `lorraine`, `cocarde` and emblems `maple`,
+  `lorraine`. `--battle-demo` takes `--factions a,b`.
+- **Fixed:** the skirmish option *night and weather* never took effect (the
+  vision rules dropped it); night and bad weather now cut sight as intended.
+- Neither new army has its own voices yet (British lines until freely
+  licensed recordings are found). A first balance against the other four
+  armies with AI benches; the full pass is 9.19.
+
 ## 0.9.5 – in progress (Milestone 9.16: armies as data, and the United States)
 
 - **Part 1, armies as data** (30 Nov): `rules/factions.json`, a fourth rule

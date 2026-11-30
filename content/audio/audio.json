@@ -698,6 +698,20 @@
    "pitch": 0.08,
    "perSecond": 10,
    "limit": 5
+  },
+  "flame": {
+   "files": [
+    "sfx/flame_0.ogg",
+    "sfx/flame_1.ogg"
+   ],
+   "bus": "sfx",
+   "volume": 0.55,
+   "range": 14,
+   "priority": 4,
+   "reverb": 0.12,
+   "pitch": 0.06,
+   "perSecond": 6,
+   "limit": 3
   }
  },
  "music": {

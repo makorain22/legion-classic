@@ -164,7 +164,7 @@ TEST_CASE("a saved game continues exactly as the original would") {
 }
 
 TEST_CASE("a game saved with an older roster loads with its units renumbered by id") {
-  // The rules as they were before the British: same files without the gbr (and usa) entries.
+  // The rules as they were before the British: same files without the gbr (and usa, cw, fra) entries.
   auto read = [](const char* f) {
     std::ifstream in(std::string(LEGION_RULES_DIR) + f);
     return nlohmann::json::parse(in);
@@ -172,12 +172,12 @@ TEST_CASE("a game saved with an older roster loads with its units renumbered by 
   nlohmann::json w = read("weapons.json"), u = read("units.json"), b = read("buildings.json");
   for (nlohmann::json* doc : {&u, &b}) {
     auto& list = (*doc)["units"];
-    list.erase(std::remove_if(list.begin(), list.end(), [](const nlohmann::json& e) { return e["faction"] == "gbr" || e["faction"] == "usa"; }),
+    list.erase(std::remove_if(list.begin(), list.end(), [](const nlohmann::json& e) { return e["faction"] == "gbr" || e["faction"] == "usa" || e["faction"] == "cw" || e["faction"] == "fra"; }),
                list.end());
   }
   if (b.contains("support")) {  // and their call-ins
     auto& list = b["support"];
-    list.erase(std::remove_if(list.begin(), list.end(), [](const nlohmann::json& e) { return e["faction"] == "gbr" || e["faction"] == "usa"; }),
+    list.erase(std::remove_if(list.begin(), list.end(), [](const nlohmann::json& e) { return e["faction"] == "gbr" || e["faction"] == "usa" || e["faction"] == "cw" || e["faction"] == "fra"; }),
                list.end());
   }
   WeaponRegistry oldWeapons;
@@ -583,4 +583,53 @@ TEST_CASE("the American computer player builds American kit, calls in support an
   CHECK(peakGuns > 0);       // Priests, Calliopes, Long Toms or a howitzer pit
   CHECK(peakArmour >= 3);    // Shermans and tank destroyers
   CHECK(sim.ai().player(0).waves > 0);  // and it attacked
+}
+
+TEST_CASE("the Commonwealth and French computer players field their own armies: carriers and Gurkhas, columns") {
+  Rules R;
+  Map map(128, 128);
+  map.generateCountryside(1944);
+  Simulation sim(map, R.types, R.weapons, 31);
+  base(sim, R, 0, "cw", {22 * 256, 64 * 256});
+  base(sim, R, 1, "fra", {106 * 256, 64 * 256});
+  for (uint8_t p : {uint8_t{0}, uint8_t{1}}) {
+    Command s;
+    s.type = CommandType::Spawn;
+    s.player = p;
+    s.unitType = R.t(p ? "fra_rifleman" : "cw_rifleman");
+    s.count = 10;
+    s.target = {(p ? 96 : 32) * 256, 64 * 256};
+    sim.queue(s);
+    Command c;
+    c.type = CommandType::SetController;
+    c.player = p;
+    c.amount = 2;
+    sim.queue(c);
+  }
+  sim.tick();
+  bool foreign[2] = {false, false};
+  std::set<std::string> built[2];
+  for (int i = 0; i < 15 * 60 * 12; ++i) {
+    sim.tick();
+    if (i % 150) continue;
+    for (uint32_t e : sim.registry().pool<CUnit>().entities()) {
+      const CUnit& u = sim.registry().pool<CUnit>().get(e);
+      if (u.owner > 1) continue;
+      const UnitTypeDef& d = sim.types().get(u.type);
+      foreign[u.owner] |= d.faction != (u.owner ? "fra" : "cw");
+      built[u.owner].insert(d.id);
+    }
+  }
+  CHECK_FALSE(foreign[0]);
+  CHECK_FALSE(foreign[1]);
+  // The Commonwealth's own: its Australians, Gurkhas, Kangaroos, Wasps or Rams.
+  int own = 0;
+  for (const char* id : {"cw_digger", "cw_gurkha", "cw_kangaroo", "cw_wasp", "cw_ram"}) own += static_cast<int>(built[0].count(id));
+  CHECK(own >= 2);
+  // France's columns: half-tracks, armoured cars, Somuas or Shermans.
+  int columns = 0;
+  for (const char* id : {"fra_halftrack", "fra_scout_car", "fra_somua", "fra_medium_tank"}) columns += static_cast<int>(built[1].count(id));
+  CHECK(columns >= 2);
+  CHECK(sim.ai().player(0).waves > 0);
+  CHECK(sim.ai().player(1).waves > 0);
 }

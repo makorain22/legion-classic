@@ -37,6 +37,8 @@ struct AiDoctrine {
   int regroupLoss = 30;    // percent of the launch strength left when it falls back
   int guns = 0;            // extra howitzer emplacements at home
   int callIns = 1;         // 0..3: how keen it is on air and naval support (a liaison post sooner, strikes more often)
+  int night = 0;           // 0..3: how readily it attacks in the dark (9.17): at night and in bad weather a wave goes in
+                           // with less strength gathered (only where night and weather cut sight)
   // Preferences within the roster on top of each unit's aiWeight, by unit id
   // or by model name (the id wins). Unlisted: 1.
   std::vector<std::pair<std::string, int>> weights;

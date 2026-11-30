@@ -330,10 +330,10 @@ one by id like any rule:
 | --- | --- |
 | `name`, `adjective`, `short`, `army` | "United States", "American", "US" (narrow buttons), "US Army". |
 | `playable` | Offered in the menus (false for civilians). |
-| `insignia` | The interface emblem: `cross`, `star`, `roundel`, `white_star`. |
+| `insignia` | The interface emblem: `cross`, `star`, `roundel`, `white_star`, `maple`, `lorraine` (9.17). |
 | `voices` | A voice set of `audio/audio.json`. |
 | `music` | Battle tracks it favours (titles or file names). |
-| `doctrine` | How the computer fights with it: `infantryShare`, `waveScale`, `stream`, `fortify` (0-3), `raidSize`, `regroupLoss`, `guns`, `callIns` (0-3, 1 ordinary) and `weights` - preferences by unit id or model name, on top of each unit's `aiWeight`. |
+| `doctrine` | How the computer fights with it: `infantryShare`, `waveScale`, `stream`, `fortify` (0-3), `raidSize`, `regroupLoss`, `guns`, `callIns` (0-3, 1 ordinary), `night` (0-3, 9.17: how much sooner it attacks once night or bad weather hides it - where the skirmish's *night and weather* option is on) and `weights` - preferences by unit id or model name, on top of each unit's `aiWeight`. |
 | `theme` | Interface colours, `[r, g, b]` or `[r, g, b, a]`: `plate`, `plateDark`, `plateLight`, `inset`, `brass`, `brassDim`, `stencil`, `stencilDim`, `stripe`, `stripeLight`. |
 | `look` | The voxel art (below). |
 
@@ -346,7 +346,9 @@ army as `<model>@<faction>`:
 * Kit: `helmetShape` (`flared`, `round`, `brodie`, `m1`), `crewHat` (`cap`,
   `padded`, `beret`, `tanker`), `antiTank` (`rocket`, `rifle`, `bazooka`),
   `marking` and `wingMarking` (`cross`, `star`, `flash`, `white_star`,
-  `roundel`, `star_bar`, `none`).
+  `roundel`, `star_bar`, and since 9.17 `maple`, `lorraine` - the cross of
+  Lorraine, the tricolour on small vehicles - and `cocarde`, the French
+  roundel; `none`).
 * Families of designs: `vehicles`, `aircraft` and `buildings` - `german`,
   `soviet`, `british` or `american` - decide what a `tank`, a `halftrack`, a
   `plane_bomber` or a `barracks` looks like. `families` takes single slots from
@@ -354,7 +356,10 @@ army as `<model>@<faction>`:
   `"vehicles": "british", "families": {"tank": "american"}`.
 
 Models only one army fields (`firefly`, `sherman_76`, `calliope`, `m36`,
-`long_tom`, `bar_team`) are named directly as a unit's `model` and baked only
+`long_tom`, `bar_team`; since 9.17 `ram`, `kangaroo`, `wasp`, `marmon`,
+`somua`, `b1bis`, `m10`, and the men `digger` - slouch hat and Owen gun -,
+`gurkha`, `kepi` - the Legion's white kepi - and `goumier` - striped robe and
+turban -, each with its `_dug` and `_bags` posts) are named directly as a unit's `model` and baked only
 for the armies whose units use them. An army without a `look` borrows the
 first one; units of a faction the file doesn't list still play, with the
 default doctrine. `pioneer_tool validate` checks every look and doctrine.
@@ -428,6 +433,9 @@ computer player builds those by role and model.
 | --- | --- | --- |
 | `"smoke": seconds` | a weapon | Its rounds lay a smoke cloud where they land, as wide as their burst. |
 | `"spotter": true` | a unit | An observer: indirect fire on what it sees lands half as wide. |
+| `"flame": true` | a weapon | A flamethrower (9.17): drawn as a jet of fire with burning ground where it lands, and men in trenches, behind sandbags, dug in or in a building get no protection from it. Give it `"projectile": "shell"`, a short range and a little splash, and a warhead strong against infantry (the game's is `flame`). |
+| `"nightSight": percent` | a unit | Night-trained men (9.17): it keeps that share of the sight night and bad weather take away (60: at night, where others see 55 %, it sees 82 %). |
+| `"escort": {"radius": tiles, "cover": percent}` | a unit | An armoured carrier (9.17): friendly infantry within the radius (up to 6 tiles) take that much less damage. The best escort counts; they don't add up. |
 | `"mine": {"weapon": id, "against": "infantry" \| "vehicles" \| "any"}` | a fortification | A minefield: unseen by the enemy, goes off under the first enemy of that kind (then is gone); enemy engineers (`repair` > 0) lift it. Give it `"blocks": []`, `"autoTarget": false`, `"targetable": false`. |
 
 Indirect fire (shells reaching 12 tiles or more) gives the gun away to the

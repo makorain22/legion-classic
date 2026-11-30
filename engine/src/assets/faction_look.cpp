@@ -69,7 +69,8 @@ bool factionLookFromJson(const std::string& id, const nlohmann::json& j, Faction
   static const char* const helmets[] = {"flared", "round", "brodie", "m1"};
   static const char* const hats[] = {"cap", "padded", "beret", "tanker"};
   static const char* const antiTank[] = {"rocket", "rifle", "bazooka"};
-  static const char* const marks[] = {"none", "cross", "star", "flash", "white_star", "roundel", "star_bar"};
+  static const char* const marks[] = {"none",    "cross", "star",     "flash",   "white_star",
+                                      "roundel", "star_bar", "maple", "lorraine", "cocarde"};
   if (!readColour(j, "base", out.base, error) || !readColour(j, "uniform", out.uniform, error) ||
       !readColour(j, "helmet", out.helmet, error) || !readColour(j, "webbing", out.webbing, error) ||
       !readColour(j, "blanket", out.blanket, error) || !readColour(j, "cap", out.cap, error) ||
