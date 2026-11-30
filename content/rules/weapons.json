@@ -991,7 +991,8 @@
       "name": "Type 92 heavy machine gun",
       "damage": 10,
       "range": 7.0,
-      "cooldown": 6
+      "cooldown": 6,
+      "sound": "hmg_slow"
     },
     {
       "id": "knee_mortar",
@@ -1004,7 +1005,7 @@
       "speed": 70,
       "splash": 0.8,
       "muzzle": 0,
-      "sound": "",
+      "sound": "mortar_light",
       "impact": "explosion_small"
     },
     {

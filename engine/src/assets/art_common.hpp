@@ -72,14 +72,26 @@ float fbm2(float x, float y, uint32_t seed);
 float noise3(float x, float y, float z, uint32_t seed);
 
 constexpr float kTwoPi = 6.2831853f;
-// Scale of one voxel, in tiles. Vehicles and infantry are modelled at
-// different resolutions but the same true scale: a soldier stands about two
-// thirds as tall as a medium tank, and a medium tank is a little over a tile
-// long, so masses of units read as an army on a big battlefield.
-constexpr float kVehicleVoxel = 1.0f / 36.0f;
-constexpr float kInfantryVoxel = 1.0f / 56.0f;
+// Scale of one voxel, in tiles. One consistent scale (9.19): **a tile is five
+// metres**. Vehicles and infantry are modelled at different resolutions; the
+// vehicles' voxels are chunky across and up (a Sherman comes out a third too
+// wide and tall for its length), so since 9.19 vehicles are baked 8 % smaller
+// and men 8 % bigger than the exact scale: a medium tank is a little over a
+// tile long (5.2 m), a man stands 1.9 m, about three fifths of the tank's
+// height (real: two thirds), and every vehicle, man and building lands within
+// a quarter of its true size (measured from the baked models: docs/ENGINE.md,
+// "one scale"). Trees are baked 40 % taller than before (placeholder_art.cpp).
+constexpr float kMetresPerTile = 5.0f;
+constexpr float kVehicleVoxel = 0.92f / 36.0f;
+constexpr float kInfantryVoxel = 1.08f / 56.0f;
 constexpr float kStructureVoxel = 1.0f / 12.0f;
 constexpr float kFineStructureVoxel = 1.0f / 24.0f;
+// Aircraft and boats (9.19): they were drawn at about half their size; now near
+// four fifths (a fighter's span 9 m, a heavy bomber's 22 m, an LCVP 9 m). The
+// formations of 9.19 space the planes by these sizes (Strike::formation).
+constexpr float kAircraftVoxel = kVehicleVoxel * 1.35f;   // fighters, attack planes, reconnaissance
+constexpr float kHeavyAircraftVoxel = kVehicleVoxel * 1.5f;  // bombers and transports
+constexpr float kBoatVoxel = kVehicleVoxel * 1.5f;         // landing craft
 
 BakeOptions unitBake(float voxelTiles);
 

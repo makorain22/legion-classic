@@ -382,7 +382,9 @@ void GameScene::queueCallIns(const RectF& view, uint32_t& order) {
       if (!s.planeAt(i, now, x, y)) continue;
       const float lx = static_cast<float>(x), ly = static_cast<float>(y);
       // How high: ground-attack planes dive at the target, a plane coming down goes all the way.
-      float alt = kAltitude;
+      // Each plane at its own height in the formation (9.19): the wingmen a little above the leader, the next vee
+      // a little lower, so the sprites stack as the planes would.
+      float alt = kAltitude * (1.0f + (i % 3 == 0 ? 0.0f : 0.05f) - 0.04f * static_cast<float>(i / 3));
       const double along = (now - s.startTick) * s.speed;
       const double fromTarget = std::abs(along - toTarget);
       if (s.kind == SupportKind::Attack || s.kind == SupportKind::Strafing)

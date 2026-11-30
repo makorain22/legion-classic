@@ -329,14 +329,14 @@ void addFlying(BakeQueue& q, SpriteCatalog& cat, const std::string& name, UnitBu
 }  // namespace
 
 void addCallInModels(BakeQueue& q, SpriteCatalog& cat) {
-  addFlying(q, cat, "plane_fighter", &fighter, 2, kVehicleVoxel, false);
-  addFlying(q, cat, "plane_attack", &attacker, 2, kVehicleVoxel, false);
-  addFlying(q, cat, "plane_bomber", &bomber, 2, kVehicleVoxel, false);
-  addFlying(q, cat, "plane_transport", &transport, 2, kVehicleVoxel, false);
-  addFlying(q, cat, "plane_recon", &recon, 2, kVehicleVoxel, false);
-  addFlying(q, cat, "warship", &warship, 1, kVehicleVoxel, false);
-  addFlying(q, cat, "landing_boat", &landingCraft, 2, kVehicleVoxel, false);
-  addFlying(q, cat, "parachute", &parachute, 1, kInfantryVoxel * 1.4f, false);
+  addFlying(q, cat, "plane_fighter", &fighter, 2, kAircraftVoxel, false);
+  addFlying(q, cat, "plane_attack", &attacker, 2, kAircraftVoxel, false);
+  addFlying(q, cat, "plane_bomber", &bomber, 2, kHeavyAircraftVoxel, false);
+  addFlying(q, cat, "plane_transport", &transport, 2, kHeavyAircraftVoxel, false);
+  addFlying(q, cat, "plane_recon", &recon, 2, kAircraftVoxel, false);
+  addFlying(q, cat, "warship", &warship, 1, 1.0f / 36.0f, false);  // a token ship off the coast: as it was
+  addFlying(q, cat, "landing_boat", &landingCraft, 2, kBoatVoxel, false);
+  addFlying(q, cat, "parachute", &parachute, 1, (1.0f / 56.0f) * 1.4f, false);  // as it was
 }
 
 }  // namespace pioneer::art

@@ -734,6 +734,56 @@ def new_army_jobs():
     return [(f'flame_{v}', lambda v=v: flame(v)) for v in range(2)]
 
 
+# ---------------------------------------------------------------------------
+# The Pacific (9.19): the Type 92's slow "woodpecker" bursts, the knee mortar,
+# an amtrac churning through the water
+# ---------------------------------------------------------------------------
+def hmg_slow(v):
+    """The Type 92: a heavy round at a slow, uneven beat (about 450 a minute), short bursts."""
+    global rng
+    rng = np.random.default_rng(1918 + v)
+    rounds = int(rng.integers(4, 7))
+    total = rounds * 0.14 + 0.15
+    s = np.zeros(n_(total))
+    for i in range(rounds):
+        r = mix(crack(0.004, 2100, 0.9), body(0.05, 190, 2800, 0.011, 1.0), thump(0.08, 120, 52, 0.022, 0.8)) * rng.uniform(0.8, 1.0)
+        start = n_(i * 0.14 * rng.uniform(0.92, 1.08))  # the stutter that gave it its name
+        s[start:start + len(r)] += r[:len(s) - start]
+    return norm(outdoors(s, size=1.1, wet=0.45, darkness=2300))
+
+
+def mortar_light(v):
+    """The Type 89 discharger: a hollow pop from the short tube, the ring of the barrel, no blast to speak of."""
+    global rng
+    rng = np.random.default_rng(1919 + v)
+    sec = 0.6
+    t = t_(sec)
+    pop = thump(0.25, 260 + 30 * v, 90, 0.035, 1.0)
+    ring = np.sin(2 * np.pi * (720 + 60 * v) * t) * np.exp(-t / 0.08) * 0.18  # the tube
+    puff = bp(noise(sec), 400, 2500) * expenv(sec, 0.03) * 0.4
+    return norm(outdoors(mix(pop, ring, puff), size=0.8, wet=0.4, darkness=2600), 0.8)
+
+
+def amphibian_water():
+    """An amtrac afloat: the engine, muffled, under the slosh and churn of the grousers paddling the water (a loop)."""
+    global rng
+    rng = np.random.default_rng(1920)
+    sec = 6.0
+    t = t_(sec)
+    engine = engine_tone(sec, 34, [1.0, 0.6, 0.35, 0.2], wobble=0.03) * 0.45
+    churn = lp(brown(sec), 500) * (1 + 0.5 * np.sin(2 * np.pi * 2.2 * t)) * 0.8  # the grousers' rhythm
+    slosh = bp(pink(sec), 300, 1600) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.7 * t + 1.0)) * 0.45
+    spray = bp(noise(sec), 2500, 6000) * 0.08
+    return norm(make_loop(lp(mix(engine, churn, slosh, spray), 4000), 0.6), 0.7)
+
+
+def pacific_jobs():
+    """9.19's sounds: made after everything else, each on its own seed."""
+    return ([(f'hmg_slow_{v}', lambda v=v: hmg_slow(v)) for v in range(3)] +
+            [(f'mortar_light_{v}', lambda v=v: mortar_light(v)) for v in range(2)] +
+            [('amphibian_water', amphibian_water)])
+
+
 def write_ogg(path, x, quality=4, loop=False):
     if not loop:
         x = trim(x)
@@ -780,10 +830,10 @@ def main():
              ('ui_click', ui_click), ('ui_tab', ui_tab), ('ui_ready', ui_ready), ('ui_denied', ui_denied),
              ('ui_place', ui_place), ('ui_sell', ui_sell), ('ui_message', ui_message), ('ui_objective', ui_objective),
              ('ui_captured', ui_captured), ('ui_convoy', ui_convoy)]
-    loops = {'tank_engine', 'truck_engine', 'march', 'fire'}
+    loops = {'tank_engine', 'truck_engine', 'march', 'fire', 'amphibian_water'}
     only = set(sys.argv[2:])  # name some effects to make just those (the rest are left as they are)
     if only:
-        for name, make in jobs + call_in_jobs() + new_army_jobs():
+        for name, make in jobs + call_in_jobs() + new_army_jobs() + pacific_jobs():
             if name in only:
                 write_ogg(os.path.join(sfx, name + '.ogg'), make(), loop=name in loops)
                 print('sfx', name, flush=True)
@@ -800,6 +850,9 @@ def main():
         print('sfx', name, flush=True)
     for name, make in new_army_jobs():
         write_ogg(os.path.join(sfx, name + '.ogg'), make())
+        print('sfx', name, flush=True)
+    for name, make in pacific_jobs():
+        write_ogg(os.path.join(sfx, name + '.ogg'), make(), loop=name in loops)
         print('sfx', name, flush=True)
 
 

@@ -712,6 +712,47 @@
    "pitch": 0.06,
    "perSecond": 6,
    "limit": 3
+  },
+  "hmg_slow": {
+   "files": [
+    "sfx/hmg_slow_0.ogg",
+    "sfx/hmg_slow_1.ogg",
+    "sfx/hmg_slow_2.ogg"
+   ],
+   "bus": "sfx",
+   "volume": 0.55,
+   "range": 13,
+   "priority": 2,
+   "reverb": 0.15,
+   "pitch": 0.04,
+   "perSecond": 8,
+   "limit": 4
+  },
+  "mortar_light": {
+   "files": [
+    "sfx/mortar_light_0.ogg",
+    "sfx/mortar_light_1.ogg"
+   ],
+   "bus": "sfx",
+   "volume": 0.5,
+   "range": 12,
+   "priority": 3,
+   "reverb": 0.14,
+   "pitch": 0.06,
+   "perSecond": 6,
+   "limit": 3
+  },
+  "amphibian_water": {
+   "files": [
+    "sfx/amphibian_water.ogg"
+   ],
+   "bus": "sfx",
+   "volume": 0.4,
+   "range": 10,
+   "priority": 2,
+   "reverb": 0.05,
+   "pitch": 0.0,
+   "loop": true
   }
  },
  "music": {
@@ -994,6 +1035,30 @@
     }
    }
   },
+  "en_cw": {
+   "language": "en",
+   "speaker": "Corporal",
+   "fallback": "en",
+   "cues": {}
+  },
+  "fr": {
+   "language": "fr",
+   "speaker": "Sergent",
+   "fallback": "en",
+   "cues": {}
+  },
+  "ja": {
+   "language": "ja",
+   "speaker": "Gunsō",
+   "fallback": "battle",
+   "cues": {}
+  },
+  "en_usmc": {
+   "language": "en",
+   "speaker": "Sergeant",
+   "fallback": "en_us",
+   "cues": {}
+  },
   "battle": {
    "language": "",
    "speaker": "",
@@ -1016,6 +1081,10 @@
   "ger": "de",
   "rus": "ru",
   "usa": "en_us",
+  "cw": "en_cw",
+  "fra": "fr",
+  "jpn": "ja",
+  "usmc": "en_usmc",
   "default": "en"
  }
 }

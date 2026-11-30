@@ -233,11 +233,30 @@ std::vector<int> SupportRegistry::ofFaction(const std::string& faction) const {
 // ---------------------------------------------------------------------------
 // Flight paths
 
-void Strike::formation(int i, int32_t& side, int32_t& behind) {
-  // A vee: the leader, then pairs either side, each pair further back.
+void Strike::formation(int i, int32_t& side, int32_t& behind) const {
+  // Wingspan and length of each role's model as drawn (air_models.cpp, the biggest of the armies' versions), in
+  // leptons: 0.92 / 36 tile a voxel, times 1.35 for fighters, attack and reconnaissance planes, 1.5 for bombers and
+  // transports (9.19).
+  static constexpr int32_t kSpan[] = {512, 588, 1178, 1099, 625};  // fighter, attack, bomber, transport, recon
+  static constexpr int32_t kLength[] = {436, 476, 824, 805, 441};
+  const size_t r = std::min<size_t>(static_cast<size_t>(aircraft), 4);
+  const int32_t lateral = kSpan[r] * 23 / 20, trail = kLength[r] * 23 / 20;
+  if (planes <= 3) {
+    // A vee: the leader, then a wingman either side, each a little further back.
+    const int rank = (i + 1) / 2;
+    side = (i == 0) ? 0 : ((i % 2) ? -1 : 1) * rank * lateral;
+    behind = rank * trail;
+    return;
+  }
+  // Vees of three in trail, every other one stepped half a span to the side.
+  const int vic = i / 3, pos = i % 3;
+  side = (pos == 0 ? 0 : pos == 1 ? -lateral : lateral) + (vic % 2 ? lateral / 2 : 0);
+  behind = (pos ? trail : 0) + vic * trail * 5 / 2;
+}
+
+int32_t Strike::dropSide(int i) {
   const int rank = (i + 1) / 2;
-  side = (i == 0) ? 0 : ((i % 2) ? -1 : 1) * rank * 150;
-  behind = rank * 220;
+  return (i == 0) ? 0 : ((i % 2) ? -1 : 1) * rank * 150;
 }
 
 uint32_t Strike::length() const { return distance(to.x - from.x, to.y - from.y); }
@@ -687,7 +706,7 @@ void Simulation::stepSupport() {
     // The tick plane `i` is over the point `along` leptons down the path.
     auto overTick = [&](int i, double along) {
       int32_t side, behind;
-      Strike::formation(i, side, behind);
+      s.formation(i, side, behind);
       return s.startTick + static_cast<uint32_t>(std::max(0.0, (along + behind) / s.speed));
     };
     auto drop = [&](Vec2i at, int weapon, uint16_t delay) {
@@ -713,8 +732,7 @@ void Simulation::stepSupport() {
         const int32_t L = d->length;
         for (int i = 0; i < s.planes; ++i) {
           if (!(s.alive & (1u << i))) continue;
-          int32_t side, behind;
-          Strike::formation(i, side, behind);
+          const int32_t side = Strike::dropSide(i);
           for (int k = 0; k < s.shots; ++k) {
             const double along = toTarget - L / 2.0 + L * (k + 0.5) / s.shots;
             if (overTick(i, along) != tick_) continue;

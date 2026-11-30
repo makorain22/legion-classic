@@ -139,7 +139,12 @@ struct Strike {
   // Where plane `i` is at `tick` (may be fractional for drawing): ground position (leptons) and false if not on the map's way.
   bool planeAt(int i, double tick, int32_t& x, int32_t& y) const;
   // The spacing of the formation: plane `i`'s offset to the side of the line and behind the leader (leptons).
-  static void formation(int i, int32_t& side, int32_t& behind);
+  // Spaced by the size of the aircraft (9.19): wingtip clear of wingtip, a length and a bit between ranks;
+  // three planes fly a vee, more fly vees in trail, each stepped a little to the side.
+  void formation(int i, int32_t& side, int32_t& behind) const;
+  // Where plane `i`'s bombs and bursts fall to the side of the line (leptons): the bomb aimers lay the stick along
+  // the line, so the carpet stays as narrow as it was before the formations opened out.
+  static int32_t dropSide(int i);
   uint32_t endTick() const;  // when the last plane is off the map again (or the shelling/landing is over)
 };
 

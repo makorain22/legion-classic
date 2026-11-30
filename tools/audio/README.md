@@ -16,3 +16,8 @@ music script at the soundfont when it isn't at the Debian path. After adding
 or renaming files, update `content/audio/audio.json` and
 `content/audio/LICENSES.md`; the test "every sound the game names exists and
 decodes" checks the mapping.
+
+The field recordings (`content/audio/rec/`, voices included) are made by
+`recordings.py` from a folder of Freesound downloads with a `manifest.json`;
+`content/audio/RECORDINGS_WANTED.md` lists the voice lines still missing for
+the Commonwealth, France, Japan and the Marines (9.19), and how to add them.

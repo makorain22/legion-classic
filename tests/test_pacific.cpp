@@ -339,7 +339,7 @@ TEST_CASE("Japan and the US Marines in the rules: rosters, holes, amtracs, banza
   CHECK(f.get("jpn")->playable);
   CHECK(f.get("jpn")->doctrine.night == 3);
   CHECK(f.get("usmc")->doctrine.callIns == 2);
-  CHECK(f.get("usmc")->voices == "en_us");  // from the US Army it is based on
+  CHECK(f.get("usmc")->voices == "en_usmc");  // its own set (falling back to the Americans')
   // The Pacific look: the US Army has one; the Marines wear theirs everywhere.
   REQUIRE(f.get("usa")->biomeLooks.size() == 1);
   CHECK(f.get("usa")->biomeLooks[0].first == "tropical");
@@ -414,4 +414,33 @@ TEST_CASE("the Japanese and Marine computer players field their own armies: hole
   CHECK(marines >= 2);
   CHECK(sim.ai().player(0).waves > 0);
   CHECK(sim.ai().player(1).waves > 0);
+}
+
+TEST_CASE("the planes of a call-in fly in formation with room between them (9.19)") {
+  for (AircraftRole role : {AircraftRole::Fighter, AircraftRole::Bomber, AircraftRole::Transport}) {
+    for (int n : {2, 3, 4, 6}) {
+      CAPTURE(static_cast<int>(role));
+      CAPTURE(n);
+      Strike s;
+      s.aircraft = role;
+      s.planes = static_cast<uint8_t>(n);
+      s.from = {0, 20 * T};
+      s.to = {200 * T, 20 * T};
+      s.speed = 110;
+      s.startTick = 0;
+      // Half way along, every plane is on the map and clear of every other by more than a wingspan's worth.
+      const double tick = 100 * T / 110.0;
+      std::vector<Vec2i> at;
+      for (int i = 0; i < n; ++i) {
+        int32_t x = 0, y = 0;
+        REQUIRE(s.planeAt(i, tick, x, y));
+        at.push_back({x, y});
+      }
+      const int32_t room = role == AircraftRole::Fighter ? 420 : 800;  // about a span (fighters) or most of one (bombers)
+      for (int i = 0; i < n; ++i)
+        for (int j = i + 1; j < n; ++j) CHECK(distance(at[i].x - at[j].x, at[i].y - at[j].y) > static_cast<uint32_t>(room));
+      // The bombs still fall along the line, as narrow as before.
+      for (int i = 0; i < n; ++i) CHECK(std::abs(Strike::dropSide(i)) <= 150 * ((i + 1) / 2));
+    }
+  }
 }

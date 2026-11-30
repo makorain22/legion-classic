@@ -129,7 +129,7 @@
       "short": "Cwlth",
       "army": "Commonwealth Forces",
       "insignia": "maple",
-      "voices": "en",
+      "voices": "en_cw",
       "music": ["Hold the Line", "Before Dawn"],
       "doctrine": {
         "_comment": "Infantry and night work: big infantry waves with carriers beside them, attacks in the dark, Gurkhas and Wasps for the close fighting.",
@@ -158,7 +158,7 @@
       "short": "French",
       "army": "Free French Forces",
       "insignia": "lorraine",
-      "voices": "en",
+      "voices": "fr",
       "music": ["Breakthrough", "Iron Advance"],
       "doctrine": {
         "_comment": "Mobile columns: half-tracks, armoured cars and Shermans together, reinforcements fed into an attack under way, wide raids; little digging.",
@@ -187,7 +187,7 @@
       "short": "Japan",
       "army": "Imperial Japanese Army",
       "insignia": "sun",
-      "voices": "en",
+      "voices": "ja",
       "music": ["Hold the Line", "Before Dawn"],
       "doctrine": {
         "_comment": "Infantry, the night and the attack (9.18): big infantry waves fed in as they come, night attacks, banzai charges, every position dug in and hidden; light armour in support.",
@@ -217,6 +217,7 @@
       "short": "USMC",
       "army": "US Marine Corps",
       "insignia": "anchor",
+      "voices": "en_usmc",
       "music": ["Breakthrough", "Hold the Line"],
       "doctrine": {
         "_comment": "Amphibious assault (9.18): the navy's guns and the air wing first, then infantry with flamethrowers and demolitions and tanks together; amtracs from the sea.",

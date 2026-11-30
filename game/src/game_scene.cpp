@@ -1823,6 +1823,11 @@ void GameScene::updateAudio(float dt) {
         ++beds.marching;
         beds.marchX += x;
         beds.marchY += y;
+      } else if (d.locomotor == Locomotor::Amphibious && map_.inBounds(p.x >> LEPTON_SHIFT, p.y >> LEPTON_SHIFT) &&
+                 map_.info(p.x >> LEPTON_SHIFT, p.y >> LEPTON_SHIFT).waterDepth > 0) {
+        ++beds.afloat;  // an amtrac swimming: the engine under the churn of its tracks in the water (9.19)
+        beds.afloatX += x;
+        beds.afloatY += y;
       } else if (d.locomotor == Locomotor::Wheeled) {
         ++beds.wheeled;
         beds.wheeledX += x;
@@ -1855,6 +1860,7 @@ void GameScene::updateAudio(float dt) {
     centre(beds.wheeled, beds.wheeledX, beds.wheeledY);
     centre(beds.tracked, beds.trackedX, beds.trackedY);
     centre(beds.burning, beds.fireX, beds.fireY);
+    centre(beds.afloat, beds.afloatX, beds.afloatY);
   }
   if (player_ < players_.size()) {
     const FactionDef* army = types_.factions().get(players_[player_].faction);

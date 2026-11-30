@@ -589,6 +589,7 @@ void GameAudio::update(float dt, const Listener& ear, bool menu, bool overlay, b
   bed(truckVoice_, "truck_engine", !still && beds.wheeled > 0, level(beds.wheeled), beds.wheeledX, beds.wheeledY, true, 0.8f);
   bed(marchVoice_, "march", !still && beds.marching >= 3, level(beds.marching / 3), beds.marchX, beds.marchY, true, 1.0f);
   bed(fireVoice_, "fire", !menu && beds.burning > 0, level(beds.burning), beds.fireX, beds.fireY, true, 1.5f);
+  bed(afloatVoice_, "amphibian_water", !still && beds.afloat > 0, level(beds.afloat), beds.afloatX, beds.afloatY, true, 0.8f);
 
   // Music.
   if (menu) {

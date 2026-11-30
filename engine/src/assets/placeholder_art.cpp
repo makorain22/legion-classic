@@ -1175,12 +1175,13 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
     PropKind kind;
     VoxelModel (*make)(int);
     int variants;
+    float scale = 1.0f;  // 9.19: trees 40 % taller, nearer a tile of five metres (an oak 9 m, a jungle tree 13 m)
   };
-  for (const PropSpec& p : {PropSpec{PropKind::Tree, &makeTree, 5}, PropSpec{PropKind::Pine, &makePine, 3},
+  for (const PropSpec& p : {PropSpec{PropKind::Tree, &makeTree, 5, 1.4f}, PropSpec{PropKind::Pine, &makePine, 3, 1.4f},
                             PropSpec{PropKind::Bush, &makeBush, 4}, PropSpec{PropKind::Rock, &makeRock, 3},
-                            PropSpec{PropKind::SnowPine, &makeSnowPine, 4}, PropSpec{PropKind::DeadTree, &makeDeadTree, 4},
-                            PropSpec{PropKind::Palm, &makePalm, 4}, PropSpec{PropKind::Scrub, &makeScrub, 4},
-                            PropSpec{PropKind::JungleTree, &makeJungleTree, 4}, PropSpec{PropKind::Debris, &makeDebris, 4},
+                            PropSpec{PropKind::SnowPine, &makeSnowPine, 4, 1.4f}, PropSpec{PropKind::DeadTree, &makeDeadTree, 4, 1.4f},
+                            PropSpec{PropKind::Palm, &makePalm, 4, 1.4f}, PropSpec{PropKind::Scrub, &makeScrub, 4},
+                            PropSpec{PropKind::JungleTree, &makeJungleTree, 4, 1.4f}, PropSpec{PropKind::Debris, &makeDebris, 4},
                             PropSpec{PropKind::SandRock, &makeSandRock, 3}, PropSpec{PropKind::Stump, &makeStump, 3},
                             PropSpec{PropKind::Logs, &makeLogs, 3}, PropSpec{PropKind::Haystack, &makeHaystack, 3},
                             PropSpec{PropKind::Crates, &makeCrates, 4}, PropSpec{PropKind::Fence, &makeFence, 3},
@@ -1191,7 +1192,7 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
       o.yawRadians = 0.7f + v * 1.9f;
       o.pivotX = m.sizeX() / 2.0f;
       o.pivotY = m.sizeY() / 2.0f;
-      o.voxelTiles = kPropVoxel;
+      o.voxelTiles = kPropVoxel * p.scale;
       o.supersample = 2;
       o.outline = false;
       o.quantize = false;

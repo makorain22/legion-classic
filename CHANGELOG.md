@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.9.8 – in progress (Milestone 9.19: sound, air formations and unit scale)
+
+- **Voice sets for every army** (30 Nov): the Commonwealth, France, Japan and
+  the US Marines have sets of their own (`en_cw`, `fr`, `ja`, `en_usmc`),
+  filled from freely licensed recordings as soon as they are downloaded -
+  `content/audio/RECORDINGS_WANTED.md` lists the 23 lines and how to add them
+  (`tools/audio/recordings.py` takes them from there). Until then the
+  Commonwealth and the French borrow the British lines, the Marines the
+  American ones, and the Japanese are heard only in wordless cries.
+- **New sounds** (synthesised, CC0): the Type 92's slow, stuttering bursts, the
+  knee mortar's pop, and amtracs churning through the water (a bed of its own
+  while they swim).
+- **Air formations**: the planes of a call-in fly a proper vee (or vees in
+  trail), spaced by their size so no two overlap, each at its own height; the
+  bombs still fall in a narrow carpet along the chosen line.
+- **One scale**: a tile is five metres. Vehicles are drawn 8 % smaller and men
+  8 % bigger (the voxel vehicles ran wide and tall), trees 40 % taller,
+  aircraft and landing craft near their true size; every vehicle, man and
+  building now lies within about a quarter of its real size against the
+  others. Every sprite except the buildings' changes.
+- Fixed: `tools/audio/recordings.py` dropped the American voice set and the
+  faction map when it was run again.
+
 ## 0.9.7 – in progress (Milestone 9.18: Japan and the Pacific, with the US Marines)
 
 - **Japan** (30 Nov): an infantry army of the jungle and the night - riflemen

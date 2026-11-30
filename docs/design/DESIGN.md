@@ -663,7 +663,16 @@ recognition flash on vehicles and a roundel in the interface.
        theatre or map) and **US Marines** as their own units (riflemen,
        flamethrower and demolition men, amphibious tractors and the
        Marines' Shermans; the landings and call-ins to go with them).
-   - **9.19 Sound, air formations and unit scale** (user, 30 Nov: the
+   - **9.19 Sound, air formations and unit scale** - **done 30 Nov**; see
+     docs/ENGINE.md "sound, air formations and unit scale". Voice sets for
+     all four armies on borrowed lines, filled as soon as the recordings
+     in content/audio/RECORDINGS_WANTED.md are downloaded (the workspace
+     can't reach Freesound; no text-to-speech on purpose); synthesised
+     sounds for the Type 92, the knee mortar and amtracs afloat; planes in
+     vees spaced by their size, each at its own height, bombs still along
+     the line; one scale of five metres a tile (vehicles 8 % smaller, men
+     8 % bigger, trees 40 % taller, aircraft and landing craft near true
+     size). Planned as (user, 30 Nov: the
      smaller changes in one milestone). **Sound additions once all the
      units are in:** voice sets for the armies still on borrowed lines
      (Commonwealth, French, Japanese, the Marines), sounds for the new

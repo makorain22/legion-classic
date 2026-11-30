@@ -1915,3 +1915,16 @@ Older sprites keep their colours (palette entries appended). Tests:
 tunnels, tree snipers, lunge mines, an amtrac across a channel, rule checks,
 the real rosters, a Japan-against-Marines computer game) and the coastal
 layouts in `tests/test_map.cpp`.
+
+## After 9.18: sound, air formations and unit scale (Milestone 9.19)
+
+| Piece | Where | What |
+| --- | --- | --- |
+| Voice sets | `audio.json` `voices` `en_cw`, `fr`, `ja`, `en_usmc`; `factions.json` `voices`; `tools/audio/recordings.py` `optional_set()` | A set for every army. The four new ones fill their cues from whichever of their recordings are in the recordings folder (`content/audio/RECORDINGS_WANTED.md`: 23 lines, CC0 / CC BY only); a cue without lines falls back (`fallback`: the Commonwealth and France to `en`, the Marines to `en_us`, Japan to `battle`). The script now also writes the `en_us` set (9.16 added it to `audio.json` by hand) and the whole faction map. |
+| New sounds | `tools/audio/sfx.py` `pacific_jobs()` (own seeds, made last: older files unchanged) | `hmg_slow` (the Type 92's slow, uneven bursts), `mortar_light` (the knee mortar), `amphibian_water` (a loop). CC0. |
+| Amphibians afloat | `SoundBeds::afloat`, `GameScene` beds, `GameAudio` | Amphibians on water tiles play `amphibian_water` instead of the tracked engine bed. |
+| Formations | `Strike::formation()` (now a member), `Strike::dropSide()` | Planes spaced by the size of the role's model: 1.15 spans between wingtips, 1.15 lengths between ranks; up to three a vee, more in vees of three in trail, every other stepped half a span. Bombs and bursts still fall at the old side offsets (`dropSide`), so the carpet is as narrow as before; drops come a little later for the planes further back. The game draws each plane at its own height (wingmen 5 % higher, each following vee 4 % lower). |
+| One scale | `art::kMetresPerTile` (5), `kVehicleVoxel` (0.92/36), `kInfantryVoxel` (1.08/56), `kAircraftVoxel` (×1.35), `kHeavyAircraftVoxel`, `kBoatVoxel` (×1.5); tree props ×1.4 | Measured from the baked models (bounding boxes × voxel size) against real sizes at five metres a tile: before, men and vehicle lengths were right but vehicles a third too wide and tall, trees a third to half their height, aircraft half their size. Now: Sherman 5.2 × 3.3 × 3.3 m (real 5.8 × 2.6 × 2.7), Pershing 7.9 m with its gun, man 1.9 m, cottage 9 × 7 m, oak 9.4 m, jungle tree 13 m, fighter span 9.3 m, B-17 23 m, LCVP 7.5 m. The warship off the coast and the parachutes keep their old size. Every sprite but the buildings' changed. |
+
+Tests: formations in `tests/test_pacific.cpp` (no two planes of a call-in
+within a span of each other, bombs along the line).

@@ -40,8 +40,9 @@ struct AudioVolumes {
 
 // What moves and burns near the camera, gathered by the scene a few times a second.
 struct AudioBeds {
-  int tracked = 0, wheeled = 0, marching = 0, burning = 0;
+  int tracked = 0, wheeled = 0, marching = 0, burning = 0, afloat = 0;  // afloat: amphibians in the water (9.19)
   float trackedX = 0, trackedY = 0, wheeledX = 0, wheeledY = 0, marchX = 0, marchY = 0, fireX = 0, fireY = 0;  // tiles
+  float afloatX = 0, afloatY = 0;
 };
 
 enum class MusicMood { None, Menu, Calm, Battle, Victory, Defeat };
@@ -167,7 +168,8 @@ class GameAudio {
   std::string lastTrack_, nowPlaying_;
   float musicVolume_ = 1;
   double lastOrderSound_ = -10, lastWhistle_ = -10;
-  pioneer::audio::VoiceId ambienceVoice_ = 0, battleVoice_ = 0, tankVoice_ = 0, truckVoice_ = 0, marchVoice_ = 0, fireVoice_ = 0;
+  pioneer::audio::VoiceId ambienceVoice_ = 0, battleVoice_ = 0, tankVoice_ = 0, truckVoice_ = 0, marchVoice_ = 0, fireVoice_ = 0,
+                              afloatVoice_ = 0;
   pioneer::Biome biome_ = pioneer::Biome::Temperate;
   int ambienceSound_ = -1;
   bool menu_ = false;

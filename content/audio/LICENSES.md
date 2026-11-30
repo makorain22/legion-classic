@@ -14,7 +14,9 @@ the CC BY licences ask for; keep it with the game.
 ## Interface sounds and synthesised effects (`sfx/`)
 
 The interface sounds (`sfx/ui_*.ogg`), the call-ins' planes, flak, bombs and
-naval guns (9.14) and the flamethrower (`sfx/flame_*.ogg`, 9.17) are
+naval guns (9.14), the flamethrower (`sfx/flame_*.ogg`, 9.17), and the Type 92
+machine gun, the knee mortar and an amtrac in the water (`sfx/hmg_slow_*.ogg`,
+`sfx/mortar_light_*.ogg`, `sfx/amphibian_water.ogg`, 9.19) are
 synthesised from scratch by `tools/audio/sfx.py` (shaped noise, swept tones,
 inharmonic partials). No recordings or samples are used. Released under
 **CC0 1.0** (public domain dedication). (Until part 7 of Milestone 9.13 the

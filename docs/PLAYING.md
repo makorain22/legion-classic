@@ -672,6 +672,10 @@ use it. Click one, then click the battlefield:
 Shift-click to call again without picking it from the tab; right-click or
 Esc cancels. **Flak pits** (Emplacements) fire at enemy planes overhead and
 can bring them down; a raid that loses half its planes turns for home.
+Since 9.19 the planes of a call-in fly a proper formation - a vee of three, or
+vees in trail, wingtip clear of wingtip, each plane at its own height - and are
+drawn nearer their true size; the bombs still fall in a narrow carpet along the
+line you chose.
 Missions may give or take call-ins whatever you have built.
 
 ### Moving and fighting
@@ -790,6 +794,14 @@ in the air and face the camera; craters, scorch marks, oil and trenches lie
 on the ground. Unit cards, health bars and the editor's brushes stay flat on
 the screen.
 
+**One scale** (9.19): a tile is five metres. A medium tank is a little over a
+tile long, a man stands about two metres, a cottage is two tiles across and
+two storeys high, an oak nine metres; every vehicle, man and building is drawn
+within about a quarter of its true size against the others (the voxel
+vehicles run a little wide and tall, so they are drawn 8 % smaller and the men
+8 % bigger than the exact scale). Trees are taller than before, aircraft and
+landing craft close to their true size.
+
 The ground matters too (Milestone 9.2): slopes slow everything,
 mud bogs down wheels, sand and snow slow vehicles, and fords and wading are
 half speed (bridges and roads are full speed). Ground too steep to climb is
@@ -853,6 +865,15 @@ between them) while all is calm, the battle music when a fight flares up
 near the camera, back to calm after a lull. Victory and defeat have their
 own. **Settings > Sound** has volumes for the battle, orders (radio and
 whistles), music, ambience and the interface, and shows what is playing.
+
+Every army has its voice set (9.19): German, Soviet, British and American
+recordings; the Commonwealth, France, Japan and the Marines have sets of their
+own that are still waiting for freely licensed recordings
+(`content/audio/RECORDINGS_WANTED.md` lists the lines). Until they arrive the
+Commonwealth and the French borrow the British lines, the Marines the American
+ones, and the Japanese are heard only in wordless cries. New sounds in 9.19: the
+slow, stuttering bursts of the Japanese Type 92, the pop of the knee mortar, and
+amtracs churning through the water.
 
 ## Controls
 

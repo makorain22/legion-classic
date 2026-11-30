@@ -480,6 +480,20 @@ def main():
     def L(src, text, meaning='', **kw):
         return {'file': line(src, **kw), 'text': text, **({'meaning': meaning} if meaning else {})}
 
+    def optional_set(language, speaker, fallback, cues):
+        """A voice set whose lines are used only where their recordings are there (9.19)."""
+        out = {}
+        for cue, (opts, lines) in cues.items():
+            got = []
+            for src, text, meaning in lines:
+                if have(src):
+                    got.append(L(src, text, meaning))
+                else:
+                    MISSING.append(src)
+            if got:
+                out[cue] = {**opts, 'lines': got}
+        return {'language': language, 'speaker': speaker, 'fallback': fallback, 'cues': out}
+
     voices = {
         'en': {'language': 'en', 'speaker': 'Sergeant', 'fallback': 'battle', 'cues': {
             'move': {'cooldown': 7, 'priority': 1, 'chance': 0.7, 'radio': True,
@@ -487,6 +501,15 @@ def main():
             'attack': {'cooldown': 7, 'priority': 2, 'chance': 0.8, 'radio': True,
                        'lines': [L('vo_en_covering_fire', 'Covering fire!'), L('vo_en_guns_up', 'Guns up!')]},
             'ready': {'cooldown': 10, 'priority': 1, 'radio': True, 'lines': [L('vo_en_yes', 'Yes!', name='vo_en_yes_ready')]},
+            'incoming': {'cooldown': 6, 'priority': 4,
+                         'lines': [L('vo_en_mortars_incoming', 'Mortars incoming!'), L('vo_en_take_cover', 'Take cover!'),
+                                   L('vo_en_take_cover2', 'Take cover!')]},
+            'man_down': {'cooldown': 8, 'priority': 3, 'lines': [L('vo_en_medic', 'Medic!')]},
+        }},
+        # The Americans (9.16): the British set's lines in an American accent where there are any; the rest falls back.
+        'en_us': {'language': 'en', 'speaker': 'Sergeant', 'fallback': 'en', 'cues': {
+            'attack': {'cooldown': 7, 'priority': 2, 'chance': 0.8, 'radio': True,
+                       'lines': [L('vo_en_covering_fire', 'Covering fire!'), L('vo_en_guns_up', 'Guns up!')]},
             'incoming': {'cooldown': 6, 'priority': 4,
                          'lines': [L('vo_en_mortars_incoming', 'Mortars incoming!'), L('vo_en_take_cover', 'Take cover!'),
                                    L('vo_en_take_cover2', 'Take cover!')]},
@@ -505,6 +528,42 @@ def main():
             'ready': {'cooldown': 12, 'priority': 1, 'radio': True,
                       'lines': [L('vo_ru_comrade_commander', 'Tovarishch komandir!', 'Comrade commander!')]},
         }},
+        # The armies of 9.17 and 9.18 (9.19): their own sets, filled from whichever of their recordings are
+        # there (see RECORDINGS_WANTED.md); a cue with none falls back - the Commonwealth to the British,
+        # the French to the British for now, the Marines to the Americans, the Japanese to wordless cries.
+        'en_cw': optional_set('en', 'Corporal', 'en', {
+            'move': ({'cooldown': 7, 'priority': 1, 'chance': 0.7, 'radio': True},
+                     [('vo_cw_move_up', 'Move up!', ''), ('vo_cw_on_me', 'On me, lads!', '')]),
+            'attack': ({'cooldown': 7, 'priority': 2, 'chance': 0.8, 'radio': True},
+                       [('vo_cw_give_em_hell', "Give 'em hell, boys!", '')]),
+            'incoming': ({'cooldown': 6, 'priority': 4}, [('vo_cw_get_down', 'Get down!', '')]),
+            'man_down': ({'cooldown': 8, 'priority': 3}, [('vo_cw_stretcher', 'Stretcher bearer!', '')]),
+        }),
+        'fr': optional_set('fr', 'Sergent', 'en', {
+            'move': ({'cooldown': 7, 'priority': 1, 'chance': 0.7, 'radio': True},
+                     [('vo_fr_en_avant', 'En avant !', 'Forward!'), ('vo_fr_allez', 'Allez, allez !', 'Go, go!')]),
+            'attack': ({'cooldown': 7, 'priority': 2, 'chance': 0.8, 'radio': True}, [('vo_fr_feu', 'Feu !', 'Fire!')]),
+            'ready': ({'cooldown': 10, 'priority': 1, 'radio': True},
+                      [('vo_fr_oui_mon_lieutenant', 'Oui, mon lieutenant !', 'Yes, sir!')]),
+            'incoming': ({'cooldown': 6, 'priority': 4}, [('vo_fr_a_couvert', 'À couvert !', 'Take cover!')]),
+            'man_down': ({'cooldown': 8, 'priority': 3}, [('vo_fr_infirmier', 'Infirmier !', 'Medic!')]),
+        }),
+        'ja': optional_set('ja', 'Gunsō', 'battle', {
+            'move': ({'cooldown': 7, 'priority': 1, 'chance': 0.7, 'radio': True},
+                     [('vo_ja_susume', 'Susume!', 'Advance!'), ('vo_ja_ike', 'Ike!', 'Go!')]),
+            'attack': ({'cooldown': 8, 'priority': 2, 'chance': 0.8},
+                       [('vo_ja_totsugeki', 'Totsugeki!', 'Charge!'), ('vo_ja_banzai', 'Banzai!', 'Long live the Emperor!')]),
+            'ready': ({'cooldown': 10, 'priority': 1, 'radio': True}, [('vo_ja_hai', 'Hai!', 'Yes!')]),
+            'incoming': ({'cooldown': 6, 'priority': 4}, [('vo_ja_fusero', 'Fusero!', 'Get down!')]),
+            'man_down': ({'cooldown': 8, 'priority': 3}, [('vo_ja_eiseihei', 'Eiseihei!', 'Medic!')]),
+        }),
+        'en_usmc': optional_set('en', 'Sergeant', 'en_us', {
+            'move': ({'cooldown': 7, 'priority': 1, 'chance': 0.7, 'radio': True},
+                     [('vo_usmc_lets_go', "Let's go, Marines!", ''), ('vo_usmc_move_out', 'Move out!', '')]),
+            'attack': ({'cooldown': 7, 'priority': 2, 'chance': 0.8, 'radio': True}, [('vo_usmc_open_fire', 'Open fire!', '')]),
+            'incoming': ({'cooldown': 6, 'priority': 4}, [('vo_usmc_hit_the_deck', 'Hit the deck!', '')]),
+            'man_down': ({'cooldown': 8, 'priority': 3}, [('vo_usmc_corpsman', 'Corpsman!', '')]),
+        }),
         # Sounds with no words, for every side: what a man makes when he is hit.
         'battle': {'language': '', 'speaker': '', 'cues': {
             'man_down': {'cooldown': 8, 'priority': 3, 'lines': [L('vo_pain', '(a cry of pain)')]},
@@ -530,7 +589,8 @@ def main():
         json.dump(levels, f, indent=1, sort_keys=True)
         f.write('\n')
     bank['voices'] = voices
-    bank['factions'] = {'gbr': 'en', 'ger': 'de', 'rus': 'ru', 'default': 'en'}
+    bank['factions'] = {'gbr': 'en', 'ger': 'de', 'rus': 'ru', 'usa': 'en_us', 'cw': 'en_cw', 'fra': 'fr', 'jpn': 'ja',
+                        'usmc': 'en_usmc', 'default': 'en'}
     with open(os.path.join(audio, 'audio.json'), 'w') as f:
         json.dump(bank, f, indent=1, ensure_ascii=False)
         f.write('\n')
