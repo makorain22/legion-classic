@@ -30,9 +30,15 @@
   `lorraine`. `--battle-demo` takes `--factions a,b`.
 - **Fixed:** the skirmish option *night and weather* never took effect (the
   vision rules dropped it); night and bad weather now cut sight as intended.
+- **Roadmap** (user, 30 Nov): 9.18 also gives the Americans a Pacific look
+  and adds the US Marines; new 9.19 *Sound, air formations and unit scale*
+  (voice sets and sounds once all units are in, spaced-out squadrons, one
+  consistent unit scale) and 9.20 *AI gameplay*; unit balance (now with
+  faster movement for some units) moves to 9.21, the Mission Maker to 9.22,
+  tuning stays last as 9.28.
 - Neither new army has its own voices yet (British lines until freely
   licensed recordings are found). A first balance against the other four
-  armies with AI benches; the full pass is 9.19.
+  armies with AI benches; the full pass is 9.21.
 
 ## 0.9.5 – in progress (Milestone 9.16: armies as data, and the United States)
 

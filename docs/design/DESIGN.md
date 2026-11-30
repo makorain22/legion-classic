@@ -607,7 +607,7 @@ recognition flash on vehicles and a roundel in the interface.
      Japanese, Commonwealth). Not all as full as Germany, Russia and
      Britain (15-16 units each): each gets what makes it itself, a base,
      a computer doctrine, its look, voice set and encyclopedia, and a
-     first balance against the others (the full pass is 9.19).
+     first balance against the others (the full pass is 9.21).
      - **9.16 Armies as data, and the United States** - **done 30 Nov**
        in two parts (`55ccdb7` armies as data, then the United States);
        see docs/ENGINE.md "armies as data" and MODDING.md "Armies". Both a
@@ -648,15 +648,36 @@ recognition flash on vehicles and a roundel in the interface.
        a jungle landscape (dense palms and undergrowth that hide men,
        swamp, coral beaches), islands and atolls in the generator, landing
        beaches for 9.14's landing craft and offshore guns, Pacific skirmish
-       maps.
-   - **9.19 Unit balance** (all seven armies; after air, combat and the new
-     armies, which all move it): AI-against-AI batches for every pair with
-     `--bench`; costs, health, armour, ranges and rates of fire of every
-     unit and building; the call-ins' and abilities' prices; each army's
-     strengths written down in the docs; tests that hold the win rates in
-     a band so later changes can't quietly tip it. Mission balance stays
-     with the last milestone.
-   - **9.20 Mission Maker foundation** - **simple and intuitive first** (user,
+       maps. **The Americans in the Pacific** (user, 30 Nov): a Pacific
+       look for the US troops (jungle uniforms and helmet covers, chosen by
+       theatre or map) and **US Marines** as their own units (riflemen,
+       flamethrower and demolition men, amphibious tractors and the
+       Marines' Shermans; the landings and call-ins to go with them).
+   - **9.19 Sound, air formations and unit scale** (user, 30 Nov: the
+     smaller changes in one milestone). **Sound additions once all the
+     units are in:** voice sets for the armies still on borrowed lines
+     (Commonwealth, French, Japanese, the Marines), sounds for the new
+     weapons and vehicles, gaps in the existing sets; freely shippable
+     only (CC0, CC BY). **Air squadrons:** planes of one call-in fly too
+     close together and pile up - proper spacing and formations. **Unit
+     scale:** the sizes of men, vehicles, guns and buildings against each
+     other and the terrain are a bit off - one consistent scale.
+   - **9.20 AI gameplay** (user, 30 Nov: its own milestone): how the
+     computer player plays - scouting, choosing and keeping targets, using
+     its armies together (infantry with armour, artillery before an
+     attack), defending, retreating and regrouping, using each army's
+     strengths, difficulty levels that feel different. Placed before the
+     balance pass because balance is measured with computer-against-
+     computer games.
+   - **9.21 Unit balance** (all seven armies and the Marines; after air,
+     combat, the new armies and the AI, which all move it): **faster
+     movement for some units** (user, 30 Nov); AI-against-AI batches for
+     every pair with `--bench`; costs, health, armour, ranges and rates of
+     fire of every unit and building; the call-ins' and abilities'
+     prices; each army's strengths written down in the docs; tests that
+     hold the win rates in a band so later changes can't quietly tip it.
+     Mission balance stays with the last milestone.
+   - **9.22 Mission Maker foundation** - **simple and intuitive first** (user,
      25 Nov: it is what the campaigns will be made with, so it comes first
      among the mission tools): a **new-mission wizard** (map, sides, the
      kind of mission, objectives) and **templates** (attack, defend, hold
@@ -672,15 +693,15 @@ recognition flash on vehicles and a roundel in the interface.
      tutorial for the Mission Maker itself. **Campaign editor:** missions
      in order (or branching), briefings with a live preview, carried flags
      shown as links between missions, one-click pack export (handoff 7d).
-   - **9.21 Cutscenes and event sequences**, **9.22 Set pieces**, **9.23
+   - **9.23 Cutscenes and event sequences**, **9.24 Set pieces**, **9.25
      Map, assets and terrain**, (campaign finalisation when the user's packs
-     arrive), **9.24 Big scenarios** – large stand-alone battles inspired by
+     arrive), **9.26 Big scenarios** – large stand-alone battles inspired by
      great battles and long operations, with many units.
-   - **9.25 In-game interface revamp** (asked for "later" on 13 Nov; placed
+   - **9.27 In-game interface revamp** (asked for "later" on 13 Nov; placed
      here because seven armies, call-ins and abilities outgrow the sidebar):
      the battle sidebar, unit cards, menus and the encyclopedia rebuilt on
      the part 5 framework (fonts, interface size, string tables).
-   - **9.26 Tuning and debugging** – always last: playtest, missions'
+   - **9.28 Tuning and debugging** – always last: playtest, missions'
      difficulty, performance, bugs, documentation, unit balance checked
      again.
    - Not planned: air units and controllable warships (25 Nov: call-ins and
