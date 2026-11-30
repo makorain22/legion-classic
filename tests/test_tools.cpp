@@ -264,7 +264,7 @@ TEST_CASE("validator: Legion's checks catch broken rules, maps and campaigns ove
   fs->addMemoryFile(rules, "rules/units.json", R"({"units": [{"id": "ger_rifleman", "weapons": ["no_such_gun"]}]})");
   const int mod = fs->mountMemory("brokenmod", 1);
   fs->addMemoryFile(mod, "campaigns/demo/campaign.json",
-                    R"({"title": "Demo", "faction": "usa", "missions": [{"id": "a", "map": "a.lmap", "briefing": "a.md"},
+                    R"({"title": "Demo", "faction": "atlantis", "missions": [{"id": "a", "map": "a.lmap", "briefing": "a.md"},
                                                                          {"id": "a", "map": "gone.lmap"}]})");
   fs->addMemoryFile(mod, "campaigns/demo/a.md", "# A\n");
   // A map with a unit the rules don't know, and one off the edge.
@@ -292,7 +292,7 @@ TEST_CASE("validator: Legion's checks catch broken rules, maps and campaigns ove
   r = v.run(*fs, reg, o);
   CHECK_FALSE(findIssue(r, "rules", "rules/units.json", ""));
   CHECK(findIssue(r, "maps", "campaigns/demo/a.lmap", "'martian_tripod', a unit the rules don't have"));
-  CHECK(findIssue(r, "campaigns", "campaigns/demo/campaign.json", "'usa', a faction"));
+  CHECK(findIssue(r, "campaigns", "campaigns/demo/campaign.json", "'atlantis', a faction"));
   const tools::Issue* dup = findIssue(r, "campaigns", "campaigns/demo/campaign.json", "the id 'a' of an earlier mission");
   REQUIRE(dup);
   CHECK(dup->where == "mission 2");

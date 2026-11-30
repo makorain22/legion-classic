@@ -9,6 +9,7 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include "pioneer/sim/abilities.hpp"
+#include "pioneer/sim/factions.hpp"
 #include "pioneer/sim/support.hpp"
 #include "pioneer/sim/weapons.hpp"
 
@@ -120,16 +121,25 @@ class UnitTypeRegistry {
   bool resolveAbilities(const WeaponRegistry& weapons, std::string& error);
   // The slot (0..3) of ability `ability` in a type's list, or -1.
   int abilitySlot(int type, int ability) const;
+  // The armies (9.16): factions.json. loadFactionsFile reads one from disk.
+  bool loadFactionsFile(const std::string& path, std::string& error);
+  const FactionRegistry& factions() const { return factions_; }
+  FactionRegistry& factions() { return factions_; }
 
  private:
   std::vector<UnitTypeDef> types_;
   SupportRegistry support_;
   AbilityRegistry abilities_;
+  FactionRegistry factions_;
 };
 
-// Builds both registries from the three merged rule documents (weapons.json,
-// units.json, buildings.json, in that order) and checks every link between
-// them. Errors name the file. Used by the game, the rules editor and tests.
+// Builds both registries from the merged rule documents (weapons.json,
+// units.json, buildings.json and factions.json, in that order: kRuleFiles)
+// and checks every link between them. Errors name the file. Used by the game,
+// the rules editor and tests. Without factions the armies are only names.
+bool loadRuleSet(const nlohmann::json& weapons, const nlohmann::json& units, const nlohmann::json& buildings,
+                 const nlohmann::json& factions, WeaponRegistry& weaponsOut, UnitTypeRegistry& typesOut,
+                 std::string& error);
 bool loadRuleSet(const nlohmann::json& weapons, const nlohmann::json& units, const nlohmann::json& buildings,
                  WeaponRegistry& weaponsOut, UnitTypeRegistry& typesOut, std::string& error);
 

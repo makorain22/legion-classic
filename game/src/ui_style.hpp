@@ -9,10 +9,13 @@
 #include <functional>
 #include <string>
 
+#include "pioneer/sim/factions.hpp"
+
 namespace legion::ui {
 
-// Palette. Set by setFaction: olive steel for the menus, field grey for the
-// Germans, khaki for the Soviets, brown service drab and stone for the British.
+// Palette. Set by setFaction from each army's "theme" in factions.json: olive
+// steel for the menus, field grey for the Germans, khaki for the Soviets,
+// brown service drab for the British, olive drab and white for the Americans.
 inline ImU32 kPlate = IM_COL32(58, 60, 46, 255);       // steel plate
 inline ImU32 kPlateDark = IM_COL32(34, 36, 28, 255);
 inline ImU32 kPlateLight = IM_COL32(96, 98, 76, 255);
@@ -34,13 +37,14 @@ uint32_t uiMiddling();
 // A side's colour as the player sees it: its own, or slot `index` of a colour-blind safe palette.
 uint32_t sideColour(uint32_t designed, int index);
 
-enum class Theme { Olive, German, Soviet, British };
-// Switches the palette: "ger", "rus", "gbr", anything else = olive.
-void setFaction(const char* faction);
-Theme theme();
-// The side's emblem for decorations - a plain cross for the Germans, a red
-// star for the Soviets, a blue-white-red roundel for the British, a plain brass
-// ring otherwise.
+// Switches the palette to an army's (its "theme" and "insignia" in
+// factions.json); nullptr or an army without a theme = olive.
+void setFaction(const pioneer::FactionDef* faction);
+// The insignia of the current palette ("" for olive).
+const std::string& insignia();
+// The side's emblem for decorations, by insignia: "cross" a plain cross,
+// "star" a red star, "roundel" a blue-white-red roundel, "white_star" a white
+// star on a blue disc; a plain brass ring otherwise.
 void emblem(ImDrawList* dl, ImVec2 centre, float size);
 // A painted stencil strip (side number, unit marking) across a plate.
 void stencilStrip(ImDrawList* dl, ImVec2 a, ImVec2 b);

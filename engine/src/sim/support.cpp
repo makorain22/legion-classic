@@ -1,6 +1,7 @@
 // Pioneer Engine - call-ins: air support, naval guns, landings (Milestone
 // 9.14). See sim/support.hpp.
 #include "pioneer/sim/support.hpp"
+#include "pioneer/core/content.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -102,13 +103,15 @@ bool parseUnitList(const std::string& text, const UnitTypeRegistry& types, std::
 // ---------------------------------------------------------------------------
 // The rules
 
-bool SupportRegistry::loadJson(const json& list, std::string& error) {
+bool SupportRegistry::loadJson(const json& given, std::string& error) {
   defs_.clear();
-  if (list.is_null()) return true;
-  if (!list.is_array()) {
+  if (given.is_null()) return true;
+  if (!given.is_array()) {
     error = "\"support\" should be a list";
     return false;
   }
+  json list = given;
+  if (!resolveRuleBases(list, error)) return false;
   try {
     for (const json& j : list) {
       SupportPowerDef d;

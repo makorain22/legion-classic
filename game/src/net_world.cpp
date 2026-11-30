@@ -34,7 +34,7 @@ bool loadNetRules(const std::string& contentDir, const std::vector<std::string>&
   nlohmann::json docs[kRuleFileCount];
   for (int i = 0; i < kRuleFileCount; ++i)
     if (!layers.loadRules(kRuleFiles[i], docs[i], error)) return false;
-  if (!loadRuleSet(docs[0], docs[1], docs[2], out.weapons, out.types, error)) return false;
+  if (!loadRuleSet(docs[0], docs[1], docs[2], docs[3], out.weapons, out.types, error)) return false;
   out.hash = rulesHash(docs);
   return true;
 }

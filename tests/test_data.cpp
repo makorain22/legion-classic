@@ -791,7 +791,7 @@ TEST_CASE("the game's own content: every file its data names is there") {
   reg.attach(v);
   reg.rebuild();
   CHECK(reg.all().size() > 150);
-  CHECK(reg.ofType(assets::Type::Rules).size() == 3);
+  CHECK(reg.ofType(assets::Type::Rules).size() == 4);
   CHECK(reg.scanDependencies() > 100);
 
   // Campaigns use their maps and briefings; the sound list uses its files.

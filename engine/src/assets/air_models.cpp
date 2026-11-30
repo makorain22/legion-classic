@@ -17,7 +17,21 @@ const std::vector<const char*>& roundel() {
   static const std::vector<const char*> r = {"..BBB..", ".BWWWB.", "BWWRWWB", "BWRRRWB", "BWWRWWB", ".BWWWB.", "..BBB.."};
   return r;
 }
-const std::vector<const char*>& wingMark(const FactionLook& look) { return look.british ? roundel() : nationalMark(look); }
+// The American star and bars: a white star on a dark disc between two white bars.
+const std::vector<const char*>& starAndBars() {
+  static const std::vector<const char*> r = {"....BBB....", "...BBWBB...", "WWWBWWWBWWW", "WBBWWWWWBBW",
+                                             "WWWBWWWBWWW", "...BWBWB...", "....BBB...."};
+  return r;
+}
+const std::vector<const char*>& wingMark(const FactionLook& look) {
+  if (look.wingMarking == pioneer::Marking::Roundel) return roundel();
+  if (look.wingMarking == pioneer::Marking::StarBar) return starAndBars();
+  FactionLook asWing = look;
+  asWing.marking = look.wingMarking;
+  return nationalMark(asWing);
+}
+bool germanAir(const FactionLook& look) { return look.aircraft == ArtStyle::German; }
+bool sovietAir(const FactionLook& look) { return look.aircraft == ArtStyle::Soviet; }
 
 struct PlaneSpec {
   int length = 54;     // nose to tail, voxels
@@ -137,8 +151,12 @@ UnitModel attacker(const FactionLook& look, int f) {
   s.span = 62;
   s.body = 3.8f;
   s.chord = 12;
-  s.gullWing = !look.sloped && !look.british;  // the Stuka
+  s.gullWing = germanAir(look);  // the Stuka
   s.fixedGear = s.gullWing;
+  if (look.aircraft == ArtStyle::American) {  // the Thunderbolt: a big radial, a heavy body
+    s.body = 4.4f;
+    s.length = 50;
+  }
   return plane(look, f, s, 9102);
 }
 UnitModel bomber(const FactionLook& look, int f) {
@@ -149,7 +167,12 @@ UnitModel bomber(const FactionLook& look, int f) {
   s.chord = 16;
   s.engines = 2;
   s.glassNose = true;
-  s.twinFin = look.british;  // the Mitchell
+  s.twinFin = look.aircraft == ArtStyle::British;  // the Mitchell
+  if (look.aircraft == ArtStyle::American) {  // the Fortress: four engines, a long body
+    s.engines = 4;
+    s.length = 84;
+    s.span = 120;
+  }
   return plane(look, f, s, 9103);
 }
 UnitModel transport(const FactionLook& look, int f) {
@@ -159,7 +182,7 @@ UnitModel transport(const FactionLook& look, int f) {
   s.body = 6.0f;
   s.chord = 17;
   s.engines = 2;
-  s.fixedGear = !look.sloped && !look.british;  // the Ju 52's spats
+  s.fixedGear = germanAir(look);  // the Ju 52's spats
   return plane(look, f, s, 9104);
 }
 UnitModel recon(const FactionLook& look, int f) {
@@ -168,9 +191,9 @@ UnitModel recon(const FactionLook& look, int f) {
   s.span = 68;
   s.body = 3.0f;
   s.chord = 10;
-  s.engines = look.sloped ? 0 : 2;  // the Po-2 has one engine; Fw 189 and Mosquito two
-  s.highWing = look.sloped;
-  s.twinFin = !look.sloped && !look.british;
+  s.engines = sovietAir(look) ? 0 : 2;  // the Po-2 has one engine; Fw 189, Mosquito and Lightning two
+  s.highWing = sovietAir(look);
+  s.twinFin = germanAir(look) || look.aircraft == ArtStyle::American;  // twin booms: Fw 189, P-38
   return plane(look, f, s, 9105);
 }
 
@@ -266,7 +289,7 @@ UnitModel parachute(const FactionLook&, int) {
 
 void addFlying(BakeQueue& q, SpriteCatalog& cat, const std::string& name, UnitBuilder make, int frames, float voxelTiles,
                bool shadow) {
-  for (const FactionLook& look : kFactions) {
+  for (const FactionLook& look : looks()) {
     if (cat.units.count(name + "@" + look.id)) continue;  // an art pack provides it
     const VoxelPalette pal = makePalette(look);
     UnitArt art;

@@ -317,6 +317,8 @@ class GameScene final : public pioneer::Scene {
   std::vector<std::string> scenarioDirs() const { return content_.all("scenarios/"); }
   // The model art a type would be drawn with (false: no such model).
   bool artFor(const pioneer::UnitTypeDef& t, pioneer::UnitArt& out) const;
+  // The army whose look civilians and look-less armies borrow (the first with one).
+  std::string firstLookId() const;
   RulesEditor& rulesEditor() { return *rulesEditor_; }
   bool creationToolOpen() const;
 

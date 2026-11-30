@@ -99,7 +99,7 @@ bool Menus::backButton() {
 void Menus::draw() {
   // In the main menu the battle behind is just scenery.
   if (scene_.mode() == Mode::Menu && page_ == Page::None) page_ = Page::Main;
-  if (scene_.mode() == Mode::Menu) ui::setFaction("");  // the menus wear olive
+  if (scene_.mode() == Mode::Menu) ui::setFaction(nullptr);  // the menus wear olive
   if (scene_.mode() == Mode::Replay) drawReplayBar();
   if (scene_.creationToolOpen() && scene_.mode() == Mode::Menu) return;  // the tool has the screen
   switch (page_) {
@@ -448,10 +448,11 @@ void Menus::drawSkirmish() {
       if (w >= 2) s.difficulty = w - 2;
     }
     ImGui::SameLine();
-    int f = pioneer::factionIndex(s.faction);
+    const pioneer::FactionRegistry& armies = scene_.types().factions();
+    int f = armies.playableIndex(s.faction);
     ImGui::SetNextItemWidth(120);
     ImGui::BeginDisabled(!s.open);
-    if (ImGui::Combo("##faction", &f, pioneer::factionComboItems())) s.faction = pioneer::kPlayableFactions[f].id;
+    if (ImGui::Combo("##faction", &f, armies.comboItems())) s.faction = armies.playableId(f);
     ImGui::SameLine();
     int team = s.team + 1;
     ImGui::SetNextItemWidth(100);
@@ -917,7 +918,7 @@ void Menus::drawCampaigns() {
     const bool clicked = ImGui::InvisibleButton("##c", ImVec2(wdt, 96));
     const bool hovered = ImGui::IsItemHovered();
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    ui::setFaction(c.faction.c_str());
+    ui::setFaction(scene_.types().factions().get(c.faction));
     ui::panel(dl, p0, ImVec2(p0.x + wdt, p0.y + 92), false);
     if (hovered) dl->AddRect(p0, ImVec2(p0.x + wdt, p0.y + 92), ui::kBrass, 2.0f, 0, 2.0f);
     ui::emblem(dl, ImVec2(p0.x + 46, p0.y + 46), 56);
@@ -928,7 +929,7 @@ void Menus::drawCampaigns() {
     dl->AddText(ImVec2(p0.x + wdt - ImGui::CalcTextSize(prog.c_str()).x - 12, p0.y + 12), ui::kStencilDim, prog.c_str());
     dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(p0.x + 90, p0.y + 40), ui::kStencil, c.description.c_str(),
                 nullptr, wdt - 104);
-    ui::setFaction("");
+    ui::setFaction(nullptr);
     if (clicked) openCampaign(c.id);
     ImGui::Dummy(ImVec2(0, 4));
     ImGui::PopID();
@@ -1000,7 +1001,7 @@ void Menus::drawBriefing() {
     return;
   }
   const MissionInfo& mi = c.missions[static_cast<size_t>(mission_)];
-  ui::setFaction(c.faction.c_str());
+  ui::setFaction(scene_.types().factions().get(c.faction));
   centredWindow("##briefing", ImVec2(680, 580));
   ImDrawList* dl = ImGui::GetWindowDrawList();
   const ImVec2 top = ImGui::GetCursorScreenPos();
@@ -1061,7 +1062,7 @@ void Menus::drawBriefing() {
   ImGui::SameLine();
   if (menuButton("Back", 120)) page_ = Page::Missions;
   ImGui::End();
-  ui::setFaction("");
+  ui::setFaction(nullptr);
 }
 
 }  // namespace legion
@@ -1233,10 +1234,11 @@ void Menus::drawLobby() {
     }
     if (side.open && !side.human) {
       ImGui::SameLine();
-      int f = factionIndex(side.faction);
+      const FactionRegistry& armies = scene_.types().factions();
+      int f = armies.playableIndex(side.faction);
       ImGui::SetNextItemWidth(100);
-      if (ImGui::Combo("##faction", &f, factionComboItems())) {
-        side.faction = kPlayableFactions[f].id;
+      if (ImGui::Combo("##faction", &f, armies.comboItems())) {
+        side.faction = armies.playableId(f);
         changed = true;
       }
     }
@@ -1279,10 +1281,11 @@ void Menus::drawLobby() {
     ImGui::EndCombo();
   }
   ImGui::SameLine();
-  int f = factionIndex(mine.faction);
+  const FactionRegistry& armies = scene_.types().factions();
+  int f = armies.playableIndex(mine.faction);
   ImGui::SetNextItemWidth(120);
-  if (ImGui::Combo("Army", &f, factionComboItems())) {
-    mine.faction = kPlayableFactions[f].id;
+  if (ImGui::Combo("Army", &f, armies.comboItems())) {
+    mine.faction = armies.playableId(f);
     net.choose(mine);
   }
   ImGui::EndChild();
@@ -1295,7 +1298,7 @@ void Menus::drawLobby() {
     const SeatChoice c = net.choiceOf(m.id);
     ImGui::Text("%s%s", m.name.c_str(), m.id == s.leader() ? " (leader)" : "");
     ImGui::TextDisabled("   %s, %s%s%s", c.side < 0 ? "watching" : ("side " + std::to_string(c.side + 1)).c_str(),
-                        factionName(c.faction), m.ready || m.id == s.leader() ? ", ready" : "",
+                        scene_.types().factions().nameOf(c.faction).c_str(), m.ready || m.id == s.leader() ? ", ready" : "",
                         m.local ? "" : (", " + std::to_string(m.pingMs) + " ms").c_str());
   }
   ImGui::EndChild();

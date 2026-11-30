@@ -285,6 +285,13 @@ void sandbagRow(VoxelModel& m, int x0, int y0, int x1, int y1, int h) {
         if (((x + y + (z % 2) * 2) % 4) == 0) m.set(x, y, z, SANDBAG_DARK);
 }
 
+// How an army builds (the "buildings" family of its look): Soviet works in
+// timber and brick, British and American ones in brick and canvas, German
+// ones in concrete. Guns by the family of their artillery.
+bool timber(const FactionLook& l) { return l.buildings == ArtStyle::Soviet; }
+bool western(const FactionLook& l) { return l.buildings == ArtStyle::British || l.buildings == ArtStyle::American; }
+bool sovietGun(const FactionLook& l) { return l.styleFor("guns") == ArtStyle::Soviet; }
+
 VoxelModel makeYard(const FactionLook& look) {
   VoxelModel m(48, 36, 34);
   m.box(0, 0, 0, 48, 36, 1, CONCRETE_DARK);              // concrete apron
@@ -292,7 +299,7 @@ VoxelModel makeYard(const FactionLook& look) {
   // Main assembly hall (back), big doors facing the front (+Y).
   m.box(2, 2, 1, 30, 20, 13, CONCRETE);
   weather(m, CONCRETE, CONCRETE_DARK, CONCRETE_LIGHT, 12);
-  if (look.sloped) pitchedRoofX(m, 1, 1, 31, 21, 13, ROOF, ROOF_DARK);
+  if (timber(look)) pitchedRoofX(m, 1, 1, 31, 21, 13, ROOF, ROOF_DARK);
   else {
     m.box(1, 1, 13, 31, 21, 15, ROOF);                    // flat roof with skylights
     for (int x = 4; x < 28; x += 6) m.box(x, 6, 15, x + 3, 16, 16, WINDOW);
@@ -301,8 +308,8 @@ VoxelModel makeYard(const FactionLook& look) {
   for (int x = 9; x < 22; x += 3) m.box(x, 20, 1, x + 1, 21, 11, STEEL);
   windowsAlongY(m, 4, 18, 30, 7, 4);
   // Office block (front right) with lit windows.
-  m.box(32, 18, 1, 46, 32, 10, look.sloped ? BRICK : CONCRETE_LIGHT);
-  if (look.sloped) weather(m, BRICK, BRICK_DARK, BRICK, 13);
+  m.box(32, 18, 1, 46, 32, 10, timber(look) ? BRICK : CONCRETE_LIGHT);
+  if (timber(look)) weather(m, BRICK, BRICK_DARK, BRICK, 13);
   m.box(31, 17, 10, 47, 33, 11, ROOF_DARK);
   windowsAlongX(m, 34, 45, 32, 6, 4, WINDOW_LIT);
   windowsAlongY(m, 20, 31, 46, 6, 4);
@@ -324,14 +331,14 @@ VoxelModel makeYard(const FactionLook& look) {
 VoxelModel makePowerStation(const FactionLook& look) {
   VoxelModel m(24, 24, 44);
   m.box(0, 0, 0, 24, 24, 1, CONCRETE_DARK);
-  m.box(2, 6, 1, 20, 22, 14, look.sloped ? BRICK : CONCRETE);
-  weather(m, look.sloped ? BRICK : CONCRETE, look.sloped ? BRICK_DARK : CONCRETE_DARK, look.sloped ? BRICK : CONCRETE_LIGHT, 21);
+  m.box(2, 6, 1, 20, 22, 14, timber(look) ? BRICK : CONCRETE);
+  weather(m, timber(look) ? BRICK : CONCRETE, timber(look) ? BRICK_DARK : CONCRETE_DARK, timber(look) ? BRICK : CONCRETE_LIGHT, 21);
   pitchedRoofX(m, 1, 5, 21, 23, 14, ROOF, ROOF_DARK);
   windowsAlongX(m, 4, 19, 22, 6, 4, WINDOW_LIT);
   windowsAlongY(m, 8, 21, 20, 6, 4);
   // Two tall chimneys, sooty at the top.
   for (float cx : {6.0f, 13.0f}) {
-    cylinder(m, cx, 3.5f, 2.2f, 1, 42, look.sloped ? BRICK_DARK : CONCRETE_DARK);
+    cylinder(m, cx, 3.5f, 2.2f, 1, 42, timber(look) ? BRICK_DARK : CONCRETE_DARK);
     cylinder(m, cx, 3.5f, 2.2f, 36, 42, SOOT);
   }
   // Transformer yard.
@@ -348,7 +355,7 @@ VoxelModel makeRefinery(const FactionLook& look) {
   // Three storage tanks.
   const struct { float x, y, r; int h; } tanks[] = {{8, 8, 6.0f, 18}, {21, 7, 5.0f, 15}, {8, 22, 5.0f, 15}};
   for (const auto& t : tanks) {
-    cylinder(m, t.x, t.y, t.r, 1, t.h, look.sloped ? TANK_PAINT : CONCRETE_LIGHT);
+    cylinder(m, t.x, t.y, t.r, 1, t.h, timber(look) ? TANK_PAINT : CONCRETE_LIGHT);
     cylinder(m, t.x, t.y, t.r - 1, t.h, t.h + 1, TANK_PAINT_DARK);  // roof
     cylinder(m, t.x, t.y, t.r, t.h - 3, t.h - 2, TEAM);            // team band
   }
@@ -359,7 +366,7 @@ VoxelModel makeRefinery(const FactionLook& look) {
   m.box(8, 29, 3, 30, 30, 4, STEEL_DARK);
   m.box(21, 12, 3, 22, 30, 4, STEEL_DARK);
   // Pump house and loading bay at the front (where trucks unload).
-  m.box(20, 18, 1, 34, 30, 10, look.sloped ? WOOD : CONCRETE);
+  m.box(20, 18, 1, 34, 30, 10, timber(look) ? WOOD : CONCRETE);
   pitchedRoofX(m, 19, 17, 35, 31, 10, ROOF, ROOF_DARK);
   m.box(24, 30, 1, 30, 31, 7, STEEL_DARK);
   m.box(14, 32, 1, 34, 36, 2, CONCRETE);  // loading apron
@@ -373,12 +380,12 @@ VoxelModel makeRefinery(const FactionLook& look) {
 VoxelModel makePostOffice(const FactionLook& look) {
   VoxelModel m(24, 24, 28);
   m.box(0, 0, 0, 24, 24, 1, EARTH);
-  const uint8_t wall = look.sloped ? WOOD : look.british ? BRICK : PLASTER;
+  const uint8_t wall = timber(look) ? WOOD : western(look) ? BRICK : PLASTER;
   m.box(3, 3, 1, 21, 16, 10, wall);
   weather(m, WOOD, WOOD_DARK, WOOD, 961, 30, 0);
   weather(m, BRICK, BRICK_DARK, BRICK, 962);
   weather(m, PLASTER, PLASTER_DARK, PLASTER, 963);
-  pitchedRoofX(m, 2, 2, 22, 17, 10, look.british ? ROOF_DARK : TILE_ROOF, look.british ? ROOF : TILE_ROOF_DARK);
+  pitchedRoofX(m, 2, 2, 22, 17, 10, western(look) ? ROOF_DARK : TILE_ROOF, western(look) ? ROOF : TILE_ROOF_DARK);
   windowsAlongX(m, 5, 20, 16, 5, 6, WINDOW_LIT);
   m.box(10, 16, 1, 14, 17, 8, WOOD_DARK);             // door
   m.box(8, 16, 8, 16, 18, 10, TEAM);                  // the sign over it
@@ -401,7 +408,7 @@ VoxelModel makeLogisticsWarehouse(const FactionLook& look) {
   VoxelModel m(36, 24, 24);
   m.box(0, 0, 0, 36, 24, 1, CONCRETE_DARK);
   weather(m, CONCRETE_DARK, SOOT, CONCRETE, 971, 16, 6);
-  const uint8_t wall = look.sloped ? WOOD : BRICK;
+  const uint8_t wall = timber(look) ? WOOD : BRICK;
   m.box(2, 2, 1, 34, 16, 9, wall);
   weather(m, WOOD, WOOD_DARK, WOOD, 972, 30, 0);
   weather(m, BRICK, BRICK_DARK, BRICK, 973);
@@ -442,11 +449,11 @@ VoxelModel makeLogisticsOffice(const FactionLook& look) {
   VoxelModel m(36, 36, 30);
   m.box(0, 0, 0, 36, 36, 1, EARTH);
   weather(m, EARTH, EARTH_DARK, EARTH, 981, 22, 0);
-  const uint8_t wall = look.sloped ? WOOD : look.british ? CANVAS : CONCRETE;
+  const uint8_t wall = timber(look) ? WOOD : western(look) ? CANVAS : CONCRETE;
   m.box(3, 3, 1, 21, 15, 9, wall);
   weather(m, WOOD, WOOD_DARK, WOOD, 982, 30, 0);
   weather(m, CONCRETE, CONCRETE_DARK, CONCRETE_LIGHT, 983);
-  pitchedRoofX(m, 2, 2, 22, 16, 9, look.british ? CANVAS_DARK : ROOF, look.british ? CANVAS : ROOF_DARK);
+  pitchedRoofX(m, 2, 2, 22, 16, 9, western(look) ? CANVAS_DARK : ROOF, western(look) ? CANVAS : ROOF_DARK);
   windowsAlongX(m, 5, 20, 15, 5, 6);
   m.box(11, 15, 1, 14, 16, 7, WOOD_DARK);             // door
   // Awning over the counter.
@@ -483,11 +490,45 @@ VoxelModel makeLogisticsOffice(const FactionLook& look) {
   return m;
 }
 
+// An American barracks: two Quonset huts, corrugated half-cylinders end on,
+// a sandbagged doorway and a flag.
+VoxelModel makeQuonsetBarracks(const FactionLook&) {
+  VoxelModel m(36, 24, 26);
+  m.box(0, 0, 0, 36, 24, 1, EARTH);
+  weather(m, EARTH, EARTH_DARK, EARTH, 43, 22, 0);
+  for (int hut = 0; hut < 2; ++hut) {
+    // Long axis front to back (+Y), the curve across X, the door in the front end.
+    const float cx = 9.5f + hut * 16.0f, r = 7.4f;
+    const int y0 = 3, y1 = 19;
+    for (int x = static_cast<int>(cx - r); x <= static_cast<int>(cx + r); ++x) {
+      const float t = (x + 0.5f - cx) / r;
+      if (std::abs(t) > 1.0f) continue;
+      const int h = 1 + static_cast<int>(r * 1.1f * std::sqrt(1.0f - t * t) + 0.5f);
+      for (int y = y0; y < y1; ++y)
+        for (int z = 1; z < h; ++z)
+          if (y == y0 || y == y1 - 1 || z == h - 1 || std::abs(t) > 0.92f)
+            m.set(x, y, z, (y == y0 || y == y1 - 1) ? WOOD : ((y % 3 == 0) ? STEEL_DARK : ROOF));
+    }
+    const int dx = static_cast<int>(cx);
+    m.box(dx - 2, y1 - 1, 1, dx + 2, y1, 6, WOOD_DARK);             // the door in the front end
+    m.box(dx - 5, y1 - 1, 3, dx - 3, y1, 5, WINDOW);
+    m.box(dx + 3, y1 - 1, 3, dx + 5, y1, 5, WINDOW);
+    m.box(dx, y0 + 1, 8, dx + 1, y0 + 2, 12, STEEL_DARK);            // stove pipe at the back
+  }
+  weather(m, ROOF, ROOF_DARK, ROOF_LIGHT, 44, 16, 8);
+  sandbagRow(m, 5, 20, 8, 23, 3);
+  sandbagRow(m, 13, 20, 16, 23, 3);
+  m.box(31, 19, 1, 32, 20, 20, STEEL_DARK);                          // flag pole
+  m.box(32, 19, 15, 35, 20, 20, TEAM);
+  return m;
+}
+
 VoxelModel makeBarracks(const FactionLook& look) {
+  if (look.buildings == ArtStyle::American) return makeQuonsetBarracks(look);
   VoxelModel m(36, 24, 26);
   m.box(0, 0, 0, 36, 24, 1, EARTH);
   // Long hut.
-  m.box(2, 3, 1, 34, 17, 10, look.sloped ? WOOD : CONCRETE);
+  m.box(2, 3, 1, 34, 17, 10, timber(look) ? WOOD : CONCRETE);
   weather(m, WOOD, WOOD_DARK, WOOD, 41, 30, 0);
   weather(m, CONCRETE, CONCRETE_DARK, CONCRETE_LIGHT, 42);
   pitchedRoofX(m, 1, 2, 35, 18, 10, ROOF, ROOF_DARK);
@@ -505,9 +546,9 @@ VoxelModel makeFactory(const FactionLook& look) {
   VoxelModel m(48, 36, 36);
   m.box(0, 0, 0, 48, 36, 1, CONCRETE_DARK);
   weather(m, CONCRETE_DARK, SOOT, CONCRETE, 51, 18, 6);
-  const uint8_t wall = look.sloped ? BRICK : CONCRETE;
+  const uint8_t wall = timber(look) ? BRICK : CONCRETE;
   m.box(2, 2, 1, 46, 26, 16, wall);
-  weather(m, wall, look.sloped ? BRICK_DARK : CONCRETE_DARK, look.sloped ? BRICK : CONCRETE_LIGHT, 52);
+  weather(m, wall, timber(look) ? BRICK_DARK : CONCRETE_DARK, timber(look) ? BRICK : CONCRETE_LIGHT, 52);
   // Saw-tooth roof: a row of north-lit ridges.
   for (int y = 2; y < 26; y += 6)
     for (int i = 0; i < 6; ++i) {
@@ -569,7 +610,7 @@ VoxelModel makeAtGun(const FactionLook& look) {
   VoxelModel m(24, 24, 8);
   m.box(9, 9, 1, 15, 15, 2, TANK_PAINT_DARK);        // carriage
   m.box(7, 11, 1, 10, 13, 2, TANK_PAINT_DARK);       // trail
-  m.box(13, 8, 2, 14, 16, look.sloped ? 6 : 5, TANK_PAINT);  // shield
+  m.box(13, 8, 2, 14, 16, sovietGun(look) ? 6 : 5, TANK_PAINT);  // shield
   m.box(12, 11, 3, 23, 13, 4, STEEL_DARK);           // long barrel
   m.box(22, 11, 3, 24, 13, 4, STEEL);                // muzzle brake
   m.box(10, 10, 2, 13, 14, 3, TEAM);
@@ -628,7 +669,7 @@ VoxelModel makeFlakGun(const FactionLook& look) {
   m.box(5, 5, 2, 7, 7, 4, STEEL_DARK);                 // pedestal
   m.box(4, 4, 4, 8, 8, 5, TANK_PAINT);                 // cradle and shield
   for (int i = 0; i < 6; ++i) m.box(7 + i / 2, 5, 5 + i, 8 + i / 2, 7, 6 + i, i > 3 ? STEEL : STEEL_DARK);  // barrel, raised
-  if (!look.sloped) m.box(3, 4, 4, 4, 8, 7, TANK_PAINT_DARK);  // a flat shield behind the sights
+  if (!sovietGun(look)) m.box(3, 4, 4, 4, 8, 7, TANK_PAINT_DARK);  // a flat shield behind the sights
   m.box(3, 8, 1, 4, 9, 4, UNIFORM);                    // the layer, at his seat
   m.box(3, 8, 4, 4, 9, 5, HELMET);
   m.box(5, 5, 4, 7, 7, 5, TEAM);
@@ -676,7 +717,7 @@ VoxelModel makeHowitzer(const FactionLook& look) {
     m.set(9 - i, 10 - i / 2, 1, TANK_PAINT_DARK);
     m.set(9 - i, 14 + i / 2, 1, TANK_PAINT_DARK);
   }
-  m.box(13, 8, 2, 14, 16, look.sloped ? 7 : 6, TANK_PAINT);  // shield
+  m.box(13, 8, 2, 14, 16, sovietGun(look) ? 7 : 6, TANK_PAINT);  // shield
   for (int i = 0; i < 9; ++i) m.box(12 + i, 11, 4 + i / 2, 13 + i, 13, 6 + i / 2, i > 6 ? STEEL : STEEL_DARK);  // barrel, elevated
   m.box(10, 10, 3, 13, 14, 4, TEAM);
   return m;
@@ -695,10 +736,10 @@ void addStructure(AtlasBuilder& ab, SpriteCatalog& cat, const std::string& name,
   // An art pack's German building that has no British version stands in for
   // the British too (artFor falls back to "@ger", winter and desert included),
   // rather than a voxel building among the pack's ones.
-  const bool packGerman = cat.units.count(name + "@ger") > 0;
-  for (const FactionLook& look : kFactions) {
+  const bool packFirst = cat.units.count(name + "@" + firstLook().id) > 0;
+  for (const FactionLook& look : looks()) {
     if (cat.units.count(name + "@" + look.id)) continue;  // an art pack provides it
-    if (look.british && packGerman) continue;
+    if (packFirst && look.id != firstLook().id && look.buildings != ArtStyle::Soviet) continue;
     const VoxelPalette pal = makePalette(look);
     const VoxelModel body = make(look);
     UnitArt art;
@@ -997,7 +1038,9 @@ void loadArtPack(AtlasBuilder& ab, SpriteCatalog& cat, const std::string& dir) {
 }  // namespace
 
 bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOptions& options) {
-  const VoxelPalette pal = makePalette(kFactions[0]);
+  setLooks(options.factions);
+  setUsedArt(options.used);
+  const VoxelPalette pal = makePalette(firstLook());
   AtlasBuilder ab;
   for (const std::string& dir : options.packDirs) loadArtPack(ab, cat, dir);
 
@@ -1027,7 +1070,7 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
   addStructure(ab, cat, "traps", &makeHedgehogPiece, nullptr, kFineStructureVoxel);
   {
     // Sandbag walls and wire entanglements join up with their neighbours.
-    const VoxelPalette fpal = makePalette(kFactions[0]);
+    const VoxelPalette fpal = makePalette(firstLook());
     for (const std::string model : {"sandbags", "wire", "fence", "bridge", "bridge_wood"}) {
       std::array<int, 16>& frames = cat.joined[model];
       for (int mask = 0; mask < 16; ++mask) {
@@ -1099,7 +1142,7 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
   addStructure(ab, cat, "rowhouse_adobe_tall", &makeRowAdobeTall);
   {
     // Row houses join wall to wall with whatever row house stands next door.
-    const VoxelPalette rpal = makePalette(kFactions[0]);
+    const VoxelPalette rpal = makePalette(firstLook());
     static const char* kRows[5] = {"rowhouse", "rowhouse_brick", "rowhouse_timber", "rowhouse_adobe", "rowhouse_adobe_tall"};
     for (int style = 0; style < 5; ++style) {
       std::array<int, 16>& frames = cat.joined[kRows[style]];
@@ -1119,7 +1162,7 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
   addEconomyDecals(ab, cat);
   {
     // Trenches are ground decals; their "unit art" is the lone foxhole piece.
-    for (const FactionLook& look : kFactions) {
+    for (const FactionLook& look : looks()) {
       if (cat.units.count(std::string("trench@") + look.id)) continue;
       UnitArt t;
       t.body.facings = 1;

@@ -23,6 +23,7 @@ struct Rules {
     REQUIRE(weapons.loadFile(dir + "weapons.json", err));
     REQUIRE(types.loadFile(dir + "units.json", err));
     REQUIRE(types.loadFile(dir + "buildings.json", err));
+    REQUIRE(types.loadFactionsFile(dir + "factions.json", err));
     REQUIRE(types.resolveWeapons(weapons, err));
     REQUIRE(types.resolveLinks(err));
   }
@@ -182,7 +183,7 @@ TEST_CASE("a game saved with an older roster loads with its units renumbered by 
   WeaponRegistry oldWeapons;
   UnitTypeRegistry oldTypes;
   std::string err;
-  REQUIRE(loadRuleSet(w, u, b, oldWeapons, oldTypes, err));
+  REQUIRE(loadRuleSet(w, u, b, read("factions.json"), oldWeapons, oldTypes, err));
   Map map(128, 128);
   map.generateCountryside(1940);
   Simulation old(map, oldTypes, oldWeapons, 7);

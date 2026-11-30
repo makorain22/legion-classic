@@ -1,5 +1,6 @@
 // Pioneer Engine - unit abilities (Milestone 9.15). See sim/abilities.hpp.
 #include "pioneer/sim/abilities.hpp"
+#include "pioneer/core/content.hpp"
 
 #include <algorithm>
 
@@ -28,13 +29,15 @@ bool abilityKindFromId(const std::string& id, AbilityKind& out) {
 }
 bool abilityNeedsTarget(AbilityKind k) { return k == AbilityKind::Throw || k == AbilityKind::Barrage || k == AbilityKind::Charge; }
 
-bool AbilityRegistry::loadJson(const nlohmann::json& list, std::string& error) {
+bool AbilityRegistry::loadJson(const nlohmann::json& given, std::string& error) {
   defs_.clear();
-  if (list.is_null()) return true;
-  if (!list.is_array()) {
+  if (given.is_null()) return true;
+  if (!given.is_array()) {
     error = "\"abilities\" should be a list";
     return false;
   }
+  nlohmann::json list = given;
+  if (!resolveRuleBases(list, error)) return false;
   try {
     for (const nlohmann::json& j : list) {
       AbilityDef d;

@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "pioneer/assets/atlas.hpp"
+#include "pioneer/assets/faction_look.hpp"
 #include "pioneer/assets/placeholder_art.hpp"
 #include "pioneer/assets/voxel.hpp"
 
@@ -43,17 +44,21 @@ enum : uint8_t {
   PLASTER = 83, PLASTER_DARK = 84, TILE_ROOF = 85, TILE_ROOF_DARK = 86, CACTUS = 87, BIRCH = 88,
 };
 
-struct FactionLook {
-  const char* id;
-  Rgba base, uniform, helmet;
-  bool sloped;     // Soviet armour: sloped plates and cast, rounded turrets
-  bool camo;       // three-tone camouflage over the base colour
-  Rgba camoA, camoB;
-  bool british = false;  // Brodie helmets, black berets, the white-red-white recognition flash
-};
-
-constexpr int kFactionLooks = 3;
-extern const FactionLook kFactions[kFactionLooks];
+// How each army looks (colours, kit, families of designs) comes from the
+// "look" of factions.json (pioneer/assets/faction_look.hpp). The looks of the
+// art being built: every unit model is baked once for each.
+using pioneer::ArtStyle;
+using pioneer::FactionLook;
+const std::vector<FactionLook>& looks();
+void setLooks(std::vector<FactionLook> looks);  // empty: one plain look, "any"
+// The look to borrow for neutral props and civilian buildings (the first).
+const FactionLook& firstLook();
+// Models only some armies field (a Pershing, a Calliope) are baked only for
+// the looks whose units use them: "model@faction" pairs (ArtOptions::used).
+// Empty: everything for everyone. The common models ("tank", "rifleman")
+// are always baked for every look.
+void setUsedArt(std::vector<std::string> used);
+bool wantedArt(const std::string& model, const std::string& faction, bool common);
 VoxelPalette makePalette(const FactionLook& f);
 
 Rgba scale(Rgba c, float k);
@@ -129,14 +134,15 @@ void stampSide(VoxelModel& m, float cx, int ztop, bool right, const std::vector<
 void stampTop(VoxelModel& m, float cx, float cy, const std::vector<const char*>& rows);
 // Recolours the outer shell of everything at heights [z0, z1) in team colour.
 void teamBand(VoxelModel& m, int z0, int z1, int xMin = 0, int xMax = 1 << 20);
-// The faction's national marking (plain cross or red star), for stampSide.
+// The faction's national marking (plain cross, red star, recognition flash,
+// white star), for stampSide.
 const std::vector<const char*>& nationalMark(const FactionLook& look, bool small = false);
 
 // Copies voxels with z >= zMin into `top` and the rest into `bottom`.
 void splitAt(const VoxelModel& m, int zMin, VoxelModel& bottom, VoxelModel& top);
 
 // --- Soldiers ------------------------------------------------------------------------
-enum class Kit : uint8_t { Rifle, Smg, MachineGun, RocketTube, AtRifle, ScopedRifle, Tools, Ammo };
+enum class Kit : uint8_t { Rifle, Smg, MachineGun, RocketTube, AtRifle, ScopedRifle, Tools, Ammo, Bazooka, Automatic };
 enum class Pose : uint8_t { Walk, Kneel, Prone, Dead };
 struct SoldierSpec {
   Kit kit = Kit::Rifle;
@@ -187,9 +193,10 @@ class BakeQueue {
   std::deque<VoxelPalette> palettes_;
 };
 
-// Queues a unit in 16 facings for each faction look.
+// Queues a unit in 16 facings for each faction look. `common`: every look
+// gets it; otherwise only the looks whose armies use it (wantedArt).
 void addUnit(BakeQueue& q, SpriteCatalog& cat, const std::string& name, UnitBuilder make, int animFrames,
-             CorpseBuilder corpse = nullptr, float voxelTiles = kVehicleVoxel);
+             CorpseBuilder corpse = nullptr, float voxelTiles = kVehicleVoxel, bool common = true);
 
 // Biome props and civilian buildings (world_models.cpp).
 VoxelModel makeSnowPine(int v);

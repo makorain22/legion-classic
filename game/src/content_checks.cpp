@@ -9,6 +9,7 @@
 
 #include "pioneer/core/content.hpp"
 #include "pioneer/map/map_io.hpp"
+#include "pioneer/assets/faction_look.hpp"
 #include "pioneer/sim/factions.hpp"
 #include "pioneer/sim/script.hpp"
 #include "pioneer/sim/script_registry.hpp"
@@ -58,7 +59,7 @@ std::shared_ptr<Rules> mergedRules(Context& c, bool report) {
     if (report) c.counted(layers.size());
   }
   std::string err;
-  if (!loadRuleSet(docs[0], docs[1], docs[2], out->weapons, out->types, err)) {
+  if (!loadRuleSet(docs[0], docs[1], docs[2], docs[3], out->weapons, out->types, err)) {
     if (report) {
       // "units.json: ..." -> the file it names.
       std::string path = "rules/units.json";
@@ -78,13 +79,34 @@ std::shared_ptr<Rules> mergedRules(Context& c, bool report) {
 void checkRules(Context& c) {
   auto rules = mergedRules(c, true);
   if (!rules->ok) return;
-  // Every playable faction can field something.
-  for (const auto& f : kPlayableFactions) {
+  const FactionRegistry& armies = rules->types.factions();
+  if (armies.playableCount() == 0) c.error("rules/factions.json", "lists no playable army: nobody could play");
+  for (const FactionDef& f : armies.all()) {
+    // Every playable faction can field something.
     bool any = false;
     for (size_t i = 0; i < rules->types.size(); ++i)
       if (rules->types.get(static_cast<int>(i)).faction == f.id) any = true;
-    if (!any) c.warning("rules/units.json", std::string("the faction '") + f.id + "' has no units or buildings");
+    if (!any && f.playable) c.warning("rules/units.json", "the faction '" + f.id + "' has no units or buildings");
+    // Its look is one the art can draw.
+    FactionLook look;
+    std::string why;
+    if (!f.look.is_null() && !factionLookFromJson(f.id, f.look, look, why))
+      c.error("rules/factions.json", "faction '" + f.id + "': " + why);
+    if (f.playable && f.look.is_null())
+      c.warning("rules/factions.json", "faction '" + f.id + "' has no \"look\": it borrows the first army's");
   }
+  // Units of an army factions.json doesn't list still play (the default doctrine, the first look).
+  std::set<std::string> unlisted;
+  for (const UnitTypeDef& t : rules->types.all())
+    if (!t.faction.empty() && armies.find(t.faction) < 0) unlisted.insert(t.faction);
+  for (const std::string& f : unlisted)
+    c.warning("rules/factions.json", "units of '" + f + "' but no such faction: it plays with the default doctrine");
+}
+
+// Is `id` an army a player may pick (factions.json)?
+bool playableArmy(const Rules& rules, const std::string& id) {
+  const FactionDef* f = rules.types.factions().get(id);
+  return f && f->playable;
 }
 
 // Sound events the banks name (any layer), for the script checker.
@@ -130,8 +152,7 @@ void checkMaps(Context& c, bool scripts) {
       for (size_t i = 0; i < mf.players.size(); ++i) {
         const PlayerSetup& ps = mf.players[i];
         if (!ps.active) continue;
-        bool known = false;
-        for (const auto& f : kPlayableFactions) known = known || ps.faction == f.id;
+        const bool known = !rules->ok || playableArmy(*rules, ps.faction);
         if (!known) c.error(p, "side " + std::to_string(i + 1) + " plays '" + ps.faction + "', a faction the game doesn't have");
       }
       continue;
@@ -166,6 +187,7 @@ void checkMaps(Context& c, bool scripts) {
 }
 
 void checkCampaigns(Context& c) {
+  auto rules = mergedRules(c, false);
   for (const std::string& p : c.files("campaigns/", {".json"})) {
     if (p.size() < 14 || p.compare(p.size() - 13, 13, "campaign.json") != 0) continue;
     c.counted();
@@ -178,8 +200,7 @@ void checkCampaigns(Context& c) {
     const std::string folder = p.substr(0, p.rfind('/') + 1);
     if (doc->value("title", std::string()).empty()) c.warning(p, "has no \"title\"");
     const std::string faction = doc->value("faction", std::string());
-    bool known = faction.empty();
-    for (const auto& f : kPlayableFactions) known = known || faction == f.id;
+    const bool known = faction.empty() || !rules->ok || playableArmy(*rules, faction);
     if (!known) c.error(p, "is played as '" + faction + "', a faction the game doesn't have");
     const auto missions = doc->find("missions");
     if (missions == doc->end() || !missions->is_array() || missions->empty()) {

@@ -148,7 +148,7 @@ legion_warnings(pioneer_core)
 set(PIONEER_MEDIA_SOURCES
   engine/src/assets/gltf.cpp engine/src/assets/vox_file.cpp engine/src/assets/skeleton.cpp
   engine/src/assets/voxel.cpp engine/src/assets/voxel_mesh.cpp engine/src/assets/voxel_rig.cpp
-  engine/src/assets/image.cpp engine/src/assets/blitzkrieg.cpp
+  engine/src/assets/image.cpp engine/src/assets/blitzkrieg.cpp engine/src/assets/faction_look.cpp
   engine/src/audio/mixer.cpp engine/src/audio/decode.cpp engine/src/audio/acoustics.cpp
   engine/src/audio/bank.cpp engine/src/audio/voice_lines.cpp)
 add_library(pioneer_media STATIC ${PIONEER_MEDIA_SOURCES})

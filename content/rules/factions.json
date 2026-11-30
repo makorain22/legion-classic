@@ -1,0 +1,99 @@
+{
+  "_comment": "The armies (9.16), in the order the menus list them. id: what units' \"faction\" says. name, adjective, short (narrow buttons), army (the side's name in skirmish). playable: offered in the menus (civilians are not). insignia: the interface emblem (cross, star, roundel, white_star). voices: a voice set of audio/audio.json. music: tracks it favours in battle (titles or file names). doctrine: how the computer fights with it - infantryShare (percent of orders that are infantry), waveScale (percent: attack size), stream (reinforcements join an attack under way), fortify (0-3: how much it digs in), raidSize (vehicles in a raid), regroupLoss (percent of the launch strength left when it falls back), guns (extra howitzer emplacements at home), callIns (0-3: how keen on air and naval support; 1 is ordinary), weights (preferences within the roster by unit id or model name, on top of each unit's aiWeight; unlisted 1). theme: interface colours as [r, g, b(, a)] - plate, plateDark, plateLight, inset, brass, brassDim, stencil, stencilDim, stripe, stripeLight. look: the voxel art - base, uniform, helmet, webbing, blanket, cap colours; camouflage (two colours in patches) or fade (plain paint faded in two colours); helmetShape (flared, round, brodie, m1); crewHat (cap, padded, beret, tanker); antiTank (rocket, rifle, bazooka); marking and wingMarking (cross, star, flash, white_star, roundel, star_bar, none); vehicles, aircraft and buildings: the family of designs (german, soviet, british, american); families: single vehicle slots from another family, e.g. {\"tank\": \"american\"}. Any entry may be \"base\": another faction's id, and give only what differs.",
+  "factions": [
+    {
+      "id": "ger",
+      "name": "Germany",
+      "adjective": "German",
+      "short": "German",
+      "army": "Wehrmacht",
+      "insignia": "cross",
+      "voices": "de",
+      "music": ["Iron Advance"],
+      "doctrine": {
+        "_comment": "Quality, combined arms, fortification.",
+        "infantryShare": 50, "waveScale": 130, "stream": false, "fortify": 3, "raidSize": 5, "regroupLoss": 30, "guns": 0, "callIns": 1,
+        "weights": {"tank": 2, "heavy_tank": 2, "tank_destroyer": 2, "mg_team": 2, "at_team": 2, "halftrack": 2}
+      },
+      "theme": {
+        "_comment": "Field grey, aluminium fittings.",
+        "plate": [70, 74, 76], "plateDark": [38, 41, 43], "plateLight": [114, 119, 121], "inset": [23, 25, 26],
+        "brass": [206, 204, 190], "brassDim": [138, 140, 134], "stencil": [226, 226, 216], "stencilDim": [142, 146, 144],
+        "stripe": [20, 20, 20, 120], "stripeLight": [210, 210, 200, 70]
+      },
+      "look": {
+        "_comment": "Weathered dark yellow under heavy green and brown, field-grey uniforms.",
+        "base": [118, 108, 76], "uniform": [74, 80, 70], "helmet": [66, 72, 64],
+        "camouflage": [[64, 74, 48], [84, 58, 42]],
+        "webbing": [56, 50, 40], "blanket": [86, 84, 70], "cap": [76, 80, 72],
+        "helmetShape": "flared", "crewHat": "cap", "antiTank": "rocket", "marking": "cross",
+        "vehicles": "german"
+      }
+    },
+    {
+      "id": "rus",
+      "name": "Russia",
+      "adjective": "Soviet",
+      "short": "Soviet",
+      "army": "Red Army",
+      "insignia": "star",
+      "voices": "ru",
+      "music": ["Hold the Line"],
+      "doctrine": {
+        "_comment": "Mass, momentum, artillery.",
+        "infantryShare": 65, "waveScale": 120, "stream": true, "fortify": 1, "raidSize": 6, "regroupLoss": 30, "guns": 0, "callIns": 1,
+        "weights": {"rifleman": 3, "levy": 4, "tank": 3, "artillery": 2}
+      },
+      "theme": {
+        "_comment": "Khaki, brass and red.",
+        "plate": [114, 106, 70], "plateDark": [66, 61, 38], "plateLight": [160, 150, 104], "inset": [36, 32, 20],
+        "brass": [222, 178, 84], "brassDim": [168, 92, 60], "stencil": [238, 228, 198], "stencilDim": [170, 158, 122],
+        "stripe": [150, 36, 28, 150], "stripeLight": [220, 190, 110, 70]
+      },
+      "look": {
+        "_comment": "4BO green armour, tan-khaki uniforms, green helmets, white markings.",
+        "base": [78, 92, 52], "uniform": [146, 130, 90], "helmet": [74, 88, 54],
+        "fade": [[68, 80, 46], [92, 102, 64]],
+        "webbing": [104, 94, 66], "blanket": [112, 100, 74], "cap": [118, 108, 74],
+        "helmetShape": "round", "crewHat": "padded", "antiTank": "rifle", "marking": "star",
+        "vehicles": "soviet"
+      }
+    },
+    {
+      "id": "gbr",
+      "name": "Britain",
+      "adjective": "British",
+      "short": "British",
+      "army": "British Army",
+      "insignia": "roundel",
+      "voices": "en",
+      "music": ["Before Dawn", "Hold the Line"],
+      "doctrine": {
+        "_comment": "Methodical: big set-piece attacks, guns, spare lives.",
+        "infantryShare": 50, "waveScale": 140, "stream": false, "fortify": 2, "raidSize": 5, "regroupLoss": 40, "guns": 1, "callIns": 1,
+        "weights": {"artillery": 3, "tank": 2, "heavy_tank": 2, "tank_destroyer": 2, "mg_team": 2, "halftrack": 2}
+      },
+      "theme": {
+        "_comment": "Brown service drab, stone and brass, rules in faded slate blue.",
+        "plate": [96, 82, 58], "plateDark": [54, 45, 31], "plateLight": [146, 128, 96], "inset": [30, 25, 18],
+        "brass": [220, 190, 120], "brassDim": [120, 112, 132], "stencil": [234, 226, 204], "stencilDim": [164, 150, 122],
+        "stripe": [150, 34, 30, 140], "stripeLight": [230, 226, 214, 90]
+      },
+      "look": {
+        "_comment": "Service-drab brown armour, khaki-brown battledress, dull green Brodie helmets, black berets.",
+        "base": [92, 82, 60], "uniform": [124, 106, 72], "helmet": [82, 86, 60],
+        "fade": [[72, 74, 52], [60, 56, 44]],
+        "webbing": [56, 50, 40], "blanket": [86, 84, 70], "cap": [76, 80, 72],
+        "helmetShape": "brodie", "crewHat": "beret", "antiTank": "rocket", "marking": "flash", "wingMarking": "roundel",
+        "vehicles": "british"
+      }
+    },
+    {
+      "id": "neutral",
+      "name": "Civilian",
+      "adjective": "Civilian",
+      "short": "Civil",
+      "playable": false
+    }
+  ]
+}

@@ -684,7 +684,7 @@ VoxelModel makePillbox(const FactionLook& look) {
       if (d < 15.5f) {
         const float k = d / 15.5f;
         const float top = 6.0f + 12.5f * std::sqrt(std::max(0.0f, 1.0f - k * k * k));
-        for (int z = 5; z < static_cast<int>(top); ++z) m.set(x, y, z, look.sloped ? CONCRETE_DARK : CONCRETE);
+        for (int z = 5; z < static_cast<int>(top); ++z) m.set(x, y, z, look.buildings == ArtStyle::Soviet ? CONCRETE_DARK : CONCRETE);
       }
     }
   weather(m, EARTH, EARTH_DARK, SANDBAG_DARK, 61, 26, 10);

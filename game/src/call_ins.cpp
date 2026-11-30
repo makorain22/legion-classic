@@ -46,13 +46,12 @@ const char* modelFor(AircraftRole r) {
 }
 
 const UnitArt* artNamed(const SpriteCatalog& art, const std::string& model, const std::string& faction) {
-  for (const std::string& k : {model + "@" + faction, model + "@ger"}) {
-    auto it = art.units.find(k);
-    if (it != art.units.end()) return &it->second;
-  }
+  if (auto it = art.units.find(model + "@" + faction); it != art.units.end()) return &it->second;
+  // An army without a look of its own: the first one there is.
+  for (const auto& [key, a] : art.units)
+    if (key.compare(0, model.size() + 1, model + "@") == 0) return &a;
   return nullptr;
 }
-
 // The 16-way facing of a direction in leptons.
 int facingTo(float dx, float dy) {
   return facingOf(atan2Angle(static_cast<int64_t>(dy), static_cast<int64_t>(dx)));
@@ -401,7 +400,7 @@ void GameScene::queueCallIns(const RectF& view, uint32_t& order) {
     }
   }
   // Crates under their parachutes, then on the ground waiting for someone.
-  const UnitArt* chute = artNamed(art_, "parachute", "ger");
+  const UnitArt* chute = artNamed(art_, "parachute", "");
   const auto& crateArt = art_.props[static_cast<size_t>(PropKind::Crates)];
   for (const SupplyCrate& c : sim_->crates()) {
     const float lx = static_cast<float>(c.at.x), ly = static_cast<float>(c.at.y), gh = groundH(lx, ly);

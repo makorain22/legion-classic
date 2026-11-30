@@ -23,6 +23,7 @@ struct Rules {
     REQUIRE(weapons.loadFile(dir + "weapons.json", err));
     REQUIRE(types.loadFile(dir + "units.json", err));
     REQUIRE(types.loadFile(dir + "buildings.json", err));
+    REQUIRE(types.loadFactionsFile(dir + "factions.json", err));
     REQUIRE(types.resolveWeapons(weapons, err));
     REQUIRE(types.resolveLinks(err));
   }

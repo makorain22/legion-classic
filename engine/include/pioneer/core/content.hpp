@@ -68,13 +68,22 @@ std::vector<std::string> resolveLoadOrder(const std::vector<std::string>& enable
                                           std::string& warnings);
 
 // The rule files, in the order they must be loaded.
-inline const char* const kRuleFiles[] = {"weapons.json", "units.json", "buildings.json"};
-constexpr int kRuleFileCount = 3;
+// factions.json (9.16) comes last: the armies, their doctrines and looks.
+inline const char* const kRuleFiles[] = {"weapons.json", "units.json", "buildings.json", "factions.json"};
+constexpr int kRuleFileCount = 4;
 
 // Merges a mod's rule document into a base one (see the top of this file).
 // Arrays of objects with an "id" merge entry by entry; objects merge key by
 // key; anything else is replaced.
 void mergeRules(nlohmann::json& base, const nlohmann::json& patch);
+// Rule inheritance (9.16): in a list of rule entries (units, weapons,
+// call-ins, factions), an entry with "base": "<id>" starts as a copy of the
+// entry of that id in the same list and changes only what it names, merged as
+// mergeRules does (nested objects key by key, anything else replaced). Bases
+// may chain; a missing base or a loop is an error. The "base" keys are gone
+// afterwards. Applied when rules are loaded, after the mods are merged, so a
+// mod that changes a base changes every entry built on it.
+bool resolveRuleBases(nlohmann::json& list, std::string& error);
 // The smallest patch that turns `base` into `target` (what a mod file holds).
 nlohmann::json diffRules(const nlohmann::json& base, const nlohmann::json& target);
 

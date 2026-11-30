@@ -59,8 +59,12 @@ class GameAudio {
   void setBiome(pioneer::Biome b);
   // The battlefield: its acoustics are worked out from the map (and again when buildings change).
   void setMap(const pioneer::Map* map);
-  // Which voices speak for the player: the faction ("ger", "rus", "gbr") picks a voice set in audio.json.
-  void setVoiceFaction(const std::string& faction);
+  // Which voices speak for the player: the army's voice set (its "voices" in
+  // factions.json) when given, else audio.json's "factions" map, else its default.
+  void setVoiceFaction(const std::string& faction, const std::string& voiceSet = std::string());
+  // Music the player's army favours ("music" in factions.json: track titles or
+  // file names): picked first, two times in three, when its mood comes round.
+  void setFavouredMusic(const std::vector<std::string>& names) { favouredMusic_ = names; }
   void setVoiceOptions(bool voiceLines, bool subtitles) {
     voiceLines_ = voiceLines;
     subtitles_ = subtitles;
@@ -134,6 +138,7 @@ class GameAudio {
   std::unique_ptr<pioneer::audio::VoiceDirector> director_;
   std::unordered_map<std::string, std::string> factionVoices_;  // faction -> voice set
   std::string voiceSet_;
+  std::vector<std::string> favouredMusic_;
   bool voiceLines_ = true, subtitles_ = true;
   std::vector<std::string> bankFiles_;
   const pioneer::Map* map_ = nullptr;

@@ -271,112 +271,97 @@ bool iconTab(const char* id, Picto p, const char* label, ImVec2 size, bool lit, 
 }
 
 namespace {
-Theme gTheme = Theme::Olive;
+std::string gInsignia;
+ImU32 gStripe1 = IM_COL32(30, 30, 22, 120), gStripe2 = IM_COL32(220, 190, 110, 70);
 ImVec4 v4(ImU32 c, float mul = 1.0f, float a = 1.0f) {
   ImVec4 v = ImGui::ColorConvertU32ToFloat4(c);
   return ImVec4(v.x * mul, v.y * mul, v.z * mul, a);
 }
+// [r, g, b] or [r, g, b, a] from a theme, else `fallback`.
+ImU32 themeColour(const nlohmann::json& theme, const char* key, ImU32 fallback) {
+  if (!theme.is_object() || !theme.contains(key) || !theme[key].is_array()) return fallback;
+  const nlohmann::json& c = theme[key];
+  if (c.size() < 3) return fallback;
+  auto ch = [&](size_t i, int d) { return i < c.size() && c[i].is_number() ? std::clamp(c[i].get<int>(), 0, 255) : d; };
+  return IM_COL32(ch(0, 0), ch(1, 0), ch(2, 0), ch(3, 255));
+}
 }  // namespace
 
-void setFaction(const char* faction) {
-  const std::string f = faction ? faction : "";
-  if (f == "ger") {  // field grey, aluminium fittings
-    gTheme = Theme::German;
-    kPlate = IM_COL32(70, 74, 76, 255);
-    kPlateDark = IM_COL32(38, 41, 43, 255);
-    kPlateLight = IM_COL32(114, 119, 121, 255);
-    kInset = IM_COL32(23, 25, 26, 255);
-    kBrass = IM_COL32(206, 204, 190, 255);
-    kBrassDim = IM_COL32(138, 140, 134, 255);
-    kStencil = IM_COL32(226, 226, 216, 255);
-    kStencilDim = IM_COL32(142, 146, 144, 255);
-  } else if (f == "rus") {  // khaki, brass and red
-    gTheme = Theme::Soviet;
-    kPlate = IM_COL32(114, 106, 70, 255);
-    kPlateDark = IM_COL32(66, 61, 38, 255);
-    kPlateLight = IM_COL32(160, 150, 104, 255);
-    kInset = IM_COL32(36, 32, 20, 255);
-    kBrass = IM_COL32(222, 178, 84, 255);
-    kBrassDim = IM_COL32(168, 92, 60, 255);  // rules and frames in faded red
-    kStencil = IM_COL32(238, 228, 198, 255);
-    kStencilDim = IM_COL32(170, 158, 122, 255);
-  } else if (f == "gbr") {  // brown service drab, stone and brass
-    gTheme = Theme::British;
-    kPlate = IM_COL32(96, 82, 58, 255);
-    kPlateDark = IM_COL32(54, 45, 31, 255);
-    kPlateLight = IM_COL32(146, 128, 96, 255);
-    kInset = IM_COL32(30, 25, 18, 255);
-    kBrass = IM_COL32(220, 190, 120, 255);
-    kBrassDim = IM_COL32(120, 112, 132, 255);  // rules and frames in faded slate blue
-    kStencil = IM_COL32(234, 226, 204, 255);
-    kStencilDim = IM_COL32(164, 150, 122, 255);
-  } else {
-    gTheme = Theme::Olive;
-    kPlate = IM_COL32(58, 60, 46, 255);
-    kPlateDark = IM_COL32(34, 36, 28, 255);
-    kPlateLight = IM_COL32(96, 98, 76, 255);
-    kInset = IM_COL32(22, 23, 18, 255);
-    kBrass = IM_COL32(214, 176, 92, 255);
-    kBrassDim = IM_COL32(150, 122, 64, 255);
-    kStencil = IM_COL32(222, 212, 182, 255);
-    kStencilDim = IM_COL32(140, 134, 114, 255);
-  }
+void setFaction(const pioneer::FactionDef* faction) {
+  // The menus' olive steel and brass, which any army's theme starts from.
+  kPlate = IM_COL32(58, 60, 46, 255);
+  kPlateDark = IM_COL32(34, 36, 28, 255);
+  kPlateLight = IM_COL32(96, 98, 76, 255);
+  kInset = IM_COL32(22, 23, 18, 255);
+  kBrass = IM_COL32(214, 176, 92, 255);
+  kBrassDim = IM_COL32(150, 122, 64, 255);
+  kStencil = IM_COL32(222, 212, 182, 255);
+  kStencilDim = IM_COL32(140, 134, 114, 255);
+  gStripe1 = IM_COL32(30, 30, 22, 120);
+  gStripe2 = IM_COL32(220, 190, 110, 70);
+  gInsignia.clear();
+  if (!faction || !faction->theme.is_object()) return;
+  const nlohmann::json& t = faction->theme;
+  gInsignia = faction->insignia;
+  kPlate = themeColour(t, "plate", kPlate);
+  kPlateDark = themeColour(t, "plateDark", kPlateDark);
+  kPlateLight = themeColour(t, "plateLight", kPlateLight);
+  kInset = themeColour(t, "inset", kInset);
+  kBrass = themeColour(t, "brass", kBrass);
+  kBrassDim = themeColour(t, "brassDim", kBrassDim);
+  kStencil = themeColour(t, "stencil", kStencil);
+  kStencilDim = themeColour(t, "stencilDim", kStencilDim);
+  gStripe1 = themeColour(t, "stripe", gStripe1);
+  gStripe2 = themeColour(t, "stripeLight", gStripe2);
 }
 
-Theme theme() { return gTheme; }
+const std::string& insignia() { return gInsignia; }
 
 void emblem(ImDrawList* dl, ImVec2 c, float s) {
   auto P = [&](float x, float y) { return ImVec2(c.x + x * s, c.y + y * s); };
-  switch (gTheme) {
-    case Theme::German: {
-      // A plain straight-armed cross: white edges round black arms.
-      const float w = 0.17f, e = 0.08f;
-      for (int pass = 0; pass < 2; ++pass) {
-        const float g = pass == 0 ? w + e : w;
-        const ImU32 col = pass == 0 ? IM_COL32(236, 236, 230, 255) : IM_COL32(16, 16, 16, 255);
-        dl->AddRectFilled(P(-0.5f + (pass ? e : 0), -g), P(0.5f - (pass ? e : 0), g), col);
-        dl->AddRectFilled(P(-g, -0.5f + (pass ? e : 0)), P(g, 0.5f - (pass ? e : 0)), col);
-      }
-      break;
+  auto star = [&](float outer, float inner, ImU32 fill, ImU32 shade, ImU32 rim) {
+    ImVec2 pts[10];
+    for (int i = 0; i < 10; ++i) {
+      const float r = (i % 2 == 0 ? outer : inner) * s;
+      const float a = -1.5707963f + i * 0.6283185f;
+      pts[i] = ImVec2(c.x + std::cos(a) * r, c.y + std::sin(a) * r);
     }
-    case Theme::Soviet: {
-      // A five-pointed red star with a gold rim.
-      ImVec2 pts[10];
-      for (int i = 0; i < 10; ++i) {
-        const float r = (i % 2 == 0 ? 0.5f : 0.2f) * s;
-        const float a = -1.5707963f + i * 0.6283185f;
-        pts[i] = ImVec2(c.x + std::cos(a) * r, c.y + std::sin(a) * r);
-      }
-      for (int i = 0; i < 10; i += 2) {  // filled as five kites around the centre
-        dl->AddTriangleFilled(c, pts[(i + 9) % 10], pts[i], IM_COL32(196, 30, 26, 255));
-        dl->AddTriangleFilled(c, pts[i], pts[i + 1], IM_COL32(170, 22, 20, 255));
-      }
-      dl->AddPolyline(pts, 10, IM_COL32(232, 190, 90, 255), ImDrawFlags_Closed, std::max(1.0f, s * 0.05f));
-      break;
+    for (int i = 0; i < 10; i += 2) {  // filled as five kites around the centre
+      dl->AddTriangleFilled(c, pts[(i + 9) % 10], pts[i], fill);
+      dl->AddTriangleFilled(c, pts[i], pts[i + 1], shade);
     }
-    case Theme::British: {
-      // A roundel: blue ring, white ring, red centre.
-      dl->AddCircleFilled(c, 0.5f * s, IM_COL32(32, 52, 112, 255), 32);
-      dl->AddCircleFilled(c, 0.34f * s, IM_COL32(236, 234, 226, 255), 28);
-      dl->AddCircleFilled(c, 0.18f * s, IM_COL32(192, 34, 30, 255), 20);
-      break;
+    if (rim) dl->AddPolyline(pts, 10, rim, ImDrawFlags_Closed, std::max(1.0f, s * 0.05f));
+  };
+  if (gInsignia == "cross") {
+    // A plain straight-armed cross: white edges round black arms.
+    const float w = 0.17f, e = 0.08f;
+    for (int pass = 0; pass < 2; ++pass) {
+      const float g = pass == 0 ? w + e : w;
+      const ImU32 col = pass == 0 ? IM_COL32(236, 236, 230, 255) : IM_COL32(16, 16, 16, 255);
+      dl->AddRectFilled(P(-0.5f + (pass ? e : 0), -g), P(0.5f - (pass ? e : 0), g), col);
+      dl->AddRectFilled(P(-g, -0.5f + (pass ? e : 0)), P(g, 0.5f - (pass ? e : 0)), col);
     }
-    case Theme::Olive:
-      dl->AddCircle(c, 0.42f * s, kBrass, 20, std::max(1.0f, s * 0.07f));
-      dl->AddCircleFilled(c, 0.16f * s, kBrass, 12);
-      break;
+  } else if (gInsignia == "star") {
+    // A five-pointed red star with a gold rim.
+    star(0.5f, 0.2f, IM_COL32(196, 30, 26, 255), IM_COL32(170, 22, 20, 255), IM_COL32(232, 190, 90, 255));
+  } else if (gInsignia == "roundel") {
+    // A roundel: blue ring, white ring, red centre.
+    dl->AddCircleFilled(c, 0.5f * s, IM_COL32(32, 52, 112, 255), 32);
+    dl->AddCircleFilled(c, 0.34f * s, IM_COL32(236, 234, 226, 255), 28);
+    dl->AddCircleFilled(c, 0.18f * s, IM_COL32(192, 34, 30, 255), 20);
+  } else if (gInsignia == "white_star") {
+    // A white star on a dark blue disc.
+    dl->AddCircleFilled(c, 0.5f * s, IM_COL32(30, 44, 96, 255), 32);
+    star(0.44f, 0.18f, IM_COL32(240, 238, 230, 255), IM_COL32(212, 210, 200, 255), 0);
+  } else {
+    dl->AddCircle(c, 0.42f * s, kBrass, 20, std::max(1.0f, s * 0.07f));
+    dl->AddCircleFilled(c, 0.16f * s, kBrass, 12);
   }
 }
 
 void stencilStrip(ImDrawList* dl, ImVec2 a, ImVec2 b) {
   // Diagonal hazard-style stripes, faded, in the side's colours.
-  const ImU32 c1 = gTheme == Theme::Soviet    ? IM_COL32(150, 36, 28, 150)
-                   : gTheme == Theme::German  ? IM_COL32(20, 20, 20, 120)
-                   : gTheme == Theme::British ? IM_COL32(150, 34, 30, 140)  // the white-red-white flash
-                                              : IM_COL32(30, 30, 22, 120);
-  const ImU32 c2 = gTheme == Theme::German    ? IM_COL32(210, 210, 200, 70)
-                   : gTheme == Theme::British ? IM_COL32(230, 226, 214, 90)
-                                              : IM_COL32(220, 190, 110, 70);
+  const ImU32 c1 = gStripe1, c2 = gStripe2;
   dl->PushClipRect(a, b, true);
   const float h = b.y - a.y;
   int i = 0;

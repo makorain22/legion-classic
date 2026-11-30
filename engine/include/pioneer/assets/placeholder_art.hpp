@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "pioneer/assets/atlas.hpp"
+#include "pioneer/assets/faction_look.hpp"
 #include "pioneer/map/map.hpp"
 
 namespace pioneer {
@@ -94,6 +95,13 @@ struct ArtOptions {
   // Art packs (see art_pack.hpp): complete units that replace the voxel
   // models, loaded before them. Later packs win.
   std::vector<std::string> packDirs;
+  // The armies' looks (9.16; the "look" of each faction in factions.json):
+  // every unit model is baked once for each, as "<model>@<id>". The first
+  // also dresses neutral props. Empty: one plain look, "any".
+  std::vector<FactionLook> factions;
+  // "model@faction" pairs the rules use: models only some armies field (a
+  // Calliope) are baked just for those. Empty: everything for every look.
+  std::vector<std::string> used;
 };
 
 // Builds every sprite (voxel models baked in 16 facings, effects, decals),

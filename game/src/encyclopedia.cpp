@@ -19,10 +19,32 @@ namespace legion {
 
 namespace {
 
-constexpr int kSideCount = 4;
-const char* kSides[kSideCount] = {"Germany", "Soviet Union", "United Kingdom", "Civilian"};
-const char* kSideIds[kSideCount] = {"ger", "rus", "gbr", "neutral"};
-const char* kSideShort[kSideCount] = {"German", "Soviet", "British", "Civil"};
+// The tabs: every army in factions.json that has entries, the playable ones
+// first, then the rest (civilians), then any faction units name that the file
+// doesn't list.
+struct Side {
+  std::string id, name, shortName;
+};
+std::vector<Side> sidesOf(const UnitTypeRegistry& types) {
+  std::vector<Side> out;
+  auto listed = [&](const std::string& id) {
+    for (const Side& s : out)
+      if (s.id == id) return true;
+    return false;
+  };
+  auto used = [&](const std::string& id) {
+    for (const UnitTypeDef& d : types.all())
+      if (d.faction == id && !d.hidden) return true;
+    return false;
+  };
+  for (const FactionDef* f : types.factions().playable()) out.push_back({f->id, f->name, f->shortName});
+  for (const FactionDef& f : types.factions().all())
+    if (!f.playable && used(f.id)) out.push_back({f.id, f.name, f.shortName});
+  for (const UnitTypeDef& d : types.all())
+    if (!d.hidden && !listed(d.faction)) out.push_back({d.faction, d.faction.empty() ? "Other" : d.faction, d.faction});
+  if (out.empty()) out.push_back({"", "All", "All"});
+  return out;
+}
 const char* kArmour[ARMOR_COUNT] = {"Infantry", "Light", "Medium", "Heavy", "Structure"};
 const char* kArmourShort[ARMOR_COUNT] = {"Inf", "Light", "Med", "Heavy", "Bldg"};
 
@@ -58,9 +80,10 @@ void Encyclopedia::open(int type) {
   if (type >= 0 && type < static_cast<int>(scene_.types().size())) {
     selected_ = type;
     const std::string& f = scene_.types().get(type).faction;
-    side_ = kSideCount - 1;
-    for (int i = 0; i < kSideCount; ++i)
-      if (f == kSideIds[i]) side_ = i;
+    const std::vector<Side> sides = sidesOf(scene_.types());
+    side_ = static_cast<int>(sides.size()) - 1;
+    for (size_t i = 0; i < sides.size(); ++i)
+      if (f == sides[i].id) side_ = static_cast<int>(i);
   }
 }
 
@@ -93,27 +116,32 @@ void Encyclopedia::draw() {
   const SpriteRenderer& r = scene_.renderer();
 
   // --- The list -------------------------------------------------------------
+  const std::vector<Side> sides = sidesOf(types);
+  const int sideCount = static_cast<int>(sides.size());
+  side_ = std::clamp(side_, 0, sideCount - 1);
+  const std::string& sideId = sides[static_cast<size_t>(side_)].id;
   ImGui::BeginChild("##list", ImVec2(250, 0), true);
   {
-    const float bw = (ImGui::GetContentRegionAvail().x - 4 * (kSideCount - 1)) / kSideCount;
-    for (int i = 0; i < kSideCount; ++i) {
+    const float bw = (ImGui::GetContentRegionAvail().x - 4 * (sideCount - 1)) / sideCount;
+    for (int i = 0; i < sideCount; ++i) {
       if (i) ImGui::SameLine(0, 4);
-      if (ui::plateButton(kSides[i], kSideShort[i], ImVec2(bw, 24), side_ == i)) side_ = i;
-      if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", kSides[i]);
+      const Side& s = sides[static_cast<size_t>(i)];
+      if (ui::plateButton(("##side" + s.id).c_str(), s.shortName.c_str(), ImVec2(bw, 24), side_ == i)) side_ = i;
+      if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", s.name.c_str());
     }
     ImGui::Dummy(ImVec2(0, 2));
     for (int c = 0; c < static_cast<int>(UnitCategory::Count); ++c) {
       std::vector<int> list;
       for (int t = 0; t < static_cast<int>(types.size()); ++t) {
         const UnitTypeDef& d = types.get(t);
-        if (!d.hidden && d.faction == kSideIds[side_] && static_cast<int>(d.category) == c) list.push_back(t);
+        if (!d.hidden && d.faction == sideId && static_cast<int>(d.category) == c) list.push_back(t);
       }
       if (list.empty()) continue;
       ui::sectionTitle(ImGui::GetWindowDrawList(), ImGui::GetCursorScreenPos(), ImGui::GetContentRegionAvail().x,
                        categoryName(static_cast<UnitCategory>(c)));
       ImGui::Dummy(ImVec2(0, ImGui::GetTextLineHeight() + 6));
       for (int t : list) {
-        if (selected_ < 0 || types.get(selected_).faction != kSideIds[side_]) selected_ = t;
+        if (selected_ < 0 || types.get(selected_).faction != sideId) selected_ = t;
         if (ImGui::Selectable((types.get(t).name + "##" + types.get(t).id).c_str(), selected_ == t)) selected_ = t;
       }
     }
@@ -143,7 +171,7 @@ void Encyclopedia::draw() {
     const int facing = d.isStructure() && !art.hasTurret ? 0 : static_cast<int>(ImGui::GetTime() * 1.6) % 16;
     drawUnit(dl, r, art, ImVec2(pictureX, p0.y + 6), ImVec2(p0.x + box.x - pictureX, box.y - 12), facing);
     dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 1.5f, ImVec2(p0.x + 12, p0.y + 8), ui::kBrass, d.name.c_str());
-    const std::string sub = std::string(kSides[side_]) + "  -  " + (d.group.empty() ? categoryName(d.category) : d.group);
+    const std::string sub = sides[static_cast<size_t>(side_)].name + "  -  " + (d.group.empty() ? categoryName(d.category) : d.group);
     dl->AddText(ImVec2(p0.x + 12, p0.y + 32), ui::kStencilDim, sub.c_str());
     ImGui::Dummy(box);
     if (!d.description.empty()) {

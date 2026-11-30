@@ -45,7 +45,7 @@ bool GameScene::loadRules(std::string& error) {
     if (!layers.loadRules(kRuleFiles[i], docs[i], error)) return false;
   WeaponRegistry weapons;
   UnitTypeRegistry types;
-  if (!loadRuleSet(docs[0], docs[1], docs[2], weapons, types, error)) return false;
+  if (!loadRuleSet(docs[0], docs[1], docs[2], docs[3], weapons, types, error)) return false;
   // Nothing may be running on the old rules from here on (start-up, or a mod switch
   // that replaces the world straight after).
   weapons_ = std::move(weapons);
@@ -165,6 +165,25 @@ ArtOptions GameScene::artOptions() const {
   const std::string pack = contentDir_ + "art/blitzkrieg";
   if (!opt_.noArtPack && settings_.artPack && std::filesystem::exists(pack + "/sprites.json", ec))
     o.packDirs.push_back(pack);
+  // Each army's look (factions.json), and the models each one fields.
+  for (const FactionDef& f : types_.factions().all()) {
+    if (f.look.is_null()) continue;  // civilians borrow the first look
+    FactionLook look;
+    std::string why;
+    if (!factionLookFromJson(f.id, f.look, look, why)) {
+      PNR_WARN("Faction '%s': %s", f.id.c_str(), why.c_str());
+      look = FactionLook{};
+      look.id = f.id;
+    }
+    o.factions.push_back(std::move(look));
+  }
+  for (const UnitTypeDef& t : types_.all()) {
+    o.used.push_back(t.model + "@" + t.faction);
+    if (t.infantry()) {  // the same men dug in
+      o.used.push_back(t.model + "_dug@" + t.faction);
+      o.used.push_back(t.model + "_bags@" + t.faction);
+    }
+  }
   return o;
 }
 
@@ -199,12 +218,21 @@ bool GameScene::reloadArt(std::string& error) {
   return true;
 }
 
+// The army whose look stands in for those without one (civilians, a mod's
+// army without a look): the first in factions.json.
+std::string GameScene::firstLookId() const {
+  for (const FactionDef& f : types_.factions().all())
+    if (!f.look.is_null()) return f.id;
+  return "any";
+}
+
 // Each unit type's sprites: the art for this map's biome when there is any
-// (winter paint on snow), else the faction's, else the German model.
+// (winter paint on snow), else the faction's, else the first army's model.
 bool GameScene::artFor(const UnitTypeDef& t, UnitArt& out) const {
   const std::string biome = std::string("~") + biomeId(map_.biome);
   const std::string key = t.model + "@" + t.faction;
-  for (const std::string& k : {key + biome, key, t.model + "@ger" + biome, t.model + "@ger"}) {
+  const std::string first = t.model + "@" + firstLookId();
+  for (const std::string& k : {key + biome, key, first + biome, first}) {
     auto it = art_.units.find(k);
     if (it != art_.units.end()) {
       out = it->second;
@@ -222,7 +250,7 @@ bool GameScene::pickUnitArt(std::string& error) {
       // A mod naming a model that doesn't exist: draw a rifleman rather than refuse to run.
       error = "unit '" + t.id + "' uses unknown model '" + t.model + "'";
       PNR_WARN("%s", error.c_str());
-      auto it = art_.units.find("rifleman@ger");
+      auto it = art_.units.find("rifleman@" + firstLookId());
       if (it == art_.units.end()) return false;
       a = it->second;
     }
@@ -246,12 +274,12 @@ bool GameScene::pickUnitArt(std::string& error) {
 }
 
 bool GameScene::applyRules(const nlohmann::json (&docs)[kRuleFileCount], std::string& notes, std::string& error) {
-  nlohmann::json next[kRuleFileCount] = {docs[0], docs[1], docs[2]};
+  nlohmann::json next[kRuleFileCount] = {docs[0], docs[1], docs[2], docs[3]};
   notes.clear();
   stabiliseRules(next, rules_, notes);
   WeaponRegistry weapons;
   UnitTypeRegistry types;
-  if (!loadRuleSet(next[0], next[1], next[2], weapons, types, error)) return false;
+  if (!loadRuleSet(next[0], next[1], next[2], next[3], weapons, types, error)) return false;
   for (const UnitTypeDef& t : types.all()) {
     UnitArt a;
     if (!artFor(t, a)) {

@@ -188,7 +188,11 @@ void GameAudio::stopPreview() {
   previewVoices_.clear();
 }
 
-void GameAudio::setVoiceFaction(const std::string& faction) {
+void GameAudio::setVoiceFaction(const std::string& faction, const std::string& voiceSet) {
+  if (!voiceSet.empty() && voices_.set(voiceSet)) {
+    voiceSet_ = voiceSet;
+    return;
+  }
   auto it = factionVoices_.find(faction);
   if (it == factionVoices_.end()) it = factionVoices_.find("default");
   voiceSet_ = it == factionVoices_.end() ? std::string() : it->second;
@@ -454,6 +458,14 @@ void GameAudio::startMusic(MusicMood m, float fade) {
   const auto& list = it->second;
   size_t pick = std::uniform_int_distribution<size_t>(0, list.size() - 1)(rng_);
   if (list.size() > 1 && list[pick].file == lastTrack_) pick = (pick + 1) % list.size();
+  // The army's own pieces first, most of the time.
+  std::vector<size_t> favoured;
+  for (size_t i = 0; i < list.size(); ++i)
+    for (const std::string& n : favouredMusic_)
+      if (!n.empty() && list[i].file != lastTrack_ && (list[i].title == n || list[i].file.find(n) != std::string::npos))
+        favoured.push_back(i);
+  if (!favoured.empty() && std::uniform_int_distribution<int>(0, 2)(rng_) > 0)
+    pick = favoured[std::uniform_int_distribution<size_t>(0, favoured.size() - 1)(rng_)];
   const Track& t = list[pick];
   mixer_->playMusic(t.bytes, fade, t.volume);
   PNR_INFO("Music: %s (%s)", t.title.c_str(), key);

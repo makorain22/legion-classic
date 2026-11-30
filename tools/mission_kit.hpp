@@ -31,7 +31,8 @@ struct Builder {
     std::string err;
     const std::string dir = content + "rules/";
     if (!weapons.loadFile(dir + "weapons.json", err) || !types.loadFile(dir + "units.json", err) ||
-        !types.loadFile(dir + "buildings.json", err) || !types.resolveWeapons(weapons, err) || !types.resolveLinks(err)) {
+        !types.loadFile(dir + "buildings.json", err) || !types.loadFactionsFile(dir + "factions.json", err) ||
+        !types.resolveWeapons(weapons, err) || !types.resolveLinks(err)) {
       std::fprintf(stderr, "rules: %s\n", err.c_str());
       return false;
     }

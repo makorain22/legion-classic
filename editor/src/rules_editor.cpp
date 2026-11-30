@@ -289,7 +289,7 @@ void RulesEditor::validate() {
   WeaponRegistry w;
   UnitTypeRegistry t;
   problem_.clear();
-  if (!loadRuleSet(work_[0], work_[1], work_[2], w, t, problem_)) return;
+  if (!loadRuleSet(work_[0], work_[1], work_[2], work_[3], w, t, problem_)) return;
   for (const UnitTypeDef& d : t.all()) {
     UnitArt a;
     if (!scene_.artFor(d, a)) {

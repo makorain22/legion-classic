@@ -157,6 +157,7 @@ TEST_CASE("script check: every mission that ships has no errors") {
   REQUIRE(weapons.loadFile(rules + "weapons.json", err));
   REQUIRE(types.loadFile(rules + "units.json", err));
   REQUIRE(types.loadFile(rules + "buildings.json", err));
+  REQUIRE(types.loadFactionsFile(rules + "factions.json", err));
   int missions = 0, triggers = 0, warnings = 0, notes = 0, errors = 0;
   std::map<std::string, int> kinds;
   for (const auto& entry : std::filesystem::recursive_directory_iterator(std::string(LEGION_CONTENT_DIR))) {

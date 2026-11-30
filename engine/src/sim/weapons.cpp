@@ -1,5 +1,7 @@
-#include <algorithm>
 #include "pioneer/sim/weapons.hpp"
+
+#include <algorithm>
+#include "pioneer/core/content.hpp"
 
 #include <cmath>
 #include <fstream>
@@ -38,7 +40,9 @@ bool WeaponRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
       warheads_.push_back(d);
     }
     std::vector<std::pair<size_t, std::string>> alts;  // resolved once every weapon is known
-    for (const auto& w : doc.at("weapons")) {
+    nlohmann::json list = doc.at("weapons");
+    if (!resolveRuleBases(list, error)) return false;
+    for (const auto& w : list) {
       WeaponDef d;
       d.id = w.at("id").get<std::string>();
       d.name = w.value("name", d.id);

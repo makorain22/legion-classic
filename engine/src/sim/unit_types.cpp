@@ -1,4 +1,5 @@
 #include "pioneer/sim/unit_types.hpp"
+#include "pioneer/core/content.hpp"
 
 #include <algorithm>
 #include <fstream>
@@ -36,7 +37,9 @@ bool UnitTypeRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
     error = "missing \"units\" array";
     return false;
   }
-  for (const auto& u : doc["units"]) {
+  nlohmann::json list = doc["units"];
+  if (!resolveRuleBases(list, error)) return false;
+  for (const auto& u : list) {
     UnitTypeDef d;
     try {
       d.id = u.at("id").get<std::string>();
@@ -158,6 +161,24 @@ bool UnitTypeRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
   return true;
 }
 
+bool UnitTypeRegistry::loadFactionsFile(const std::string& path, std::string& error) {
+  std::ifstream in(path);
+  if (!in) {
+    error = "cannot open " + path;
+    return false;
+  }
+  const nlohmann::json doc = nlohmann::json::parse(in, nullptr, false, true);
+  if (doc.is_discarded()) {
+    error = path + ": invalid JSON";
+    return false;
+  }
+  if (!factions_.loadJson(doc, error)) {
+    error = path + ": " + error;
+    return false;
+  }
+  return true;
+}
+
 bool UnitTypeRegistry::loadFile(const std::string& path, std::string& error) {
   std::ifstream in(path);
   if (!in) {
@@ -226,8 +247,18 @@ bool UnitTypeRegistry::resolveLinks(std::string& error) {
 
 bool loadRuleSet(const nlohmann::json& weapons, const nlohmann::json& units, const nlohmann::json& buildings,
                  WeaponRegistry& weaponsOut, UnitTypeRegistry& typesOut, std::string& error) {
+  return loadRuleSet(weapons, units, buildings, nlohmann::json(), weaponsOut, typesOut, error);
+}
+
+bool loadRuleSet(const nlohmann::json& weapons, const nlohmann::json& units, const nlohmann::json& buildings,
+                 const nlohmann::json& factions, WeaponRegistry& weaponsOut, UnitTypeRegistry& typesOut,
+                 std::string& error) {
   WeaponRegistry w;
   UnitTypeRegistry t;
+  if (!t.factions().loadJson(factions, error)) {
+    error = "factions.json: " + error;
+    return false;
+  }
   if (!w.loadJson(weapons, error)) {
     error = "weapons.json: " + error;
     return false;

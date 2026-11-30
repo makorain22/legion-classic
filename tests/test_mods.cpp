@@ -161,7 +161,7 @@ TEST_CASE("content layers: a mod's rules sit on the base, and the rules editor s
   json plain[kRuleFileCount];
   REQUIRE(loadBase(plain));
   CHECK(rulesHash(docs) != rulesHash(plain));
-  json commented[kRuleFileCount] = {plain[0], plain[1], plain[2]};
+  json commented[kRuleFileCount] = {plain[0], plain[1], plain[2], plain[3]};
   commented[1]["_comment"] = "another comment";
   CHECK(rulesHash(commented) == rulesHash(plain));  // comments don't change the game
 
@@ -198,7 +198,7 @@ TEST_CASE("rules changed in a running battle keep every type number and change t
 
   // The edit: the tank loses its gun, riflemen are deleted, the yard is resized,
   // weapons are reordered, and a new unit comes in.
-  json next[kRuleFileCount] = {docs[0], docs[1], docs[2]};
+  json next[kRuleFileCount] = {docs[0], docs[1], docs[2], docs[3]};
   for (auto& u : next[1]["units"])
     if (u["id"] == "ger_medium_tank") {
       u["weapons"] = json::array();
@@ -232,9 +232,9 @@ TEST_CASE("rules changed in a running battle keep every type number and change t
 
   // A second change in the same battle, made from the editor's copy (where the
   // new unit sits in units.json): numbers still hold.
-  json again[kRuleFileCount] = {docs[0], docs[1], docs[2]};
+  json again[kRuleFileCount] = {docs[0], docs[1], docs[2], docs[3]};
   again[1]["units"].insert(again[1]["units"].begin(), added);
-  json applied[kRuleFileCount] = {next[0], next[1], next[2]};
+  json applied[kRuleFileCount] = {next[0], next[1], next[2], next[3]};
   notes.clear();
   stabiliseRules(again, applied, notes);
   Loaded second;

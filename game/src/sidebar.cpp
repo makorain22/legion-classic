@@ -825,7 +825,7 @@ void Sidebar::draw() {
   const ImGuiIO& io = ImGui::GetIO();
   supportTooltip();
   // The side we command sets the colours: field grey or khaki.
-  ui::setFaction(scene_.players()[scene_.player()].faction.c_str());
+  ui::setFaction(scene_.types().factions().get(scene_.players()[scene_.player()].faction));
   ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - kWidth, 0));
   ImGui::SetNextWindowSize(ImVec2(kWidth, io.DisplaySize.y));
   ImGui::PushStyleColor(ImGuiCol_WindowBg, ImGui::ColorConvertU32ToFloat4(ui::kPlateDark));

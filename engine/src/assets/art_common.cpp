@@ -12,17 +12,33 @@
 
 namespace pioneer::art {
 
-// Germany: dunkelgelb under olive and red-brown stripes, field-grey uniforms.
-// The Soviet Union: plain 4BO green armour and khaki uniforms.
-// Britain: plain SCC 2 service brown armour, khaki battledress, green helmets.
-const FactionLook kFactions[kFactionLooks] = {
-    // German: darker - weathered dark yellow under heavy green and brown, field-grey uniforms.
-    {"ger", {118, 108, 76, 255}, {74, 80, 70, 255}, {66, 72, 64, 255}, false, true, {64, 74, 48, 255}, {84, 58, 42, 255}},
-    // Soviet: 4BO green armour, tan-khaki uniforms, green helmets (white markings on the vehicles).
-    {"rus", {78, 92, 52, 255}, {146, 130, 90, 255}, {74, 88, 54, 255}, true, false, {68, 80, 46, 255}, {92, 102, 64, 255}},
-    // British: service-drab brown armour, khaki-brown battledress, dull green Brodie helmets.
-    {"gbr", {92, 82, 60, 255}, {124, 106, 72, 255}, {82, 86, 60, 255}, false, false, {72, 74, 52, 255}, {60, 56, 44, 255}, true},
-};
+namespace {
+std::vector<FactionLook> gLooks;
+std::vector<std::string> gUsed;  // sorted "model@faction"
+}  // namespace
+
+void setUsedArt(std::vector<std::string> used) {
+  std::sort(used.begin(), used.end());
+  gUsed = std::move(used);
+}
+
+bool wantedArt(const std::string& model, const std::string& faction, bool common) {
+  if (common || gUsed.empty()) return true;
+  return std::binary_search(gUsed.begin(), gUsed.end(), model + "@" + faction);
+}
+
+const std::vector<FactionLook>& looks() {
+  if (gLooks.empty()) {
+    FactionLook any;
+    any.id = "any";
+    gLooks.push_back(any);
+  }
+  return gLooks;
+}
+
+void setLooks(std::vector<FactionLook> l) { gLooks = std::move(l); }
+
+const FactionLook& firstLook() { return looks().front(); }
 
 Rgba scale(Rgba c, float k) {
   auto ch = [&](uint8_t v) { return static_cast<uint8_t>(std::clamp(v * k, 0.0f, 255.0f)); };
@@ -58,10 +74,10 @@ VoxelPalette makePalette(const FactionLook& f) {
   p.set(LAMP, {226, 206, 140, 255});
   p.set(BOOT, {40, 32, 24, 255});
   p.set(LEATHER, {70, 54, 38, 255});
-  p.set(WEBBING, f.sloped ? Rgba{104, 94, 66, 255} : Rgba{56, 50, 40, 255});
+  p.set(WEBBING, f.webbing);
   p.set(STOCK, {104, 72, 46, 255});
-  p.set(BLANKET, f.sloped ? Rgba{112, 100, 74, 255} : Rgba{86, 84, 70, 255});
-  p.set(CAP, f.sloped ? Rgba{118, 108, 74, 255} : Rgba{76, 80, 72, 255});
+  p.set(BLANKET, f.blanket);
+  p.set(CAP, f.cap);
   p.set(MUD, {96, 80, 58, 255});
   p.set(MUD_DARK, {66, 54, 40, 255});
   p.set(DUST, scale({150, 138, 112, 255}, 0.95f));
@@ -102,12 +118,18 @@ VoxelPalette makePalette(const FactionLook& f) {
   p.set(BIRCH, {196, 192, 180, 255});
 
   // Structures: German works are grey concrete under dark roofs; Soviet ones
-  // brick and weathered timber under green-grey tin.
-  if (f.sloped) {
+  // brick and weathered timber under green-grey tin; American ones olive-drab
+  // tin and pale concrete.
+  if (f.buildings == ArtStyle::Soviet) {
     p.set(CONCRETE, {128, 122, 108, 255});
     p.set(ROOF, {84, 96, 78, 255});
     p.set(WOOD, {112, 90, 64, 255});
     p.set(TANK_PAINT, {96, 104, 70, 255});
+  } else if (f.buildings == ArtStyle::American) {
+    p.set(CONCRETE, {140, 138, 128, 255});
+    p.set(ROOF, {82, 86, 64, 255});
+    p.set(WOOD, {110, 92, 66, 255});
+    p.set(TANK_PAINT, {94, 98, 70, 255});
   } else {
     p.set(CONCRETE, {132, 132, 126, 255});
     p.set(ROOF, {78, 74, 72, 255});
@@ -440,8 +462,20 @@ const std::vector<const char*>& nationalMark(const FactionLook& look, bool small
   // British: the white-red-white recognition flash, upright stripes.
   static const std::vector<const char*> flash = {"WWRRWW", "WWRRWW", "WWRRWW", "WWRRWW"};
   static const std::vector<const char*> flashSmall = {"WRW", "WRW", "WRW"};
-  if (look.british) return small ? flashSmall : flash;
-  if (look.sloped) return small ? starSmall : star;
+  // American: a plain white star (the Allied star on vehicles).
+  static const std::vector<const char*> whiteStar = {"...W...", "..WWW..", "WWWWWWW", ".WWWWW.",
+                                                     "..WWW..", ".WW.WW.", "WW...WW"};
+  static const std::vector<const char*> whiteStarSmall = {"..W..", "WWWWW", ".WWW.", ".W.W.", "W...W"};
+  static const std::vector<const char*> none;
+  switch (look.marking) {
+    case pioneer::Marking::None: return none;
+    case pioneer::Marking::Flash: return small ? flashSmall : flash;
+    case pioneer::Marking::Star: return small ? starSmall : star;
+    case pioneer::Marking::WhiteStar:
+    case pioneer::Marking::StarBar: return small ? whiteStarSmall : whiteStar;
+    case pioneer::Marking::Roundel:
+    case pioneer::Marking::Cross: break;
+  }
   return small ? crossSmall : cross;
 }
 
@@ -519,8 +553,9 @@ void BakeQueue::run() {
 }
 
 void addUnit(BakeQueue& q, SpriteCatalog& cat, const std::string& name, UnitBuilder make, int animFrames,
-             CorpseBuilder corpse, float voxelTiles) {
-  for (const FactionLook& look : kFactions) {
+             CorpseBuilder corpse, float voxelTiles, bool common) {
+  for (const FactionLook& look : looks()) {
+    if (!wantedArt(name, look.id, common)) continue;
     if (cat.units.count(name + "@" + look.id)) continue;  // an art pack provides it
     const VoxelPalette pal = makePalette(look);
     UnitArt art;

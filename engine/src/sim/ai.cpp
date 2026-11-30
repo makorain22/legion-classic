@@ -30,40 +30,9 @@ const Tuning kTuning[3] = {
     {10, 48, 12, 15 * 180, 3, 2, 2, 5, 2, 2, 300, 2, 12, 3, 9},  // hard
 };
 
-// How each side fights.
-struct Doctrine {
-  int infantryShare;  // percent of army orders that are infantry
-  int waveScale;      // percent: attack size
-  bool stream;        // reinforcements join an attack under way
-  int fortify;        // 0..3: how much it digs in
-  int raidSize;       // vehicles in a raiding party
-  int regroupLoss;    // percent of the launch strength left when it falls back
-  int guns;           // extra howitzer emplacements at home
-};
-Doctrine doctrineFor(const std::string& faction) {
-  if (faction == "rus") return {65, 120, true, 1, 6, 30, 0};  // mass, momentum, artillery
-  if (faction == "gbr") return {50, 140, false, 2, 5, 40, 1};  // methodical: big set-piece attacks, guns, spare lives
-  return {50, 130, false, 3, 5, 30, 0};  // quality, combined arms, fortification
-}
-// Preferences within the roster, on top of each unit's aiWeight.
-int modelWeight(const std::string& faction, const std::string& model) {
-  if (faction == "rus") {
-    if (model == "rifleman") return 3;
-    if (model == "levy") return 4;  // conscripts by the hundred
-    if (model == "tank") return 3;  // T-34s in numbers
-    if (model == "artillery") return 2;
-    if (model == "heavy_tank" || model == "tank_destroyer") return 1;
-    return 1;
-  }
-  if (faction == "gbr") {
-    if (model == "artillery") return 3;  // the Royal Artillery: Sextons in every attack
-    if (model == "tank" || model == "heavy_tank" || model == "tank_destroyer") return 2;
-    if (model == "mg_team" || model == "halftrack") return 2;  // Bren and carrier
-    return 1;
-  }
-  if (model == "tank" || model == "heavy_tank" || model == "tank_destroyer") return 2;
-  if (model == "mg_team" || model == "at_team" || model == "halftrack") return 2;
-  return 1;
+// How each side fights: its doctrine comes from factions.json (9.16).
+const AiDoctrine& doctrineFor(const Simulation& sim, const std::string& faction) {
+  return sim.types().factions().doctrineOf(faction);
 }
 bool fast(const std::string& model) { return model == "scoutcar" || model == "halftrack" || model == "light_tank"; }
 
@@ -349,6 +318,17 @@ void SkirmishAi::useSupport(Simulation& sim, uint8_t p) {
   Registry& reg = sim.reg_;
   const int minutes = static_cast<int>(sim.tick_ / (TICKS_PER_SECOND * 60));
   if (ai.difficulty == AiDifficulty::Easy && (sim.tick_ / 75u) % 4u != 0) return;  // easy: seldom
+  // How keen this army is on support (factions.json): smaller targets will do
+  // and less money is kept back. 1 is the old behaviour.
+  std::string faction;
+  for (uint32_t e : reg.pool<CStructure>().entities())
+    if (reg.pool<CUnit>().get(e).owner == p) {
+      faction = sim.types_.get(reg.pool<CUnit>().get(e).type).faction;
+      break;
+    }
+  const int keen = doctrineFor(sim, faction).callIns;
+  const int32_t keep = 600 - 150 * (keen - 1);
+  auto need = [&](int n) { return std::max(3, n - 2 * (keen - 1)); };
   // Enemies it can see and its own men, in bins of 6 x 6 tiles.
   constexpr int B = 6;
   const int bw = (sim.map_.width() + B - 1) / B, bh = (sim.map_.height() + B - 1) / B;
@@ -405,18 +385,18 @@ void SkirmishAi::useSupport(Simulation& sim, uint8_t p) {
     const SupportPowerDef& d = sr.get(power);
     const SupportState& st = sim.supportState(p, power);
     if (!sim.supportOpen(p, power) || st.charges <= 0 || sim.tick_ < st.readyTick) continue;
-    if (d.kind != SupportKind::Supply && ps.credits < d.cost + 600) continue;  // keep something for the army
+    if (d.kind != SupportKind::Supply && ps.credits < d.cost + keep) continue;  // keep something for the army
     Vec2i at{-1, -1};
     switch (d.kind) {
       case SupportKind::Bombing:
       case SupportKind::Naval:
-        if (bestStrike(false, 8, at) && call(power, at)) return;
+        if (bestStrike(false, need(8), at) && call(power, at)) return;
         break;
       case SupportKind::Attack:
-        if (bestStrike(true, 6, at) && call(power, at)) return;
+        if (bestStrike(true, need(6), at) && call(power, at)) return;
         break;
       case SupportKind::Strafing:
-        if (bestStrike(false, 5, at) && call(power, at)) return;
+        if (bestStrike(false, need(5), at) && call(power, at)) return;
         break;
       case SupportKind::Recon:
         if (ai.enemyAt.x >= 0 && !sim.vision_.visible(p, ai.enemyAt.x >> LEPTON_SHIFT, ai.enemyAt.y >> LEPTON_SHIFT) &&
@@ -678,7 +658,10 @@ bool SkirmishAi::manageEconomy(Simulation& sim, uint8_t p) {
     if (roleCount[3] < tune.barracks && ps.credits > 1200) wants.push_back(typeOf("barracks"));
     if (roleCount[4] < tune.factories && ps.credits > 2500) wants.push_back(typeOf("factory"));
     // A liaison post for call-ins once the base is up (9.14).
-    if (airPosts < 1 && roleCount[4] > 0 && ps.credits > 1800 && minutes >= (ai.difficulty == AiDifficulty::Easy ? 14 : 8))
+    // Armies keen on support (the doctrine's callIns) put one up two minutes sooner a step.
+    const int keen = doctrineFor(sim, faction).callIns;
+    if (airPosts < 1 && roleCount[4] > 0 && ps.credits > 1800 - 200 * keen &&
+        minutes >= (ai.difficulty == AiDifficulty::Easy ? 14 : 8) - 2 * std::max(0, keen - 1))
       wants.push_back(typeByRole("airpost"));
     // Money piling up faster than the lines can spend it: more works and
     // barracks (each further one speeds its line up).
@@ -732,7 +715,7 @@ bool SkirmishAi::manageEconomy(Simulation& sim, uint8_t p) {
     if (best.x >= 0 && produce(mcvType)) ai.expandTo = best;
   }
   const ProductionQueue& dq = ps.queues[static_cast<size_t>(Queue::Defenses)];
-  const Doctrine doc = doctrineFor(faction);
+  const AiDoctrine& doc = doctrineFor(sim, faction);
   // A watchtower unlocks the heavy kit (guns, snipers, heavy tanks): a side
   // that lives by its guns puts one up as soon as it has a barracks.
   if (dq.items.empty() && towers == 0 && roleCount[3] > 0 && ps.credits > 300 && (doc.guns > 0 || minutes >= 8))
@@ -772,7 +755,7 @@ void SkirmishAi::fortify(Simulation& sim, uint8_t p) {
     traps += d.model == "traps";
     mines += d.isMine();
   }
-  const Doctrine doc = doctrineFor(faction);
+  const AiDoctrine& doc = doctrineFor(sim, faction);
   if (doc.fortify == 0 || tune.trenchPieces == 0 || sim.players_[p].credits < 60) return;  // field works are cheap
   auto typeOf = [&](const char* model) {
     for (int t = 0; t < static_cast<int>(types.size()); ++t)
@@ -833,7 +816,7 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
     if (d.isStructure() || d.capacity > 0 || d.deploysTo >= 0 || d.weapons.empty()) continue;
     army.push_back(reg.handle(e));
   }
-  const Doctrine doc = doctrineFor(faction);
+  const AiDoctrine& doc = doctrineFor(sim, faction);
   auto modelOf = [&](Entity e) -> const std::string& { return types.get(reg.get<CUnit>(e).type).model; };
   auto isInfantry = [&](Entity e) { return types.get(reg.get<CUnit>(e).type).infantry(); };
   auto strength = [&](const std::vector<Entity>& units) {
@@ -989,7 +972,7 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
     const int fastBoost = fastCount < doc.raidSize ? 3 : 1;
     auto weightOf = [&](int t) {
       const UnitTypeDef& d = types.get(t);
-      return std::max(0, d.aiWeight) * modelWeight(faction, d.model) * (fast(d.model) ? fastBoost : 1);
+      return std::max(0, d.aiWeight) * doctrineFor(sim, faction).weightFor(d.id, d.model) * (fast(d.model) ? fastBoost : 1);
     };
     auto weighted = [&](const std::vector<int>& list, uint32_t salt) {
       int32_t total = 0;

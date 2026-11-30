@@ -396,7 +396,7 @@ TEST_CASE("the computer calls in strikes on enemies it can see, clear of its own
   WeaponRegistry weapons;
   UnitTypeRegistry types;
   std::string err;
-  REQUIRE_MESSAGE(loadRuleSet(read("weapons.json"), read("units.json"), read("buildings.json"), weapons, types, err), err);
+  REQUIRE_MESSAGE(loadRuleSet(read("weapons.json"), read("units.json"), read("buildings.json"), read("factions.json"), weapons, types, err), err);
   REQUIRE(types.support().find("ger_attack") >= 0);
   Map map(96, 96, 300);
   Simulation sim(map, types, weapons, 23);

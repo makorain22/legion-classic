@@ -162,7 +162,7 @@ void GameScene::startSkirmish(const SkirmishSetup& s) {
     p.difficulty = static_cast<uint8_t>(side.difficulty);
     p.credits = s.credits;
     static const char* aiNames[3] = {"easy", "normal", "hard"};
-    p.name = std::string(pioneer::factionName(side.faction)) +
+    p.name = types_.factions().nameOf(side.faction) +
              (side.human ? "" : std::string(" (computer, ") + aiNames[std::clamp(side.difficulty, 0, 2)] + ")");
     f.players[static_cast<size_t>(i)] = p;
     if (side.open) ++slot;

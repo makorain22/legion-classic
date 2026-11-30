@@ -298,6 +298,54 @@ void mergeRules(nlohmann::json& base, const nlohmann::json& patch) {
   }
 }
 
+bool resolveRuleBases(nlohmann::json& list, std::string& error) {
+  if (!list.is_array()) return true;
+  auto indexOf = [&](const std::string& id) -> int {
+    for (size_t i = 0; i < list.size(); ++i)
+      if (list[i].is_object() && list[i].contains("id") && list[i]["id"] == id) return static_cast<int>(i);
+    return -1;
+  };
+  // 0 = not yet, 1 = on the way (a loop if met again), 2 = resolved.
+  std::vector<int> state(list.size(), 0);
+  std::function<bool(size_t)> resolve = [&](size_t i) -> bool {
+    if (state[i] == 2) return true;
+    nlohmann::json& e = list[i];
+    if (!e.is_object() || !e.contains("base")) {
+      state[i] = 2;
+      return true;
+    }
+    const std::string id = e.value("id", std::string("?"));
+    if (state[i] == 1) {
+      error = "'" + id + "': its \"base\" leads back to itself";
+      return false;
+    }
+    if (!e["base"].is_string()) {
+      error = "'" + id + "': \"base\" must be the id of another entry";
+      return false;
+    }
+    const std::string baseId = e["base"].get<std::string>();
+    const int b = indexOf(baseId);
+    if (b < 0) {
+      error = "'" + id + "' is based on unknown '" + baseId + "'";
+      return false;
+    }
+    state[i] = 1;
+    if (!resolve(static_cast<size_t>(b))) return false;
+    nlohmann::json merged = list[static_cast<size_t>(b)];
+    nlohmann::json own = e;
+    own.erase("base");
+    merged.erase("_comment");
+    mergeRules(merged, own);
+    merged["id"] = id;
+    list[i] = std::move(merged);
+    state[i] = 2;
+    return true;
+  };
+  for (size_t i = 0; i < list.size(); ++i)
+    if (!resolve(i)) return false;
+  return true;
+}
+
 nlohmann::json diffRules(const nlohmann::json& base, const nlohmann::json& target) {
   nlohmann::json patch = nlohmann::json::object();
   if (!base.is_object() || !target.is_object()) return target;

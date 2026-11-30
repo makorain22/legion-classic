@@ -921,9 +921,10 @@ void Editor::drawSidesTab() {
       changed |= ImGui::Checkbox("In the scenario", &s.active);
       ImGui::SetNextItemWidth(-70);
       ImGui::InputText("Name", &s.name);
-      int f = factionIndex(s.faction);
+      const FactionRegistry& armies = scene_.types().factions();
+      int f = armies.playableIndex(s.faction);
       ImGui::SetNextItemWidth(-70);
-      if (ImGui::Combo("Faction", &f, factionComboItems())) s.faction = kPlayableFactions[f].id;
+      if (ImGui::Combo("Faction", &f, armies.comboItems())) s.faction = armies.playableId(f);
       ImVec4 col = toImVec(s.color);
       ImGui::SetNextItemWidth(-70);
       if (ImGui::ColorEdit3("Colour", &col.x, ImGuiColorEditFlags_NoInputs)) {

@@ -201,7 +201,7 @@ bool GameScene::init(const std::string& contentDir, std::string& error) {
       while (at < f.size() && i < s.sides.size()) {
         const size_t comma = std::min(f.find(',', at), f.size());
         const std::string id = f.substr(at, comma - at);
-        if (pioneer::factionIndex(id) != 0 || id == "ger") s.sides[i].faction = id;
+        if (types_.factions().find(id) >= 0) s.sides[i].faction = id;
         ++i;
         at = comma + 1;
       }
@@ -1856,7 +1856,11 @@ void GameScene::updateAudio(float dt) {
     centre(beds.tracked, beds.trackedX, beds.trackedY);
     centre(beds.burning, beds.fireX, beds.fireY);
   }
-  if (player_ < players_.size()) audio_->setVoiceFaction(players_[player_].faction);
+  if (player_ < players_.size()) {
+    const FactionDef* army = types_.factions().get(players_[player_].faction);
+    audio_->setVoiceFaction(players_[player_].faction, army ? army->voices : std::string());
+    if (army) audio_->setFavouredMusic(army->music);
+  }
   audio_->update(dt, ear, mode_ == Mode::Menu, menus_ && menus_->inGameMenuOpen(), paused_, speed_, beds);
 }
 
