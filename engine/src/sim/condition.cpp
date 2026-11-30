@@ -82,12 +82,16 @@ void Simulation::openFire(uint32_t shooter, const WeaponDef& wd) {
   }
   // Firing gives the shooter away: a gun firing indirectly to every enemy, for a few seconds (counter-battery fire
   // answers it); a man hidden in the woods to those who can see the spot.
-  if (wd.indirect() || concealed(shooter)) {
+  // A tree sniper (9.18) stays hidden up his tree; men in a spider hole give the hole away.
+  const bool stays = types_.get(reg_.pool<CUnit>().get(shooter).type).stayHidden && hiddenWorkOf(shooter) == UINT32_MAX;
+  if (wd.indirect() || (concealed(shooter) && !stays)) {
     CCondition& cond = conditionOf(reg_.handle(shooter));
     cond.revealedTick = tick_;
     if (wd.indirect()) cond.flags |= CCondition::kGunFlash;
     else cond.flags &= static_cast<uint8_t>(~CCondition::kGunFlash);
   }
+  if (const uint32_t hole = hiddenWorkOf(shooter); hole != UINT32_MAX && hole != shooter)
+    conditionOf(reg_.handle(hole)).revealedTick = tick_;
 }
 
 // Suppression from a round landing at `at`: men within twice its burst (or a

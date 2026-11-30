@@ -553,6 +553,15 @@ const SkirmishMap kSkirmish[] = {
      128, 2111},
     {"twin_rivers", "Rhine and Ruhr", "Two rivers and a ruined industrial town between them.", Biome::Urban,
      MapLayout::TwinRivers, 128, 2112},
+    // The Pacific (9.18).
+    {"atoll", "Betio Atoll", "A ring of coral round a lagoon: reef flats to wade, a causeway across, nowhere to hide but the palms.",
+     Biome::Tropical, MapLayout::Atoll, 128, 2113},
+    {"island", "Peleliu", "A jungle island ringed by beaches; the sea on every side, the fight for the high ground in the middle.",
+     Biome::Tropical, MapLayout::Island, 128, 2114},
+    {"beachhead", "Guadalcanal", "The sea along the west, beaches and palm groves, then jungle, swamp and hills inland.",
+     Biome::Tropical, MapLayout::Beachhead, 160, 2115},
+    {"jungle", "Bougainville", "Deep jungle and swamp, a river and a few tracks: close fighting in the green.", Biome::Tropical,
+     MapLayout::Forest, 128, 2116},
 };
 
 // Hand-placed hamlets in the contested middle of a skirmish map: something to

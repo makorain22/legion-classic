@@ -970,6 +970,123 @@
       "name": "3-inch M7 gun (AP)",
       "damage": 118,
       "range": 9.5
+    },
+    {
+      "id": "rifle_arisaka",
+      "base": "rifle",
+      "name": "Arisaka Type 99 rifle",
+      "damage": 15,
+      "cooldown": 23
+    },
+    {
+      "id": "smg_type100",
+      "base": "owen_gun",
+      "name": "Type 100 submachine gun",
+      "damage": 7,
+      "cooldown": 4
+    },
+    {
+      "id": "mg_type92",
+      "base": "mg_heavy",
+      "name": "Type 92 heavy machine gun",
+      "damage": 10,
+      "range": 7.0,
+      "cooldown": 6
+    },
+    {
+      "id": "knee_mortar",
+      "name": "Type 89 grenade discharger",
+      "warhead": "he",
+      "damage": 55,
+      "range": 9.0,
+      "cooldown": 45,
+      "projectile": "shell",
+      "speed": 70,
+      "splash": 0.8,
+      "muzzle": 0,
+      "sound": "",
+      "impact": "explosion_small"
+    },
+    {
+      "id": "lunge_mine",
+      "name": "Type 3 lunge mine",
+      "warhead": "ap_heavy",
+      "damage": 380,
+      "range": 1.0,
+      "cooldown": 15,
+      "projectile": "instant",
+      "accuracy": 85,
+      "muzzle": 0,
+      "expend": true,
+      "sound": "",
+      "impact": "explosion_large"
+    },
+    {
+      "id": "satchel_charge",
+      "name": "Satchel charge",
+      "warhead": "he",
+      "damage": 240,
+      "range": 1.6,
+      "cooldown": 90,
+      "projectile": "shell",
+      "speed": 30,
+      "splash": 0.9,
+      "muzzle": 0,
+      "sound": "",
+      "impact": "explosion_large"
+    },
+    {
+      "id": "satchel_demo",
+      "base": "satchel_charge",
+      "name": "Demolition charge",
+      "damage": 280,
+      "cooldown": 80
+    },
+    {
+      "id": "m2_flamethrower",
+      "base": "wasp_flame",
+      "name": "M2 flamethrower",
+      "damage": 45,
+      "range": 3.0,
+      "cooldown": 14,
+      "splash": 0.8
+    },
+    {
+      "id": "zippo_flame",
+      "base": "wasp_flame",
+      "name": "Zippo flame gun",
+      "damage": 70,
+      "range": 5.0,
+      "cooldown": 10,
+      "splash": 1.0
+    },
+    {
+      "id": "cannon_47_type1",
+      "base": "cannon_47",
+      "name": "47 mm Type 1 gun",
+      "damage": 70,
+      "range": 8.0
+    },
+    {
+      "id": "cannon_75_type90",
+      "base": "cannon_75qf",
+      "name": "75 mm Type 90 field gun"
+    },
+    {
+      "id": "gun_type92",
+      "base": "howitzer_105",
+      "name": "10 cm Type 92 gun",
+      "damage": 150,
+      "range": 32.0,
+      "cooldown": 100
+    },
+    {
+      "id": "howitzer_75_pack",
+      "base": "howitzer_75_hull",
+      "name": "75 mm M8 pack howitzer",
+      "damage": 100,
+      "range": 8.0,
+      "cooldown": 48
     }
   ]
 }

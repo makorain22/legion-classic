@@ -172,12 +172,14 @@ TEST_CASE("a game saved with an older roster loads with its units renumbered by 
   nlohmann::json w = read("weapons.json"), u = read("units.json"), b = read("buildings.json");
   for (nlohmann::json* doc : {&u, &b}) {
     auto& list = (*doc)["units"];
-    list.erase(std::remove_if(list.begin(), list.end(), [](const nlohmann::json& e) { return e["faction"] == "gbr" || e["faction"] == "usa" || e["faction"] == "cw" || e["faction"] == "fra"; }),
+    list.erase(std::remove_if(list.begin(), list.end(), [](const nlohmann::json& e) { return e["faction"] == "gbr" || e["faction"] == "usa" || e["faction"] == "cw" || e["faction"] == "fra" ||
+                                                                     e["faction"] == "jpn" || e["faction"] == "usmc"; }),
                list.end());
   }
   if (b.contains("support")) {  // and their call-ins
     auto& list = b["support"];
-    list.erase(std::remove_if(list.begin(), list.end(), [](const nlohmann::json& e) { return e["faction"] == "gbr" || e["faction"] == "usa" || e["faction"] == "cw" || e["faction"] == "fra"; }),
+    list.erase(std::remove_if(list.begin(), list.end(), [](const nlohmann::json& e) { return e["faction"] == "gbr" || e["faction"] == "usa" || e["faction"] == "cw" || e["faction"] == "fra" ||
+                                                                     e["faction"] == "jpn" || e["faction"] == "usmc"; }),
                list.end());
   }
   WeaponRegistry oldWeapons;

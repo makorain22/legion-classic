@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.9.7 – in progress (Milestone 9.18: Japan and the Pacific, with the US Marines)
+
+- **Japan** (30 Nov): an infantry army of the jungle and the night - riflemen
+  with the Arisaka and the **banzai charge**, the naval landing force,
+  Type 92 machine guns, **knee mortars**, **lunge-mine men** (the charge
+  goes through any armour, and the man with it), satchel-charge teams, **tree
+  snipers** (hidden in woods and jungle even when they fire), the Te-Ke, the
+  Ho-Ha, the Ha-Go, the Chi-Ha, the Ho-Ni I and the Type 92 10 cm gun; a base
+  on the British pattern under Japanese names, eight call-ins (Dinah, Val,
+  Betty, Zero, Teishin paratroopers, Ki-57 supplies, a destroyer, a Daihatsu
+  landing), khaki-brown armour under camouflage with the hinomaru, Type 90
+  helmets with their neck flaps, Zeros and Bettys. **Spider holes**: a covered
+  hole for two men that the enemy doesn't see - nor the men in it - until he
+  is two tiles off, a scout looks or they open fire; holes within 14 tiles are
+  **joined by tunnels** (order men from one into another and they go
+  underground). Its computer player feeds infantry into the attack as it
+  comes, goes in at night, charges, and digs in and hides.
+- **The US Marines** (30 Nov): Marine riflemen, BAR, machine-gun and bazooka
+  teams, **flamethrower** and demolition teams, scout-snipers, the **LVT-4
+  amtrac** - it swims, and carries six men (the first transport: right-click
+  it to board, E to get out where there is dry ground; sunk at sea it takes
+  them with it) - the LVT(A)-4 amtank, the planked M4A2 Sherman, the **Zippo**
+  flame tank and the M3 75 mm GMC; the American base under Marine names, eight
+  call-ins (Avenger, Corsair, Dauntless, Hellcat, Paramarines, Skytrains, a
+  **battleship bombardment**, an **amtrac wave**), helmets in camouflage covers.
+  Its computer player makes amphibious assaults: guns and air first, then
+  infantry with flamethrowers and tanks.
+- **The Pacific look**: on tropical maps the US Army wears jungle green and
+  helmet covers (`biomeLooks` in `factions.json`: a look per kind of country).
+- **The Pacific** in the map generator: **islands**, **atolls** (coral reef
+  flats men wade and tracks cross, channels across the ring, a lagoon and a
+  causeway) and **beachheads**, with open sea for the ships and landings;
+  coral-sand beaches lined with palms, **undergrowth that hides men** like a
+  wood, swamps of shallow pools. Nearly half the random tropical seeds give a
+  coast; the three landscapes can be chosen for any biome. Four Pacific
+  skirmish maps: Betio Atoll, Peleliu, Guadalcanal, Bougainville.
+- **New rule keys**: units `"locomotor": "amphibious"`, `"garrison"` on a
+  vehicle (a transport), `"spiderHole": {"reveal", "tunnel"}`,
+  `"stayHidden"`; weapons `"expend"`; looks `helmetShape` `type90`, `marking`
+  `sun`, family `japanese`, `helmetCover`; factions `biomeLooks`, insignia
+  `sun` and `anchor`; prop `undergrowth`.
+- Neither new army has its own voices yet (British and American lines; 9.19).
+  A first balance against the six other armies with AI benches; the full
+  pass is 9.21.
+
 ## 0.9.6 – in progress (Milestone 9.17: the Commonwealth and France)
 
 - **The Commonwealth** (30 Nov): Canadians, Australians, the Indian Army's

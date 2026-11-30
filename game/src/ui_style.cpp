@@ -374,6 +374,21 @@ void emblem(ImDrawList* dl, ImVec2 c, float s) {
     dl->AddRectFilled(P(-0.045f, -0.34f), P(0.045f, 0.34f), w);
     dl->AddRectFilled(P(-0.14f, -0.20f), P(0.14f, -0.12f), w);
     dl->AddRectFilled(P(-0.22f, -0.02f), P(0.22f, 0.06f), w);
+  } else if (gInsignia == "sun") {
+    // The hinomaru (9.18): a red disc on a white one.
+    dl->AddCircleFilled(c, 0.5f * s, IM_COL32(236, 234, 226, 255), 32);
+    dl->AddCircleFilled(c, 0.3f * s, IM_COL32(188, 28, 32, 255), 28);
+  } else if (gInsignia == "anchor") {
+    // The Marines (9.18): a white star over a fouled anchor in gold, on dark blue.
+    dl->AddCircleFilled(c, 0.5f * s, IM_COL32(30, 40, 82, 255), 32);
+    const ImU32 g = IM_COL32(214, 178, 86, 255), w2 = IM_COL32(240, 238, 230, 255);
+    const float t = std::max(1.0f, s * 0.07f);
+    dl->AddLine(P(0.0f, -0.18f), P(0.0f, 0.34f), g, t);                   // the shank
+    dl->AddLine(P(-0.16f, -0.08f), P(0.16f, -0.08f), g, t);               // the stock
+    dl->AddBezierQuadratic(P(-0.26f, 0.16f), P(0.0f, 0.46f), P(0.26f, 0.16f), g, t, 12);  // the arms
+    dl->AddCircle(P(0.0f, -0.26f), 0.07f * s, g, 10, t);                  // the ring
+    (void)w2;
+    star(0.16f, 0.07f, w2, IM_COL32(212, 210, 200, 255), 0);
   } else {
     dl->AddCircle(c, 0.42f * s, kBrass, 20, std::max(1.0f, s * 0.07f));
     dl->AddCircleFilled(c, 0.16f * s, kBrass, 12);

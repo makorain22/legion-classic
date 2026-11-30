@@ -127,8 +127,8 @@ class Pathfinder {
   struct Sector {
     uint64_t hash = 0;
     bool built = false;
-    std::array<std::vector<Part>, 3> parts;
-    std::array<std::vector<Link>, 3> links;
+    std::array<std::vector<Part>, kLocomotorCount> parts;
+    std::array<std::vector<Link>, kLocomotorCount> links;
   };
   struct CacheKey {
     uint32_t start;
@@ -174,12 +174,12 @@ class Pathfinder {
   int builtW_ = 0, builtH_ = 0;
   int sw_ = 0, sh_ = 0;
   std::vector<Sector> sectors_;
-  std::array<std::vector<uint8_t>, 3> local_;      // per tile: its part within its sector (0: impassable)
-  std::array<std::vector<uint32_t>, 3> regionOf_;  // per part id: region label
+  std::array<std::vector<uint8_t>, kLocomotorCount> local_;      // per tile: its part within its sector (0: impassable)
+  std::array<std::vector<uint32_t>, kLocomotorCount> regionOf_;  // per part id: region label
   // Tiles next to something impassable. Paths pay a little extra to cross
   // them, so routes keep off riverbanks, cliff edges and building corners
   // where units snag.
-  std::array<std::vector<uint8_t>, 3> edge_;
+  std::array<std::vector<uint8_t>, kLocomotorCount> edge_;
 
   // A* scratch arrays, reused between searches (generation-stamped).
   std::vector<uint32_t> gScore_, stamp_, parent_;

@@ -346,6 +346,7 @@ void Simulation::applyCommand(const Command& cmd) {
     for (Entity e : cmd.units) {
       if (inTrench(e)) continue;
       if (reg_.alive(e) && reg_.has<CGarrisoned>(e)) leaveBuilding(e);
+      if (reg_.alive(e) && reg_.has<CGarrisoned>(e)) continue;  // afloat in a transport (9.18): nowhere to get out
       movers.push_back(e);
     }
     if (movers.size() != cmd.units.size()) units = &movers;

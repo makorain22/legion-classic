@@ -58,6 +58,9 @@ struct FactionDef {
   AiDoctrine doctrine;
   nlohmann::json theme;    // interface colours, read by the game
   nlohmann::json look;     // voxel kit and colours, read by the art (pioneer/assets/faction_look.hpp)
+  // Looks for one kind of country (9.18), by biome id: {"tropical": {...}} - what differs from "look" there
+  // (jungle greens in the Pacific). The art bakes each as "<id>~<biome>", which units use on such maps.
+  std::vector<std::pair<std::string, nlohmann::json>> biomeLooks;
 };
 
 class FactionRegistry {

@@ -1,5 +1,5 @@
 {
-  "_comment": "The armies (9.16), in the order the menus list them. id: what units' \"faction\" says. name, adjective, short (narrow buttons), army (the side's name in skirmish). playable: offered in the menus (civilians are not). insignia: the interface emblem (cross, star, roundel, white_star, maple, lorraine). voices: a voice set of audio/audio.json. music: tracks it favours in battle (titles or file names). doctrine: how the computer fights with it - infantryShare (percent of orders that are infantry), waveScale (percent: attack size), stream (reinforcements join an attack under way), fortify (0-3: how much it digs in), raidSize (vehicles in a raid), regroupLoss (percent of the launch strength left when it falls back), guns (extra howitzer emplacements at home), callIns (0-3: how keen on air and naval support; 1 is ordinary), night (0-3: how readily it attacks in the dark, where night and weather cut sight; 9.17), weights (preferences within the roster by unit id or model name, on top of each unit's aiWeight; unlisted 1). theme: interface colours as [r, g, b(, a)] - plate, plateDark, plateLight, inset, brass, brassDim, stencil, stencilDim, stripe, stripeLight. look: the voxel art - base, uniform, helmet, webbing, blanket, cap colours; camouflage (two colours in patches) or fade (plain paint faded in two colours); helmetShape (flared, round, brodie, m1); crewHat (cap, padded, beret, tanker); antiTank (rocket, rifle, bazooka); marking and wingMarking (cross, star, flash, white_star, roundel, star_bar, maple, lorraine, cocarde, none); vehicles, aircraft and buildings: the family of designs (german, soviet, british, american); families: single vehicle slots from another family, e.g. {\"tank\": \"american\"}. Any entry may be \"base\": another faction's id, and give only what differs.",
+  "_comment": "The armies (9.16), in the order the menus list them. id: what units' \"faction\" says. name, adjective, short (narrow buttons), army (the side's name in skirmish). playable: offered in the menus (civilians are not). insignia: the interface emblem (cross, star, roundel, white_star, maple, lorraine). voices: a voice set of audio/audio.json. music: tracks it favours in battle (titles or file names). doctrine: how the computer fights with it - infantryShare (percent of orders that are infantry), waveScale (percent: attack size), stream (reinforcements join an attack under way), fortify (0-3: how much it digs in), raidSize (vehicles in a raid), regroupLoss (percent of the launch strength left when it falls back), guns (extra howitzer emplacements at home), callIns (0-3: how keen on air and naval support; 1 is ordinary), night (0-3: how readily it attacks in the dark, where night and weather cut sight; 9.17), weights (preferences within the roster by unit id or model name, on top of each unit's aiWeight; unlisted 1). theme: interface colours as [r, g, b(, a)] - plate, plateDark, plateLight, inset, brass, brassDim, stencil, stencilDim, stripe, stripeLight. look: the voxel art - base, uniform, helmet, webbing, blanket, cap colours; camouflage (two colours in patches) or fade (plain paint faded in two colours); helmetShape (flared, round, brodie, m1); crewHat (cap, padded, beret, tanker); antiTank (rocket, rifle, bazooka); marking and wingMarking (cross, star, flash, white_star, roundel, star_bar, maple, lorraine, cocarde, none); vehicles, aircraft and buildings: the family of designs (german, soviet, british, american); families: single vehicle slots from another family, e.g. {\"tank\": \"american\"}. helmetShape also type90, marking sun, family japanese, helmetCover: two colours of camouflage helmet covers (9.18). biomeLooks: looks for one kind of country by biome id, giving what differs from look there - {\"tropical\": {...}} is the Pacific look (9.18). insignia also sun, anchor. Any entry may be \"base\": another faction's id, and give only what differs.",
   "factions": [
     {
       "id": "ger",
@@ -116,6 +116,10 @@
         "webbing": [150, 136, 98], "blanket": [92, 90, 68], "cap": [106, 100, 72],
         "helmetShape": "m1", "crewHat": "tanker", "antiTank": "bazooka", "marking": "white_star", "wingMarking": "star_bar",
         "vehicles": "american"
+      },
+      "biomeLooks": {
+        "tropical": {"_comment": "The Pacific (9.18): herringbone-twill jungle green, camouflage helmet covers.",
+                     "uniform": [92, 102, 68], "webbing": [122, 114, 82], "helmetCover": [[96, 112, 64], [132, 112, 74]]}
       }
     },
     {
@@ -175,6 +179,66 @@
         "helmetShape": "m1", "crewHat": "beret", "antiTank": "bazooka", "marking": "lorraine", "wingMarking": "cocarde",
         "vehicles": "american"
       }
+    },
+    {
+      "id": "jpn",
+      "name": "Japan",
+      "adjective": "Japanese",
+      "short": "Japan",
+      "army": "Imperial Japanese Army",
+      "insignia": "sun",
+      "voices": "en",
+      "music": ["Hold the Line", "Before Dawn"],
+      "doctrine": {
+        "_comment": "Infantry, the night and the attack (9.18): big infantry waves fed in as they come, night attacks, banzai charges, every position dug in and hidden; light armour in support.",
+        "infantryShare": 70, "waveScale": 115, "stream": true, "fortify": 3, "raidSize": 4, "regroupLoss": 20, "guns": 0, "callIns": 1, "night": 3,
+        "weights": {"jpn_rifleman": 3, "jpn_snlf": 2, "jpn_lunge": 3, "jpn_knee_mortar": 2, "jpn_mg_team": 2, "levy": 2, "light_tank": 2, "tank": 2}
+      },
+      "theme": {
+        "_comment": "Khaki, lacquer red and old gold.",
+        "plate": [104, 96, 62], "plateDark": [60, 55, 34], "plateLight": [150, 140, 98], "inset": [32, 29, 18],
+        "brass": [214, 180, 92], "brassDim": [150, 64, 52], "stencil": [236, 228, 200], "stencilDim": [166, 154, 118],
+        "stripe": [160, 30, 30, 150], "stripeLight": [226, 214, 170, 80]
+      },
+      "look": {
+        "_comment": "Khaki-brown armour with green and earth-brown camouflage, khaki uniforms, Type 90 helmets with their neck flaps, padded tankers' helmets, the hinomaru.",
+        "base": [116, 104, 70], "uniform": [124, 112, 70], "helmet": [102, 98, 64],
+        "camouflage": [[84, 94, 58], [128, 104, 70]],
+        "webbing": [112, 94, 62], "blanket": [118, 106, 74], "cap": [126, 114, 74],
+        "helmetShape": "type90", "crewHat": "padded", "antiTank": "rocket", "marking": "sun",
+        "vehicles": "japanese", "aircraft": "japanese", "buildings": "british"
+      }
+    },
+    {
+      "id": "usmc",
+      "base": "usa",
+      "name": "US Marines",
+      "adjective": "Marine",
+      "short": "USMC",
+      "army": "US Marine Corps",
+      "insignia": "anchor",
+      "music": ["Breakthrough", "Hold the Line"],
+      "doctrine": {
+        "_comment": "Amphibious assault (9.18): the navy's guns and the air wing first, then infantry with flamethrowers and demolitions and tanks together; amtracs from the sea.",
+        "infantryShare": 50, "waveScale": 130, "stream": false, "fortify": 1, "raidSize": 5, "regroupLoss": 40, "guns": 1, "callIns": 2, "night": 1,
+        "weights": {"usmc_rifleman": 3, "usmc_flamethrower": 2, "usmc_bar_team": 2, "usmc_mg_team": 2, "usmc_amtank": 2, "usmc_zippo": 2, "usmc_gmc": 2, "tank": 3, "artillery": 2}
+      },
+      "theme": {
+        "_comment": "Forest green, scarlet and gold.",
+        "plate": [70, 82, 58], "plateDark": [38, 46, 32], "plateLight": [112, 126, 92], "inset": [22, 27, 18],
+        "brass": [222, 186, 92], "brassDim": [156, 52, 44], "stencil": [234, 230, 206], "stencilDim": [160, 160, 124],
+        "stripe": [150, 30, 30, 150], "stripeLight": [224, 196, 110, 80]
+      },
+      "look": {
+        "_comment": "Olive drab under the white star, sage-green herringbone twill, M1 helmets in reversible camouflage covers.",
+        "base": [76, 82, 54], "uniform": [92, 102, 68], "helmet": [78, 84, 56],
+        "fade": [[88, 92, 62], [62, 66, 44]],
+        "webbing": [122, 114, 82], "blanket": [92, 92, 68], "cap": [96, 104, 70],
+        "helmetCover": [[96, 112, 64], [132, 112, 74]],
+        "helmetShape": "m1", "crewHat": "tanker", "antiTank": "bazooka", "marking": "white_star", "wingMarking": "star_bar",
+        "vehicles": "american"
+      },
+      "biomeLooks": {"_remove": true}
     },
     {
       "id": "neutral",

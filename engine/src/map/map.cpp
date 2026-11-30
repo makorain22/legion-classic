@@ -18,14 +18,14 @@ const char* layerName(Layer l) {
 const char* propKindName(PropKind k) {
   static const char* names[] = {"Oak tree", "Pine tree", "Bush", "Rock", "Snowy pine", "Dead tree",
                                 "Palm", "Scrub", "Jungle tree", "Debris", "Sandstone",
-                                "Tree stump", "Log pile", "Haystack", "Crates and barrels", "Fence"};
+                                "Tree stump", "Log pile", "Haystack", "Crates and barrels", "Fence", "Undergrowth"};
   return names[static_cast<int>(k)];
 }
 
 const char* propKindId(PropKind k) {
   static const char* ids[] = {"tree", "pine", "bush", "rock", "snow_pine", "dead_tree",
                               "palm", "scrub", "jungle_tree", "debris", "sandstone",
-                              "stump", "logs", "haystack", "crates", "fence"};
+                              "stump", "logs", "haystack", "crates", "fence", "undergrowth"};
   return ids[static_cast<int>(k) % static_cast<int>(PropKind::Count)];
 }
 
@@ -179,15 +179,16 @@ void Map::recomputeSpeeds(int tx0, int ty0, int tx1, int ty1) {
   tx1 = std::min(width_ - 1, tx1);
   ty1 = std::min(height_ - 1, ty1);
   // Rough ground, per layer, for foot / wheeled / tracked (percent).
-  static const uint8_t kRough[LAYER_COUNT][3] = {
-      {100, 100, 100},  // grass
-      {100, 100, 100},  // dry grass
-      {100, 95, 100},   // dirt
-      {80, 60, 75},     // mud
-      {85, 75, 90},     // sand
-      {90, 85, 90},     // rock
-      {80, 75, 85},     // snow
-      {100, 100, 100},  // road
+  // Amphibians (9.18) are tracked on land, a little slower, and better in mud and on sand.
+  static const uint8_t kRough[LAYER_COUNT][kLocomotorCount] = {
+      {100, 100, 100, 95},  // grass
+      {100, 100, 100, 95},  // dry grass
+      {100, 95, 100, 95},   // dirt
+      {80, 60, 75, 85},     // mud
+      {85, 75, 90, 95},     // sand
+      {90, 85, 90, 80},     // rock
+      {80, 75, 85, 80},     // snow
+      {100, 100, 100, 95},  // road
   };
   for (int ty = ty0; ty <= ty1; ++ty)
     for (int tx = tx0; tx <= tx1; ++tx) {
@@ -210,7 +211,7 @@ void Map::recomputeSpeeds(int tx0, int ty0, int tx1, int ty1) {
             if ((ox || oy) && inBounds(nx, ny) && info_[static_cast<size_t>(ny) * width_ + nx].waterDepth > 0) wetNear = true;
           }
       t.ford = road && wetNear;
-      for (int li = 0; li < 3; ++li) {
+      for (int li = 0; li < kLocomotorCount; ++li) {
         int pct = 100;
         if (total > 0) {
           int rough = 0;
@@ -235,7 +236,7 @@ bool Map::passable(int tx, int ty, Locomotor loco) const {
   const uint8_t b = blocks_[static_cast<size_t>(ty) * width_ + tx];
   if (b & kDeck) return !(b & (1u << li));  // on a bridge
   // On the ice: anything but tracks, whatever the water underneath.
-  if (t.waterDepth > 0 && ice_[static_cast<size_t>(ty) * width_ + tx] && loco != Locomotor::Tracked)
+  if (t.waterDepth > 0 && ice_[static_cast<size_t>(ty) * width_ + tx] && loco != Locomotor::Tracked && loco != Locomotor::Amphibious)
     return t.slope <= rules_.maxSlope[li] && !(b & (1u << li));
   return t.slope <= rules_.maxSlope[li] && t.waterDepth <= rules_.maxWaterDepth[li] && !(b & (1u << li));
 }
@@ -388,17 +389,27 @@ void Map::generateCountryside(uint64_t seed) { generateTerrain(seed, Biome::Temp
 const char* mapLayoutName(MapLayout l) {
   static const char* names[] = {"River valley", "Front line river", "Confluence", "Lakeland",   "Crossroads",
                                 "Ridge",        "Marshes",          "Great lake", "Open steppe", "Deep forest",
-                                "Hill country", "Twin rivers"};
+                                "Hill country", "Twin rivers", "Island",     "Atoll",       "Beachhead"};
   return names[static_cast<int>(l) % static_cast<int>(MapLayout::Count)];
 }
 
 MapLayout layoutForSeed(uint64_t seed) {
   return static_cast<MapLayout>(hash2(static_cast<int32_t>(seed), static_cast<int32_t>(seed >> 32), 0x5EED) %
-                                static_cast<uint32_t>(MapLayout::Count));
+                                static_cast<uint32_t>(MapLayout::Island));
 }
 
+MapLayout layoutForSeed(uint64_t seed, Biome b) {
+  if (b == Biome::Tropical) {
+    const uint32_t h = hash2(static_cast<int32_t>(seed), static_cast<int32_t>(seed >> 32), 0xC0A5);
+    if (h % 100 < 45) return static_cast<MapLayout>(static_cast<uint32_t>(MapLayout::Island) + (h / 100) % 3);
+  }
+  return layoutForSeed(seed);
+}
+
+bool layoutHasSea(MapLayout l) { return l == MapLayout::Island || l == MapLayout::Atoll || l == MapLayout::Beachhead; }
+
 void Map::generate(Biome b, uint64_t seed, int layout, bool settlements) {
-  generateTerrain(seed, b, layout < 0 ? static_cast<int>(layoutForSeed(seed)) : layout, settlements);
+  generateTerrain(seed, b, layout < 0 ? static_cast<int>(layoutForSeed(seed, b)) : layout, settlements);
   recomputeInfo();  // speeds read the finished ground layers and roads
 }
 
@@ -484,6 +495,7 @@ struct Plan {
   int hamletScale = 3;   // hamlets per 128x128
   bool centralTown = false;
   bool marsh = false;
+  int coast = 0;  // 9.18: 1 an island, 2 an atoll, 3 a beachhead (sea along the west edge)
 };
 }  // namespace
 
@@ -666,7 +678,52 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
       for (float y : {0.3f, 0.7f}) roadWE(Hf * (y + rf(-0.05f, 0.05f)), 0.05f);
       roadNS(Wf * 0.5f, 0.06f);
       break;
+    // The Pacific (9.18). Roads stay on the land (a road over water would make a causeway).
+    case MapLayout::Island:  // an island ringed by beaches, tracks across it
+      plan.coast = 1;
+      plan.roads.push_back(makeCurve({Wf * 0.14f, Hf * rf(0.45f, 0.55f)}, {Wf * 0.86f, Hf * rf(0.45f, 0.55f)}, Hf * 0.07f, 1, rng));
+      plan.roads.push_back(makeCurve({Wf * rf(0.45f, 0.55f), Hf * 0.14f}, {Wf * rf(0.45f, 0.55f), Hf * 0.86f}, Wf * 0.07f, 1, rng));
+      plan.hillAmp = 170;
+      plan.hamletScale = 2;
+      break;
+    case MapLayout::Atoll:  // a ring of coral round a lagoon, a causeway across it, reef flats outside
+      plan.coast = 2;
+      plan.roads.push_back(makeCurve({Wf * 0.12f, Hf * rf(0.47f, 0.53f)}, {Wf * 0.88f, Hf * rf(0.47f, 0.53f)}, Hf * 0.03f, 1, rng));
+      plan.hillAmp = 40;
+      plan.baseHeight = 368;
+      plan.hamletScale = 2;
+      break;
+    case MapLayout::Beachhead:  // the sea along the west edge, beaches, jungle and hills inland
+      plan.coast = 3;
+      roadWE(Hf * rf(0.4f, 0.6f), 0.06f);
+      plan.roads.push_back(makeCurve({Wf * 0.12f, Hf * rf(0.15f, 0.25f)}, {Wf + 2, Hf * rf(0.75f, 0.85f)}, Hf * 0.08f, 1, rng));
+      roadNS(Wf * rf(0.55f, 0.65f), 0.1f);
+      plan.hillAmp = 190;
+      break;
     default: break;
+  }
+  // Swamps in the tropics (9.18): shallow pools men can wade, mud round them - away from the roads (and the
+  // villages along them), on their own random stream so the rest of the map is as it was.
+  if (tropical && plan.coast != 2 && layout != MapLayout::Marshes) {
+    Rng srng(seed ^ 0x5AA3D9E1ull);
+    auto sf = [&](float lo, float hi) { return lo + (hi - lo) * static_cast<float>(srng.below(10001)) / 10000.0f; };
+    const int want = 3 + static_cast<int>(srng.below(4));
+    for (int i = 0, tries = 0; i < want && tries < 120; ++tries) {
+      Lake l;
+      l.rx = sf(2.0f, 3.5f) * scale;
+      l.ry = l.rx * sf(0.6f, 1.4f);
+      l.depth = 9;
+      l.c = {sf(0.08f, 0.92f) * Wf, sf(0.08f, 0.92f) * Hf};
+      const float r = std::max(l.rx, l.ry);
+      if (nearSpot(l.c, r + 14)) continue;
+      bool clash = false;
+      for (const Curve& c : plan.roads) clash = clash || curveDistance(c, l.c) < r + 6;
+      for (const Curve& c : plan.rivers) clash = clash || curveDistance(c, l.c) < r + c.halfWidth + 4;
+      for (const Lake& o : plan.lakes) clash = clash || std::hypot(o.c.x - l.c.x, o.c.y - l.c.y) < std::max(o.rx, o.ry) + r + 4;
+      if (clash) continue;
+      plan.lakes.push_back(l);
+      ++i;
+    }
   }
   for (Curve& r : plan.rivers) skirtSpots(r);
   if (urban) plan.hillAmp = std::min(plan.hillAmp, 90);
@@ -689,6 +746,38 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
     const float top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * fx;
     const float bot = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * fx;
     return top + (bot - top) * fy;
+  };
+
+  // --- The sea (9.18) -------------------------------------------------------------
+  // Tiles inland from the shoreline at a point (negative: out at sea); very large without a coast.
+  auto shoreAt = [&](float x, float y) -> float {
+    if (!plan.coast) return 1e9f;
+    const float S = std::min(Wf, Hf) * 0.5f;
+    const float dx = (x - Wf * 0.5f) / (Wf * 0.5f), dy = (y - Hf * 0.5f) / (Hf * 0.5f);
+    const float r = std::sqrt(dx * dx + dy * dy);
+    const float ang = std::atan2(dy, dx) + 3.2f;
+    const float wob = valueNoise(static_cast<int32_t>(ang * 26), 5, 7, s + 301) / 1023.0f - 0.5f;
+    if (plan.coast == 1) return (0.9f + wob * 0.12f - r) * S;
+    if (plan.coast == 2) {
+      const float inner = valueNoise(static_cast<int32_t>(ang * 30), 9, 6, s + 307) / 1023.0f - 0.5f;
+      return std::min((0.84f + wob * 0.06f - r) * S, (r - (0.34f + inner * 0.1f)) * S);
+    }
+    const float w = valueNoise(3, static_cast<int32_t>(y * 3), 20, s + 303) / 1023.0f - 0.5f;
+    return x - (Wf * 0.075f + w * 6.0f);
+  };
+  // The atoll's lagoon side (shallow water, not the open sea) and its channels: reef flats across the ring.
+  auto lagoonSide = [&](float x, float y) {
+    const float dx = (x - Wf * 0.5f) / (Wf * 0.5f), dy = (y - Hf * 0.5f) / (Hf * 0.5f);
+    return std::sqrt(dx * dx + dy * dy) < 0.6f;
+  };
+  auto channelAt = [&](float x, float y) {
+    const float ang = std::atan2(y - Hf * 0.5f, x - Wf * 0.5f);
+    float best = 9;
+    for (float c : {0.78f, 2.36f, 3.93f, 5.5f}) {  // between the starting areas, never on them
+      float d = std::abs(ang + 3.14159f - c);
+      best = std::min(best, std::min(d, 6.28318f - d));
+    }
+    return best * std::min(Wf, Hf) * 0.32f;  // roughly tiles across from the channel's middle
   };
 
   // --- Shape the land -------------------------------------------------------------
@@ -794,6 +883,19 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
         }
         h = std::min(h, std::max(hv, base));
       }
+      // The sea (9.18): beaches easing up from the water, the bottom falling away offshore; round an atoll, coral
+      // flats a man can wade (and tracks cross) before the deep water, and channels of reef across the ring.
+      if (plan.coast) {
+        const float sh = shoreAt(p.x, p.y);
+        const bool lagoon = plan.coast == 2 && lagoonSide(p.x, p.y);
+        float cap;
+        if (sh >= 0) cap = static_cast<float>(wl) + 1.0f + sh * 5.0f + std::max(0.0f, sh - 4.0f) * 9.0f;
+        else if (lagoon) cap = static_cast<float>(wl) - 3.0f - std::min(15.0f, -sh * 3.0f);
+        else if (plan.coast == 2 && sh > -4.0f) cap = static_cast<float>(wl) - 3.0f;
+        else cap = static_cast<float>(wl) - 4.0f - std::min(36.0f, (-sh - (plan.coast == 2 ? 4.0f : 0.0f)) * 8.0f);
+        if (plan.coast == 2 && sh >= 0 && channelAt(p.x, p.y) < 2.5f) cap = std::min(cap, static_cast<float>(wl) - 3.0f);
+        h = std::min(h, cap);
+      }
       // Roads cross water on fords (and marsh on causeways).
       const float rd = roadDist[static_cast<size_t>(cy) * CX + cx];
       const float top = static_cast<float>(wl) + (plan.marsh ? 6.0f : 3.0f);
@@ -894,6 +996,10 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
         w[int(Layer::Sand)] = (1.0f - smoothstep(2.0f, 10.0f, std::abs(above - 6.0f))) * smoothstep(0.55f, 0.8f, sandNoise) * 1.4f;
         w[int(Layer::Rock)] = slopeK * 3.0f;
       }
+      if (plan.coast && !winter) {  // sand (coral sand in the tropics) along the shore, 9.18
+        const float sh = shoreAt(tx, ty);
+        if (sh > -6.0f && sh < 5.0f) w[int(Layer::Sand)] += 4.0f * (1.0f - smoothstep(3.0f, 5.0f, sh));
+      }
       const float rd = roadAt(tx, ty);
       w[int(Layer::Road)] = (1.0f - smoothstep(0.45f, 0.95f, rd)) * 4.0f;
       if (urban) {
@@ -957,9 +1063,19 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
         if (nearWater) put(pick < 70 ? PropKind::Palm : PropKind::Scrub, 4);
         else put(pick < 55 ? PropKind::Scrub : pick < 85 ? PropKind::SandRock : PropKind::DeadTree, pick < 55 ? 4 : 3);
       } else if (tropical) {
-        const uint32_t chance = forest > 640 ? 80 : (forest > 540 ? 30 : 4);
+        // Palms line the beaches (9.18); under the canopy, undergrowth that hides men; reeds and dead wood in the swamps.
+        const float sh = shoreAt(x + 0.5f, y + 0.5f);
+        if (sh < 9.0f) {
+          if (rng.below(100) < 34) put(pick < 80 ? PropKind::Palm : PropKind::Bush, 4);
+          continue;
+        }
+        if (nearWater && t.waterDepth > -24) {
+          if (rng.below(100) < 30) put(pick < 45 ? PropKind::Undergrowth : pick < 75 ? PropKind::Bush : PropKind::DeadTree, 4);
+          continue;
+        }
+        const uint32_t chance = forest > 640 ? 85 : (forest > 540 ? 38 : 5);
         if (rng.below(100) >= chance) continue;
-        put(pick < 55 ? PropKind::JungleTree : pick < 75 ? PropKind::Palm : PropKind::Bush, 4);
+        put(pick < 50 ? PropKind::JungleTree : pick < 68 ? PropKind::Palm : pick < 90 ? PropKind::Undergrowth : PropKind::Bush, 4);
       } else if (urban) {
         // Shattered trees in the parks, debris along the streets.
         const float gx = static_cast<float>((x + 6) % 12), gy = static_cast<float>((y + 6) % 12);

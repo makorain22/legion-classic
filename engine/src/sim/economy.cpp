@@ -253,6 +253,12 @@ Entity Simulation::producerFor(uint8_t player, const std::string& role) const {
 // just outside it, trying the front (south-east) edge from the middle out,
 // then the sides, then the back. Neighbours can't wall a depot off this way.
 Vec2i Simulation::exitOf(Entity structure) const {
+  if (!reg_.has<CStructure>(structure)) {  // a transport (9.18): beside it, on ground a man can stand on
+    Vec2i out;
+    if (transportExit(structure, out)) return out;
+    const CPosition& p = reg_.get<CPosition>(structure);
+    return {p.x, p.y};
+  }
   const CStructure& s = reg_.get<CStructure>(structure);
   auto open = [&](int x, int y) { return map_.passable(x, y, Locomotor::Wheeled); };
   auto at = [](int x, int y) { return Vec2i{x * LEPTONS_PER_TILE + 128, y * LEPTONS_PER_TILE + 128}; };
@@ -266,6 +272,20 @@ Vec2i Simulation::exitOf(Entity structure) const {
   for (int x = s.tx - 1; x <= s.tx + s.w; ++x)  // the back
     if (open(x, s.ty - 1)) return at(x, s.ty - 1);
   return at(mid, s.ty + s.h);
+}
+
+// Where men get out of a transport (9.18): its own tile, or the nearest one round it, that a man can stand on.
+bool Simulation::transportExit(Entity vehicle, Vec2i& out) const {
+  const CPosition& p = reg_.get<CPosition>(vehicle);
+  const int tx = p.x >> LEPTON_SHIFT, ty = p.y >> LEPTON_SHIFT;
+  for (int r = 0; r <= 1; ++r)
+    for (int dy = -r; dy <= r; ++dy)
+      for (int dx = -r; dx <= r; ++dx) {
+        if (std::max(std::abs(dx), std::abs(dy)) != r || !map_.passable(tx + dx, ty + dy, Locomotor::Foot)) continue;
+        out = r == 0 ? Vec2i{p.x, p.y} : Vec2i{(tx + dx) * LEPTONS_PER_TILE + 128, (ty + dy) * LEPTONS_PER_TILE + 128};
+        return true;
+      }
+  return false;
 }
 
 // ---------------------------------------------------------------------------

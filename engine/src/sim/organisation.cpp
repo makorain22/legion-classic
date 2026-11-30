@@ -335,6 +335,11 @@ void Simulation::enterBuilding(Entity u, Entity b) {
 void Simulation::leaveBuilding(Entity u) {
   if (!reg_.alive(u) || !reg_.has<CGarrisoned>(u)) return;
   const Entity b = reg_.get<CGarrisoned>(u).building;
+  // Afloat in a transport (9.18): nobody gets out while it lives.
+  if (reg_.alive(b) && !reg_.has<CStructure>(b) && reg_.get<CUnit>(b).health > 0) {
+    Vec2i shore;
+    if (!transportExit(b, shore)) return;
+  }
   reg_.remove<CGarrisoned>(u);
   Vec2i out = reg_.get<CPosition>(u).x ? Vec2i{reg_.get<CPosition>(u).x, reg_.get<CPosition>(u).y} : Vec2i{0, 0};
   if (reg_.alive(b)) {
@@ -385,6 +390,38 @@ void Simulation::applyOccupy(const Command& cmd) {
         reg_.get<CUnit>(e).owner == cmd.player)
       men.push_back(e);
   if (men.empty()) return;
+  // Through the tunnels (9.18): men in a spider hole told to occupy another of their side's holes within the
+  // tunnels' reach go underground and come up there, unseen; they can't fire until they have made the trip.
+  if (td.hiddenWork() && td.tunnelRange > 0) {
+    const CPosition& tp = reg_.get<CPosition>(target);
+    std::erase_if(men, [&](Entity e) {
+      const CGarrisoned* g = reg_.pool<CGarrisoned>().tryGet(e.index);
+      if (!g || g->building == target || !reg_.alive(g->building)) return false;
+      const CUnit& from = reg_.get<CUnit>(g->building);
+      const UnitTypeDef& fd = types_.get(from.type);
+      if (!fd.hiddenWork() || fd.tunnelRange <= 0 || from.owner != reg_.get<CUnit>(target).owner) return false;
+      const CPosition& fp = reg_.get<CPosition>(g->building);
+      const uint32_t d = distance(tp.x - fp.x, tp.y - fp.y);
+      if (d > static_cast<uint32_t>(std::min(fd.tunnelRange, td.tunnelRange))) return false;
+      // Room at the far end, counting men already on their way there.
+      const CGarrison* tg = reg_.pool<CGarrison>().tryGet(target.index);
+      if (tg && static_cast<int32_t>(tg->occupants.size()) >= td.garrison) return true;  // full: he stays put
+      const Entity was = g->building;
+      if (CGarrison* og = reg_.pool<CGarrison>().tryGet(was.index)) std::erase(og->occupants, e);
+      reg_.remove<CGarrisoned>(e);
+      enterBuilding(e, target);
+      if (!reg_.has<CGarrisoned>(e)) {  // couldn't get in after all: back where he was
+        enterBuilding(e, was);
+        return true;
+      }
+      // A man crawls the tunnel at a third of his walking pace.
+      const int32_t speed = std::max(1, types_.get(reg_.get<CUnit>(e).type).speed / 3);
+      if (CCombat* c = reg_.pool<CCombat>().tryGet(e.index))
+        for (uint16_t& cd : c->cooldown) cd = static_cast<uint16_t>(std::clamp<uint32_t>(d / speed, cd, 60000));
+      return true;
+    });
+    if (men.empty()) return;
+  }
   if (isTrench(target)) {
     // Man the trench line: up to three men a piece, nearest pieces first.
     std::vector<Vec2i> tiles = trenchLine(target);
@@ -434,13 +471,14 @@ void Simulation::applyOccupy(const Command& cmd) {
     if (!canGarrison(e, target)) continue;
     if (reg_.has<CGarrisoned>(e) && reg_.get<CGarrisoned>(e).building == target) continue;
     leaveBuilding(e);
+    if (reg_.has<CGarrisoned>(e)) continue;  // afloat in another transport
     setOrderIdle(e);
     COrder& o = reg_.get<COrder>(e);
     o.type = OrderType::Occupy;
     o.target = target;
     const CPosition& tp = reg_.get<CPosition>(target);
     o.chasedAt = {tp.x, tp.y};
-    requestPath(e, exitOf(target));
+    requestPath(e, reg_.has<CStructure>(target) ? exitOf(target) : Vec2i{tp.x, tp.y});
   }
 }
 
@@ -470,6 +508,17 @@ void Simulation::stepGarrisons() {
       continue;
     }
     const CPosition& p = pos.get(e);
+    if (!reg_.has<CStructure>(o.target)) {  // boarding a transport (9.18): close beside it
+      const CPosition& tp = pos.get(o.target.index);
+      const int32_t reach = types_.get(reg_.get<CUnit>(o.target).type).radius + 200;
+      if (distance(p.x - tp.x, p.y - tp.y) <= static_cast<uint32_t>(reach)) {
+        arrivals.push_back({u, o.target});
+      } else {
+        const CMover& m = reg_.get<CMover>(u);
+        if (!m.active && !m.request && (tick_ + e) % 15 == 0) requestPath(u, {tp.x, tp.y});
+      }
+      continue;
+    }
     // Close enough when standing next to the footprint (on it, for a trench).
     const CStructure& st = reg_.get<CStructure>(o.target);
     const int32_t gx = std::max({0, st.tx * 256 - p.x, p.x - (st.tx + st.w) * 256});
@@ -516,10 +565,14 @@ void Simulation::stepGarrisons() {
       }
   }
   for (Entity u : evict) {
+    const Entity b = reg_.get<CGarrisoned>(u).building;
+    const bool carrier = reg_.alive(b) && !reg_.has<CStructure>(b);
+    Vec2i shore;
+    const bool ashore = carrier && transportExit(b, shore);
     leaveBuilding(u);
-    // Caught in the collapse.
     CUnit& cu = reg_.get<CUnit>(u);
-    damage(u.index, types_.get(cu.type).maxHealth * 30, kNullEntity);
+    // A transport knocked out (9.18): the men bail out hurt - or go down with it at sea. Else caught in the collapse.
+    damage(u.index, types_.get(cu.type).maxHealth * (carrier && ashore ? 50 : 30), kNullEntity);
   }
 }
 

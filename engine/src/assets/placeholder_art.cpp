@@ -1183,7 +1183,8 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
                             PropSpec{PropKind::JungleTree, &makeJungleTree, 4}, PropSpec{PropKind::Debris, &makeDebris, 4},
                             PropSpec{PropKind::SandRock, &makeSandRock, 3}, PropSpec{PropKind::Stump, &makeStump, 3},
                             PropSpec{PropKind::Logs, &makeLogs, 3}, PropSpec{PropKind::Haystack, &makeHaystack, 3},
-                            PropSpec{PropKind::Crates, &makeCrates, 4}, PropSpec{PropKind::Fence, &makeFence, 3}}) {
+                            PropSpec{PropKind::Crates, &makeCrates, 4}, PropSpec{PropKind::Fence, &makeFence, 3},
+                            PropSpec{PropKind::Undergrowth, &makeUndergrowth, 4}}) {
     for (int v = 0; v < p.variants; ++v) {
       const VoxelModel m = p.make(v);
       BakeOptions o;

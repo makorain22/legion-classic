@@ -2575,6 +2575,8 @@ void GameScene::drawUnits(const RectF& view) {
     const CPrevPosition& prev = reg.pool<CPrevPosition>().get(e);
     float ulx = prev.x + (p.x - prev.x) * alpha_, uly = prev.y + (p.y - prev.y) * alpha_;
     float uh = surfaceHeight(ulx, uly);  // up on the deck when crossing a bridge
+    // An amphibian afloat (9.18): on the water, the hull a little under it.
+    if (def.locomotor == Locomotor::Amphibious && map_.waterLevel() > 0) uh = std::max(uh, map_.waterLevel() - 5.0f);
     const bool bridge = u.type < bridgeTypes_.size() && bridgeTypes_[u.type];
     if (bridge) {
       // Laid level across the river, its piers reaching down into the water;

@@ -88,6 +88,17 @@ bool FactionRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
       }
       if (f.contains("theme")) d.theme = f["theme"];
       if (f.contains("look")) d.look = f["look"];
+      if (f.contains("biomeLooks")) {
+        if (!f["biomeLooks"].is_object() || d.look.is_null()) {
+          error = "faction '" + d.id + "': \"biomeLooks\" is an object of looks by biome, beside a \"look\"";
+          return false;
+        }
+        for (const auto& [biome, part] : f["biomeLooks"].items()) {
+          nlohmann::json merged = d.look;
+          merged.merge_patch(part);
+          d.biomeLooks.push_back({biome, merged});
+        }
+      }
     } catch (const nlohmann::json::exception& e) {
       error = "faction '" + d.id + "': " + e.what();
       return false;

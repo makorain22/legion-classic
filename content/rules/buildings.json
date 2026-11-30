@@ -3032,6 +3032,399 @@
       "requires": [
         "fra_factory"
       ]
+    },
+    {
+      "id": "jpn_yard",
+      "base": "gbr_yard",
+      "faction": "jpn",
+      "name": "Construction Yard"
+    },
+    {
+      "id": "jpn_power",
+      "base": "gbr_power",
+      "faction": "jpn",
+      "name": "Generator House",
+      "requires": [
+        "jpn_yard"
+      ]
+    },
+    {
+      "id": "jpn_depot",
+      "base": "gbr_depot",
+      "faction": "jpn",
+      "name": "Fuel Dump",
+      "requires": [
+        "jpn_warehouse"
+      ]
+    },
+    {
+      "id": "jpn_barracks",
+      "base": "gbr_barracks",
+      "faction": "jpn",
+      "name": "Barracks",
+      "requires": [
+        "jpn_power"
+      ],
+      "description": "Trains the infantry: riflemen, the Type 92 and knee-mortar teams, lunge-mine and satchel men, engineers and tree snipers."
+    },
+    {
+      "id": "jpn_factory",
+      "base": "gbr_factory",
+      "faction": "jpn",
+      "name": "Arsenal",
+      "requires": [
+        "jpn_warehouse"
+      ]
+    },
+    {
+      "id": "jpn_tower",
+      "base": "gbr_tower",
+      "faction": "jpn",
+      "name": "Lookout Tower",
+      "requires": [
+        "jpn_barracks"
+      ]
+    },
+    {
+      "id": "jpn_bunker",
+      "base": "gbr_bunker",
+      "faction": "jpn",
+      "name": "Log Bunker",
+      "requires": [
+        "jpn_barracks"
+      ]
+    },
+    {
+      "id": "jpn_atgun",
+      "base": "gbr_atgun",
+      "faction": "jpn",
+      "name": "47 mm Gun Pit",
+      "requires": [
+        "jpn_factory"
+      ]
+    },
+    {
+      "id": "jpn_sandbags",
+      "base": "gbr_sandbags",
+      "faction": "jpn",
+      "name": "Sandbags",
+      "requires": [
+        "jpn_yard"
+      ]
+    },
+    {
+      "id": "jpn_trench",
+      "base": "gbr_trench",
+      "faction": "jpn",
+      "name": "Foxhole",
+      "requires": [
+        "jpn_barracks"
+      ]
+    },
+    {
+      "id": "jpn_wire",
+      "base": "gbr_wire",
+      "faction": "jpn",
+      "name": "Barbed Wire",
+      "requires": [
+        "jpn_yard"
+      ]
+    },
+    {
+      "id": "jpn_traps",
+      "base": "gbr_traps",
+      "faction": "jpn",
+      "name": "Log Obstacles",
+      "requires": [
+        "jpn_yard"
+      ]
+    },
+    {
+      "id": "jpn_mg_nest",
+      "base": "gbr_mg_nest",
+      "faction": "jpn",
+      "name": "Machine-Gun Nest",
+      "requires": [
+        "jpn_barracks"
+      ],
+      "weapons": [
+        "mg_type92"
+      ]
+    },
+    {
+      "id": "jpn_howitzer_pit",
+      "base": "gbr_howitzer_pit",
+      "faction": "jpn",
+      "name": "15 cm Howitzer Pit",
+      "requires": [
+        "jpn_factory"
+      ]
+    },
+    {
+      "id": "jpn_post",
+      "base": "gbr_post",
+      "faction": "jpn",
+      "name": "Field Post Office",
+      "requires": [
+        "jpn_power"
+      ]
+    },
+    {
+      "id": "jpn_warehouse",
+      "base": "gbr_warehouse",
+      "faction": "jpn",
+      "name": "Supply Depot",
+      "requires": [
+        "jpn_post"
+      ]
+    },
+    {
+      "id": "jpn_office",
+      "base": "gbr_office",
+      "faction": "jpn",
+      "name": "Logistics Office",
+      "freeUnit": "jpn_supply_truck"
+    },
+    {
+      "id": "jpn_air_post",
+      "base": "gbr_air_post",
+      "faction": "jpn",
+      "name": "Liaison Post",
+      "requires": [
+        "jpn_factory"
+      ],
+      "description": "A radio post in touch with the army and navy air forces and the fleet: unlocks and recharges the call-ins."
+    },
+    {
+      "id": "jpn_flak",
+      "base": "gbr_flak",
+      "faction": "jpn",
+      "name": "25 mm AA Gun Pit",
+      "requires": [
+        "jpn_barracks"
+      ]
+    },
+    {
+      "id": "jpn_mines_ap",
+      "base": "gbr_mines_ap",
+      "faction": "jpn",
+      "name": "Type 93 mines",
+      "requires": [
+        "jpn_barracks"
+      ]
+    },
+    {
+      "id": "jpn_mines_at",
+      "base": "gbr_mines_at",
+      "faction": "jpn",
+      "name": "Type 99 magnetic mines",
+      "requires": [
+        "jpn_factory"
+      ]
+    },
+    {
+      "id": "jpn_spider_hole",
+      "base": "gbr_trench",
+      "faction": "jpn",
+      "name": "Spider Hole",
+      "model": "trench",
+      "garrison": 2,
+      "cover": 70,
+      "cost": 25,
+      "blocks": [],
+      "requires": [
+        "jpn_barracks"
+      ],
+      "spiderHole": {
+        "reveal": 2.0,
+        "tunnel": 14
+      },
+      "description": "A covered hole for two men, its lid of earth and leaves: the enemy sees neither it nor the men in it until he is almost on top of it, or until they open fire. Holes within 14 tiles of each other are joined by tunnels: men in one ordered into another go underground."
+    },
+    {
+      "id": "usmc_yard",
+      "base": "usa_yard",
+      "faction": "usmc",
+      "name": "Construction Yard"
+    },
+    {
+      "id": "usmc_power",
+      "base": "usa_power",
+      "faction": "usmc",
+      "name": "Generator Station",
+      "requires": [
+        "usmc_yard"
+      ]
+    },
+    {
+      "id": "usmc_depot",
+      "base": "usa_depot",
+      "faction": "usmc",
+      "name": "Fuel Dump",
+      "requires": [
+        "usmc_warehouse"
+      ]
+    },
+    {
+      "id": "usmc_barracks",
+      "base": "usa_barracks",
+      "faction": "usmc",
+      "name": "Tent Camp",
+      "requires": [
+        "usmc_power"
+      ],
+      "description": "A camp of pyramidal tents that trains the Marines: riflemen, BAR, machine-gun, bazooka, flamethrower and demolition teams, pioneers and scout-snipers."
+    },
+    {
+      "id": "usmc_factory",
+      "base": "usa_factory",
+      "faction": "usmc",
+      "name": "Motor Pool",
+      "requires": [
+        "usmc_warehouse"
+      ]
+    },
+    {
+      "id": "usmc_tower",
+      "base": "usa_tower",
+      "faction": "usmc",
+      "name": "Observation Post",
+      "requires": [
+        "usmc_barracks"
+      ]
+    },
+    {
+      "id": "usmc_bunker",
+      "base": "usa_bunker",
+      "faction": "usmc",
+      "name": "Coconut-Log Pillbox",
+      "requires": [
+        "usmc_barracks"
+      ]
+    },
+    {
+      "id": "usmc_atgun",
+      "base": "usa_atgun",
+      "faction": "usmc",
+      "name": "37 mm Gun Pit",
+      "requires": [
+        "usmc_factory"
+      ]
+    },
+    {
+      "id": "usmc_sandbags",
+      "base": "usa_sandbags",
+      "faction": "usmc",
+      "name": "Sandbags",
+      "requires": [
+        "usmc_yard"
+      ]
+    },
+    {
+      "id": "usmc_trench",
+      "base": "usa_trench",
+      "faction": "usmc",
+      "name": "Foxhole",
+      "requires": [
+        "usmc_barracks"
+      ]
+    },
+    {
+      "id": "usmc_wire",
+      "base": "usa_wire",
+      "faction": "usmc",
+      "name": "Concertina Wire",
+      "requires": [
+        "usmc_yard"
+      ]
+    },
+    {
+      "id": "usmc_traps",
+      "base": "usa_traps",
+      "faction": "usmc",
+      "name": "Beach Obstacles",
+      "requires": [
+        "usmc_yard"
+      ]
+    },
+    {
+      "id": "usmc_mg_nest",
+      "base": "usa_mg_nest",
+      "faction": "usmc",
+      "name": ".50 cal Nest",
+      "requires": [
+        "usmc_barracks"
+      ]
+    },
+    {
+      "id": "usmc_howitzer_pit",
+      "base": "usa_howitzer_pit",
+      "faction": "usmc",
+      "name": "155 mm Howitzer Pit",
+      "requires": [
+        "usmc_factory"
+      ]
+    },
+    {
+      "id": "usmc_post",
+      "base": "usa_post",
+      "faction": "usmc",
+      "name": "Post Office",
+      "requires": [
+        "usmc_power"
+      ]
+    },
+    {
+      "id": "usmc_warehouse",
+      "base": "usa_warehouse",
+      "faction": "usmc",
+      "name": "Shore Party Dump",
+      "requires": [
+        "usmc_post"
+      ]
+    },
+    {
+      "id": "usmc_office",
+      "base": "usa_office",
+      "faction": "usmc",
+      "name": "Logistics Office",
+      "freeUnit": "usmc_supply_truck"
+    },
+    {
+      "id": "usmc_air_post",
+      "base": "usa_air_post",
+      "faction": "usmc",
+      "name": "Air Liaison Team",
+      "requires": [
+        "usmc_factory"
+      ]
+    },
+    {
+      "id": "usmc_flak",
+      "base": "usa_flak",
+      "faction": "usmc",
+      "name": "40 mm Bofors Pit",
+      "requires": [
+        "usmc_barracks"
+      ]
+    },
+    {
+      "id": "usmc_mines_ap",
+      "base": "usa_mines_ap",
+      "faction": "usmc",
+      "name": "M2 bounding mines",
+      "requires": [
+        "usmc_barracks"
+      ]
+    },
+    {
+      "id": "usmc_mines_at",
+      "base": "usa_mines_at",
+      "faction": "usmc",
+      "name": "M1A1 anti-tank mines",
+      "requires": [
+        "usmc_factory"
+      ]
     }
   ],
   "support": [
@@ -3815,6 +4208,205 @@
         "fra_halftrack*1"
       ],
       "model": "fra_landing_craft"
+    },
+    {
+      "id": "jpn_recon",
+      "base": "gbr_recon",
+      "faction": "jpn",
+      "requires": [
+        "jpn_air_post"
+      ],
+      "name": "Dinah reconnaissance",
+      "description": "A Ki-46 flies over the target: for a while your side sees everything there, men hidden in woods included."
+    },
+    {
+      "id": "jpn_attack",
+      "base": "gbr_attack",
+      "faction": "jpn",
+      "requires": [
+        "jpn_air_post"
+      ],
+      "name": "Val dive-bombing",
+      "description": "Aichi D3A dive bombers hit one point hard: a tank, a gun, a strongpoint.",
+      "weapon": "bomb_250",
+      "shots": 1
+    },
+    {
+      "id": "jpn_bombing",
+      "base": "gbr_bombing",
+      "faction": "jpn",
+      "requires": [
+        "jpn_air_post"
+      ],
+      "name": "Betty bombing raid",
+      "description": "G4M bombers lay their bombs along a line. Drag to choose it - and keep your own men clear."
+    },
+    {
+      "id": "jpn_strafing",
+      "base": "gbr_strafing",
+      "faction": "jpn",
+      "requires": [
+        "jpn_air_post"
+      ],
+      "name": "Zero strafing run",
+      "description": "A6M Zeros rake a line with cannon and machine guns: deadly to men and lorries in the open. Drag to choose the line."
+    },
+    {
+      "id": "jpn_paradrop",
+      "base": "gbr_paradrop",
+      "faction": "jpn",
+      "requires": [
+        "jpn_air_post"
+      ],
+      "name": "Teishin paratroopers",
+      "description": "The army's raiding paratroopers drop where you point: riflemen, machine guns and lunge-mine men.",
+      "units": [
+        "jpn_rifleman*8",
+        "jpn_mg_team*2",
+        "jpn_lunge*2"
+      ]
+    },
+    {
+      "id": "jpn_supply",
+      "base": "gbr_supply",
+      "faction": "jpn",
+      "requires": [
+        "jpn_air_post"
+      ],
+      "name": "Ki-57 supply drop",
+      "description": "Transports drop crates of supplies. Whoever reaches a crate first takes it - keep the drop zone safe."
+    },
+    {
+      "id": "jpn_naval",
+      "base": "gbr_naval",
+      "faction": "jpn",
+      "requires": [
+        "jpn_air_post"
+      ],
+      "name": "IJN destroyer",
+      "description": "A destroyer of the Imperial Navy off the coast shells the target. Only within reach of the open sea.",
+      "model": "jpn_warship"
+    },
+    {
+      "id": "jpn_landing",
+      "base": "gbr_landing",
+      "faction": "jpn",
+      "requires": [
+        "jpn_air_post"
+      ],
+      "name": "Daihatsu landing",
+      "description": "Landing barges put the naval landing force ashore on the beach nearest the target, with a Ha-Go. Only where there is open sea and a beach.",
+      "units": [
+        "jpn_snlf*8",
+        "jpn_rifleman*6",
+        "jpn_mg_team*2",
+        "jpn_light_tank*1"
+      ],
+      "model": "jpn_landing_craft"
+    },
+    {
+      "id": "usmc_recon",
+      "base": "gbr_recon",
+      "faction": "usmc",
+      "requires": [
+        "usmc_air_post"
+      ],
+      "name": "Avenger reconnaissance",
+      "description": "A TBF Avenger off the carriers flies over the target: for a while your side sees everything there, men hidden in woods and spider holes' mouths included."
+    },
+    {
+      "id": "usmc_attack",
+      "base": "gbr_attack",
+      "faction": "usmc",
+      "requires": [
+        "usmc_air_post"
+      ],
+      "name": "Corsair rocket attack",
+      "description": "Marine F4U Corsairs dive on one point with rockets and napalm: a bunker, a gun, a tank."
+    },
+    {
+      "id": "usmc_bombing",
+      "base": "gbr_bombing",
+      "faction": "usmc",
+      "requires": [
+        "usmc_air_post"
+      ],
+      "name": "Dauntless dive-bombing",
+      "description": "SBD Dauntlesses lay their bombs along a line. Drag to choose it - and keep your own men clear.",
+      "planes": 4,
+      "shots": 4,
+      "weapon": "bomb_500",
+      "cost": 1300
+    },
+    {
+      "id": "usmc_strafing",
+      "base": "gbr_strafing",
+      "faction": "usmc",
+      "requires": [
+        "usmc_air_post"
+      ],
+      "name": "Hellcat strafing run",
+      "description": "F6F Hellcats rake a line with their .50s: deadly to men in the open. Drag to choose the line.",
+      "weapon": "strafe_mg",
+      "shots": 14
+    },
+    {
+      "id": "usmc_paradrop",
+      "base": "gbr_paradrop",
+      "faction": "usmc",
+      "requires": [
+        "usmc_air_post"
+      ],
+      "name": "Paramarine drop",
+      "description": "The Marine parachute battalion drops a platoon where you point.",
+      "units": [
+        "usmc_rifleman*8",
+        "usmc_bar_team*2",
+        "usmc_flamethrower*1",
+        "usmc_at_team*1"
+      ]
+    },
+    {
+      "id": "usmc_supply",
+      "base": "gbr_supply",
+      "faction": "usmc",
+      "requires": [
+        "usmc_air_post"
+      ],
+      "name": "Skytrain supply drop",
+      "description": "C-47s drop crates of supplies. Whoever reaches a crate first takes it - keep the drop zone safe.",
+      "crates": 5
+    },
+    {
+      "id": "usmc_naval",
+      "base": "gbr_naval",
+      "faction": "usmc",
+      "requires": [
+        "usmc_air_post"
+      ],
+      "name": "Battleship bombardment",
+      "description": "The old battleships off the coast fire their 14-inch guns on the target: longer and heavier than a destroyer's shoot. Only within reach of the open sea.",
+      "shots": 24,
+      "duration": 26,
+      "cost": 1300,
+      "model": "usmc_warship"
+    },
+    {
+      "id": "usmc_landing",
+      "base": "gbr_landing",
+      "faction": "usmc",
+      "requires": [
+        "usmc_air_post"
+      ],
+      "name": "Amtrac wave",
+      "description": "A wave of amtracs swims in over the reef and puts a company ashore on the beach nearest the target, flamethrowers with them; the amtracs stay. Only where there is open sea and a beach.",
+      "units": [
+        "usmc_rifleman*10",
+        "usmc_bar_team*2",
+        "usmc_flamethrower*2",
+        "usmc_amtrac*2"
+      ],
+      "model": "usmc_landing_craft"
     }
   ]
 }

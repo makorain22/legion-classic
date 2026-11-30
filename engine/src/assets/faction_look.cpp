@@ -6,7 +6,8 @@
 namespace pioneer {
 
 namespace {
-const char* const kStyleIds[] = {"german", "soviet", "british", "american"};
+const char* const kStyleIds[] = {"german", "soviet", "british", "american", "japanese"};
+constexpr size_t kStyles = sizeof(kStyleIds) / sizeof(kStyleIds[0]);
 
 bool readColour(const nlohmann::json& j, const char* key, Rgba& out, std::string& error) {
   if (!j.contains(key)) return true;
@@ -47,10 +48,10 @@ bool readName(const nlohmann::json& j, const char* key, const char* const (&name
 }
 }  // namespace
 
-const char* artStyleId(ArtStyle s) { return kStyleIds[static_cast<size_t>(s) % 4]; }
+const char* artStyleId(ArtStyle s) { return kStyleIds[static_cast<size_t>(s) % kStyles]; }
 
 bool artStyleFromId(const std::string& id, ArtStyle& out) {
-  for (size_t i = 0; i < 4; ++i)
+  for (size_t i = 0; i < kStyles; ++i)
     if (id == kStyleIds[i]) {
       out = static_cast<ArtStyle>(i);
       return true;
@@ -66,11 +67,11 @@ bool factionLookFromJson(const std::string& id, const nlohmann::json& j, Faction
     error = "\"look\" must be an object";
     return false;
   }
-  static const char* const helmets[] = {"flared", "round", "brodie", "m1"};
+  static const char* const helmets[] = {"flared", "round", "brodie", "m1", "type90"};
   static const char* const hats[] = {"cap", "padded", "beret", "tanker"};
   static const char* const antiTank[] = {"rocket", "rifle", "bazooka"};
   static const char* const marks[] = {"none",    "cross", "star",     "flash",   "white_star",
-                                      "roundel", "star_bar", "maple", "lorraine", "cocarde"};
+                                      "roundel", "star_bar", "maple", "lorraine", "cocarde", "sun"};
   if (!readColour(j, "base", out.base, error) || !readColour(j, "uniform", out.uniform, error) ||
       !readColour(j, "helmet", out.helmet, error) || !readColour(j, "webbing", out.webbing, error) ||
       !readColour(j, "blanket", out.blanket, error) || !readColour(j, "cap", out.cap, error) ||
@@ -85,7 +86,7 @@ bool factionLookFromJson(const std::string& id, const nlohmann::json& j, Faction
     return false;
   // Two colours: "camouflage" paints patches of them over the base colour;
   // "fade" (plain paint) uses them only for faded and touched-up spots.
-  for (const char* key : {"fade", "camouflage"}) {
+  for (const char* key : {"fade", "camouflage", "helmetCover"}) {
     if (!j.contains(key) || j[key].is_null()) continue;
     const nlohmann::json& c = j[key];
     if (!c.is_array() || c.size() != 2) {
@@ -93,11 +94,13 @@ bool factionLookFromJson(const std::string& id, const nlohmann::json& j, Faction
       return false;
     }
     const nlohmann::json pair = {{"a", c[0]}, {"b", c[1]}};
-    if (!readColour(pair, "a", out.camoA, error) || !readColour(pair, "b", out.camoB, error)) {
+    const bool cover = std::string(key) == "helmetCover";
+    if (!readColour(pair, "a", cover ? out.coverA : out.camoA, error) || !readColour(pair, "b", cover ? out.coverB : out.camoB, error)) {
       error = std::string("\"") + key + "\": " + error;
       return false;
     }
     if (std::string(key) == "camouflage") out.camo = true;
+    if (cover) out.helmetCover = true;
   }
   if (j.contains("families")) {
     if (!j["families"].is_object()) {
@@ -107,7 +110,7 @@ bool factionLookFromJson(const std::string& id, const nlohmann::json& j, Faction
     for (auto it = j["families"].begin(); it != j["families"].end(); ++it) {
       ArtStyle st;
       if (!it.value().is_string() || !artStyleFromId(it.value().get<std::string>(), st)) {
-        error = "\"families\": '" + it.key() + "' needs one of german, soviet, british, american";
+        error = "\"families\": '" + it.key() + "' needs one of german, soviet, british, american, japanese";
         return false;
       }
       out.families.emplace_back(it.key(), st);

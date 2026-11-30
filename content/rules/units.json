@@ -2061,6 +2061,515 @@
       "deploysTo": "fra_yard",
       "name": "Construction Truck",
       "description": "Unfolds into a Construction Yard where it is deployed. The heart of a base: guard it."
+    },
+    {
+      "id": "jpn_rifleman",
+      "base": "gbr_rifleman",
+      "faction": "jpn",
+      "requires": [],
+      "weapons": [
+        "rifle_arisaka"
+      ],
+      "cost": 9,
+      "nightSight": 40,
+      "abilities": [
+        "grenade",
+        "sprint",
+        "banzai",
+        "dig_in"
+      ],
+      "name": "Infantryman",
+      "description": "A soldier of the Imperial Army with the long Arisaka and its bayonet: hardy, trained to fight at night and in the jungle, and ready to charge when the order comes."
+    },
+    {
+      "id": "jpn_snlf",
+      "base": "gbr_rifleman",
+      "faction": "jpn",
+      "requires": [
+        "jpn_tower"
+      ],
+      "weapons": [
+        "smg_type100"
+      ],
+      "health": 110,
+      "cost": 15,
+      "buildTime": 2,
+      "nightSight": 40,
+      "aiWeight": 3,
+      "abilities": [
+        "grenade",
+        "sprint",
+        "banzai",
+        "dig_in"
+      ],
+      "name": "Naval Landing Force",
+      "description": "Rikusentai of the Special Naval Landing Forces: picked men with submachine guns, the navy's own infantry for landings and the defence of the islands."
+    },
+    {
+      "id": "jpn_mg_team",
+      "base": "gbr_mg_team",
+      "faction": "jpn",
+      "requires": [],
+      "weapons": [
+        "mg_type92"
+      ],
+      "speed": 8,
+      "health": 115,
+      "cost": 42,
+      "name": "Type 92 Machine-Gun Team",
+      "description": "The heavy Type 92 on its tripod - slow-firing, steady and accurate, with a range that reaches across a jungle clearing."
+    },
+    {
+      "id": "jpn_knee_mortar",
+      "base": "gbr_mg_team",
+      "faction": "jpn",
+      "model": "knee_mortar",
+      "requires": [],
+      "weapons": [
+        "knee_mortar"
+      ],
+      "cost": 35,
+      "buildTime": 3,
+      "nato": "mg",
+      "aiWeight": 2,
+      "abilities": [
+        "dig_in",
+        "sprint"
+      ],
+      "name": "Grenade Discharger Team",
+      "description": "The Type 89 'knee mortar' and its loader: lobs grenades over cover and into foxholes from beyond hand-grenade range."
+    },
+    {
+      "id": "jpn_lunge",
+      "base": "gbr_at_team",
+      "faction": "jpn",
+      "model": "lunge_mine",
+      "requires": [],
+      "weapons": [
+        "lunge_mine"
+      ],
+      "speed": 11,
+      "health": 90,
+      "cost": 20,
+      "buildTime": 2,
+      "aiWeight": 3,
+      "abilities": [
+        "sprint",
+        "banzai"
+      ],
+      "name": "Lunge Mine Man",
+      "description": "A shaped charge on the end of a pole, driven into a tank's side: it goes through any armour - and the man goes with it."
+    },
+    {
+      "id": "jpn_satchel",
+      "base": "gbr_at_team",
+      "faction": "jpn",
+      "model": "satchel",
+      "requires": [
+        "jpn_tower"
+      ],
+      "weapons": [
+        "satchel_charge"
+      ],
+      "cost": 30,
+      "buildTime": 2.5,
+      "nato": "engineer",
+      "aiWeight": 2,
+      "abilities": [
+        "grenade",
+        "sprint",
+        "dig_in"
+      ],
+      "name": "Satchel Charge Team",
+      "description": "Men who creep up to a tank, a bunker or a gun and leave a charge on it. Deadly to anything that lets them close."
+    },
+    {
+      "id": "jpn_engineer",
+      "base": "gbr_engineer",
+      "faction": "jpn",
+      "requires": [],
+      "name": "Engineer",
+      "description": "Builds field works and spider holes, repairs vehicles and buildings, lays and lifts mines. Unarmed."
+    },
+    {
+      "id": "jpn_sniper",
+      "base": "gbr_sniper",
+      "faction": "jpn",
+      "model": "tree_sniper",
+      "requires": [
+        "jpn_tower"
+      ],
+      "stayHidden": true,
+      "nightSight": 50,
+      "name": "Tree Sniper",
+      "description": "A marksman tied into the top of a palm or a jungle tree with his rifle and a bag of rice. In woods and jungle he stays hidden when he fires; only men who come within a few paces, or scouts, find him."
+    },
+    {
+      "id": "jpn_scout_car",
+      "base": "gbr_scout_car",
+      "faction": "jpn",
+      "locomotor": "tracked",
+      "armor": "light",
+      "weapons": [
+        "cannon_37"
+      ],
+      "speed": 30,
+      "health": 100,
+      "sight": 40,
+      "cost": 380,
+      "name": "Type 97 Te-Ke",
+      "description": "A tankette: two men, a 37 mm and just enough armour against rifles. Scouts, raids and carries the fight to the infantry."
+    },
+    {
+      "id": "jpn_halftrack",
+      "base": "gbr_halftrack",
+      "faction": "jpn",
+      "cost": 420,
+      "health": 120,
+      "name": "Type 1 Ho-Ha",
+      "description": "The army's armoured half-track: a machine gun, room for a squad, and thin plates that keep out rifle fire."
+    },
+    {
+      "id": "jpn_light_tank",
+      "base": "gbr_light_tank",
+      "faction": "jpn",
+      "weapons": [
+        "cannon_37",
+        "mg_light"
+      ],
+      "speed": 32,
+      "health": 160,
+      "cost": 480,
+      "buildTime": 11,
+      "aiWeight": 3,
+      "name": "Type 95 Ha-Go",
+      "description": "A light tank built for China and the jungle: quick and reliable, with a 37 mm that serves against infantry and light armour - and little against a Sherman."
+    },
+    {
+      "id": "jpn_medium_tank",
+      "base": "gbr_medium_tank",
+      "faction": "jpn",
+      "weapons": [
+        "cannon_47_type1",
+        "mg_light"
+      ],
+      "speed": 20,
+      "health": 300,
+      "cost": 720,
+      "buildTime": 17,
+      "name": "Type 97 Chi-Ha",
+      "description": "The Shinhoto Chi-Ha with the high-velocity 47 mm: the army's main tank, riveted and thinly armoured but able to hurt a Stuart or a Sherman from the side."
+    },
+    {
+      "id": "jpn_tank_destroyer",
+      "base": "gbr_tank_destroyer",
+      "faction": "jpn",
+      "weapons": [
+        "cannon_75_type90"
+      ],
+      "armor": "light",
+      "health": 220,
+      "cost": 950,
+      "name": "Type 1 Ho-Ni I",
+      "description": "A 75 mm field gun in an open casemate on a Chi-Ha hull: a tank killer and a self-propelled gun in one. Its back and top are open: keep it out of reach of infantry."
+    },
+    {
+      "id": "jpn_artillery",
+      "base": "gbr_artillery",
+      "faction": "jpn",
+      "weapons": [
+        "gun_type92"
+      ],
+      "speed": 14,
+      "cost": 1100,
+      "name": "Type 92 10 cm Gun",
+      "description": "A long-barrelled 105 mm gun behind its tracked tractor: outranges most field guns. It must stop and set up to fire.",
+      "abilities": [
+        "smoke_barrage"
+      ]
+    },
+    {
+      "id": "jpn_recruit",
+      "base": "gbr_recruit",
+      "faction": "jpn",
+      "requires": [],
+      "nightSight": 30,
+      "abilities": [
+        "grenade",
+        "sprint",
+        "banzai"
+      ],
+      "name": "Reservists",
+      "description": "Called-up reservists and labour troops with a few weeks' training and older rifles. They hold a line - and charge with the rest."
+    },
+    {
+      "id": "jpn_supply_truck",
+      "base": "gbr_supply_truck",
+      "faction": "jpn",
+      "requires": [],
+      "name": "Isuzu Lorry",
+      "description": "A Type 94 lorry between a logistics office and your headquarters, 400 supplies a trip. Unarmed: escort it."
+    },
+    {
+      "id": "jpn_mcv",
+      "base": "gbr_mcv",
+      "faction": "jpn",
+      "requires": [
+        "jpn_factory"
+      ],
+      "deploysTo": "jpn_yard",
+      "name": "Construction Lorry",
+      "description": "Unfolds into a Construction Yard where it is deployed. The heart of a base: guard it."
+    },
+    {
+      "id": "usmc_rifleman",
+      "base": "usa_rifleman",
+      "faction": "usmc",
+      "requires": [],
+      "health": 110,
+      "cost": 11,
+      "name": "Marine Rifleman",
+      "description": "A Marine with the Garand, his helmet in its camouflage cover: trained for the beach and the jungle, and for going forward under fire."
+    },
+    {
+      "id": "usmc_bar_team",
+      "base": "usa_bar_team",
+      "faction": "usmc",
+      "requires": [],
+      "name": "BAR Team",
+      "description": "The Browning Automatic Rifle at the heart of every Marine fire team, and the man who carries its magazines."
+    },
+    {
+      "id": "usmc_mg_team",
+      "base": "usa_mg_team",
+      "faction": "usmc",
+      "requires": [],
+      "name": ".30 cal Team",
+      "description": "A Browning machine gun and its crew: the base of fire for an assault on a ridge or a bunker line."
+    },
+    {
+      "id": "usmc_at_team",
+      "base": "usa_at_team",
+      "faction": "usmc",
+      "requires": [],
+      "name": "Bazooka Team",
+      "description": "The bazooka against tanks - and against pillboxes and caves, where the Marines used it most."
+    },
+    {
+      "id": "usmc_flamethrower",
+      "base": "gbr_at_team",
+      "faction": "usmc",
+      "model": "flamethrower",
+      "requires": [
+        "usmc_barracks"
+      ],
+      "weapons": [
+        "m2_flamethrower"
+      ],
+      "health": 95,
+      "cost": 40,
+      "buildTime": 3,
+      "nato": "infantry",
+      "aiWeight": 3,
+      "abilities": [
+        "sprint",
+        "dig_in"
+      ],
+      "name": "Flamethrower Team",
+      "description": "An M2 flamethrower and the rifleman covering him: burns men out of spider holes, bunkers and caves, where cover is no help against it."
+    },
+    {
+      "id": "usmc_demolition",
+      "base": "gbr_at_team",
+      "faction": "usmc",
+      "model": "satchel",
+      "requires": [
+        "usmc_tower"
+      ],
+      "weapons": [
+        "satchel_demo"
+      ],
+      "cost": 35,
+      "buildTime": 3,
+      "nato": "engineer",
+      "aiWeight": 2,
+      "abilities": [
+        "smoke_grenade",
+        "sprint"
+      ],
+      "name": "Demolition Team",
+      "description": "Assault engineers with satchel charges and pole charges: the other half of the 'blowtorch and corkscrew' that cleared the island bunkers."
+    },
+    {
+      "id": "usmc_engineer",
+      "base": "usa_engineer",
+      "faction": "usmc",
+      "requires": [],
+      "name": "Pioneer",
+      "description": "Shore party and combat engineers: builds field works, repairs vehicles and buildings, lays and lifts mines. Unarmed."
+    },
+    {
+      "id": "usmc_sniper",
+      "base": "usa_sniper",
+      "faction": "usmc",
+      "requires": [
+        "usmc_tower"
+      ],
+      "name": "Scout-Sniper",
+      "description": "A scout-sniper with the scoped Springfield: watches, reports and picks off the enemy's snipers."
+    },
+    {
+      "id": "usmc_halftrack",
+      "base": "usa_halftrack",
+      "faction": "usmc",
+      "requires": [],
+      "name": "M3 Half-track",
+      "description": "A half-track with a .50: fast on the roads and the airstrips, carries the fight forward."
+    },
+    {
+      "id": "usmc_amtrac",
+      "base": "gbr_halftrack",
+      "faction": "usmc",
+      "model": "amtrac",
+      "locomotor": "amphibious",
+      "garrison": 6,
+      "weapons": [
+        "mg_50cal"
+      ],
+      "speed": 22,
+      "health": 220,
+      "radius": 104,
+      "turnTicks": 2,
+      "cost": 520,
+      "buildTime": 13,
+      "aiWeight": 2,
+      "escort": {
+        "radius": 2.0,
+        "cover": 25
+      },
+      "requires": [
+        "usmc_warehouse"
+      ],
+      "name": "LVT-4 Amtrac",
+      "description": "An amphibious tractor: swims from the ships over the reef and up the beach, six men aboard (order them in like a building; E to get out on dry ground). Men beside it walk in its lee."
+    },
+    {
+      "id": "usmc_amtank",
+      "base": "gbr_light_tank",
+      "faction": "usmc",
+      "model": "amtank",
+      "locomotor": "amphibious",
+      "weapons": [
+        "howitzer_75_pack",
+        "mg_50cal"
+      ],
+      "armor": "light",
+      "speed": 20,
+      "health": 230,
+      "radius": 100,
+      "cost": 680,
+      "buildTime": 15,
+      "aiWeight": 2,
+      "requires": [
+        "usmc_warehouse"
+      ],
+      "name": "LVT(A)-4 Amtank",
+      "description": "An amtrac decked over with a 75 mm howitzer in an open turret: swims in with the first wave and shells the beach defences point-blank."
+    },
+    {
+      "id": "usmc_medium_tank",
+      "base": "usa_medium_tank",
+      "faction": "usmc",
+      "model": "sherman_usmc",
+      "requires": [
+        "usmc_warehouse"
+      ],
+      "name": "M4A2 Sherman",
+      "description": "The Marines' Sherman: diesel, wading trunks for the run in, and planks bolted to the sides against mines and charges planted by hand.",
+      "cost": 800
+    },
+    {
+      "id": "usmc_zippo",
+      "base": "usa_medium_tank",
+      "faction": "usmc",
+      "model": "zippo",
+      "weapons": [
+        "zippo_flame",
+        "mg_light"
+      ],
+      "cost": 880,
+      "buildTime": 20,
+      "aiWeight": 2,
+      "requires": [
+        "usmc_warehouse",
+        "usmc_tower"
+      ],
+      "name": "M4A3R3 Zippo",
+      "description": "A Sherman with a flame gun in place of the 75: burns out bunkers, caves and spider holes from beyond the reach of a lunge mine."
+    },
+    {
+      "id": "usmc_gmc",
+      "base": "usa_halftrack",
+      "faction": "usmc",
+      "weapons": [
+        "cannon_75m3"
+      ],
+      "nato": "antitank_armour",
+      "health": 140,
+      "cost": 700,
+      "buildTime": 14,
+      "aiWeight": 2,
+      "requires": [
+        "usmc_warehouse"
+      ],
+      "group": "Support",
+      "name": "M3 75 mm GMC",
+      "description": "A half-track with a 75 mm field gun behind a shield: the Marines' tank destroyer, and a gun that knocks out bunkers from the side."
+    },
+    {
+      "id": "usmc_artillery",
+      "base": "usa_artillery",
+      "faction": "usmc",
+      "requires": [
+        "usmc_tower"
+      ],
+      "name": "M7 Priest",
+      "description": "The 105 mm on a Sherman chassis: the Marine regiments' close support ashore."
+    },
+    {
+      "id": "usmc_scout_car",
+      "base": "usa_scout_car",
+      "faction": "usmc",
+      "requires": [],
+      "name": "M8 Greyhound",
+      "description": "A fast six-wheeled armoured car with a 37 mm: for the roads and the airstrips."
+    },
+    {
+      "id": "usmc_replacement",
+      "base": "usa_replacement",
+      "faction": "usmc",
+      "requires": [],
+      "name": "Replacements",
+      "description": "Fresh Marines from the replacement drafts: green, but Marines."
+    },
+    {
+      "id": "usmc_supply_truck",
+      "base": "usa_supply_truck",
+      "faction": "usmc",
+      "requires": [],
+      "name": "Supply Truck",
+      "description": "A truck between a logistics office and your headquarters, 400 supplies a trip. Unarmed: escort it."
+    },
+    {
+      "id": "usmc_mcv",
+      "base": "usa_mcv",
+      "faction": "usmc",
+      "requires": [
+        "usmc_factory"
+      ],
+      "deploysTo": "usmc_yard",
+      "name": "Construction Truck",
+      "description": "Unfolds into a Construction Yard where it is deployed. The heart of a base: guard it."
     }
   ],
   "abilities": [
@@ -2156,6 +2665,17 @@
       "range": 10,
       "cooldown": 80,
       "description": "The goumiers rush the point, knives out: sixty per cent faster for six seconds, deaf to fire, and half as hard again at close quarters. Best from cover, best at night."
+    },
+    {
+      "id": "banzai",
+      "name": "Banzai charge",
+      "icon": "Charge",
+      "kind": "charge",
+      "percent": 70,
+      "duration": 8,
+      "range": 14,
+      "cooldown": 90,
+      "description": "The men charge the point with a great shout: seventy per cent faster for eight seconds, deaf to fire, and half as hard again at close quarters. Terrifying - and costly against a line that holds."
     }
   ]
 }

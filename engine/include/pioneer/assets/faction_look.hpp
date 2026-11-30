@@ -13,7 +13,8 @@
 //     "helmetShape": "brodie", "crewHat": "beret", "antiTank": "rocket",
 //     "marking": "flash", "wingMarking": "roundel",   // also maple, lorraine, cocarde (9.17)
 //     "vehicles": "british", "aircraft": "british", "buildings": "british",
-//     "families": {"tank": "american"}               // one slot from another family
+//     "families": {"tank": "american"},              // one slot from another family
+//     "helmetCover": [[90, 104, 62], [120, 100, 66]]  // camouflage helmet covers (9.18)
 //   }
 //
 // Every model is baked once per look as "<model>@<faction id>".
@@ -31,16 +32,19 @@ namespace pioneer {
 
 // A family of designs: which tank a "tank" is, which aircraft fly, how the
 // base is built.
-enum class ArtStyle : uint8_t { German, Soviet, British, American, Count };
+// Japanese (9.18): Ha-Go, Chi-Ha and Ho-Ni, the Te-Ke, the Ho-Ha, Zeros and Bettys.
+enum class ArtStyle : uint8_t { German, Soviet, British, American, Japanese, Count };
 const char* artStyleId(ArtStyle s);  // "german"
 bool artStyleFromId(const std::string& id, ArtStyle& out);
 
-enum class HelmetShape : uint8_t { Flared, Round, Brodie, M1 };     // Stahlhelm, SSh-40, Brodie, M1
+// Type90 (9.18): the Japanese helmet, low and round with the star in front and a cloth neck flap.
+enum class HelmetShape : uint8_t { Flared, Round, Brodie, M1, Type90 };  // Stahlhelm, SSh-40, Brodie, M1, Type 90
 enum class CrewHat : uint8_t { Cap, Padded, Beret, Tanker };        // tank crews in their hatches
 enum class AntiTankKit : uint8_t { Rocket, Rifle, Bazooka };        // what an anti-tank team carries
 // Maple: a red maple leaf (Canadian); Lorraine: the Free French cross of Lorraine; Cocarde: the French roundel,
 // blue in the centre (9.17).
-enum class Marking : uint8_t { None, Cross, Star, Flash, WhiteStar, Roundel, StarBar, Maple, Lorraine, Cocarde };
+// Sun (9.18): the hinomaru, a red disc on white.
+enum class Marking : uint8_t { None, Cross, Star, Flash, WhiteStar, Roundel, StarBar, Maple, Lorraine, Cocarde, Sun };
 
 struct FactionLook {
   std::string id;  // the faction id: sprites are "<model>@<id>"
@@ -48,6 +52,9 @@ struct FactionLook {
   bool camo = false;  // camouflage patches over the base colour
   Rgba camoA{64, 74, 48, 255}, camoB{84, 58, 42, 255};
   Rgba webbing{56, 50, 40, 255}, blanket{86, 84, 70, 255}, cap{76, 80, 72, 255};
+  // Camouflage helmet covers (9.18, the Marines' reversible covers): two colours in blotches over the helmet.
+  bool helmetCover = false;
+  Rgba coverA{90, 104, 62, 255}, coverB{120, 100, 66, 255};
   HelmetShape helmetShape = HelmetShape::Flared;
   CrewHat crewHat = CrewHat::Cap;
   AntiTankKit antiTank = AntiTankKit::Rocket;

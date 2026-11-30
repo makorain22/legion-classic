@@ -330,12 +330,13 @@ one by id like any rule:
 | --- | --- |
 | `name`, `adjective`, `short`, `army` | "United States", "American", "US" (narrow buttons), "US Army". |
 | `playable` | Offered in the menus (false for civilians). |
-| `insignia` | The interface emblem: `cross`, `star`, `roundel`, `white_star`, `maple`, `lorraine` (9.17). |
+| `insignia` | The interface emblem: `cross`, `star`, `roundel`, `white_star`, `maple`, `lorraine` (9.17), `sun`, `anchor` (9.18). |
 | `voices` | A voice set of `audio/audio.json`. |
 | `music` | Battle tracks it favours (titles or file names). |
 | `doctrine` | How the computer fights with it: `infantryShare`, `waveScale`, `stream`, `fortify` (0-3), `raidSize`, `regroupLoss`, `guns`, `callIns` (0-3, 1 ordinary), `night` (0-3, 9.17: how much sooner it attacks once night or bad weather hides it - where the skirmish's *night and weather* option is on) and `weights` - preferences by unit id or model name, on top of each unit's `aiWeight`. |
 | `theme` | Interface colours, `[r, g, b]` or `[r, g, b, a]`: `plate`, `plateDark`, `plateLight`, `inset`, `brass`, `brassDim`, `stencil`, `stencilDim`, `stripe`, `stripeLight`. |
 | `look` | The voxel art (below). |
+| `biomeLooks` | Looks for one kind of country (9.18), by biome id (`temperate`, `winter`, `desert`, `tropical`, `urban`): each gives only what differs from `look` there. `{"tropical": {"uniform": [...], "helmetCover": [...]}}` is the US Army's Pacific look. Baked as `<model>@<faction>~<biome>` for the models the army fields, and used on maps of that biome. An army `"base"`d on another inherits them; `"biomeLooks": {"_remove": true}` drops them. |
 
 `look` dresses every built-in model for the army - each one is baked once per
 army as `<model>@<faction>`:
@@ -343,14 +344,16 @@ army as `<model>@<faction>`:
 * Colours: `base` (paint), `uniform`, `helmet`, `webbing`, `blanket`, `cap`;
   `camouflage` (two colours laid in patches) or `fade` (plain paint worn in
   two colours).
-* Kit: `helmetShape` (`flared`, `round`, `brodie`, `m1`), `crewHat` (`cap`,
+* `helmetCover` (9.18): two colours of camouflage helmet covers, laid in
+  blotches over the helmets (the Marines).
+* Kit: `helmetShape` (`flared`, `round`, `brodie`, `m1`, and since 9.18 `type90` - the Japanese helmet with its star and neck flap), `crewHat` (`cap`,
   `padded`, `beret`, `tanker`), `antiTank` (`rocket`, `rifle`, `bazooka`),
   `marking` and `wingMarking` (`cross`, `star`, `flash`, `white_star`,
   `roundel`, `star_bar`, and since 9.17 `maple`, `lorraine` - the cross of
   Lorraine, the tricolour on small vehicles - and `cocarde`, the French
-  roundel; `none`).
+  roundel; since 9.18 `sun`, the hinomaru; `none`).
 * Families of designs: `vehicles`, `aircraft` and `buildings` - `german`,
-  `soviet`, `british` or `american` - decide what a `tank`, a `halftrack`, a
+  `soviet`, `british`, `american` or (9.18) `japanese` - decide what a `tank`, a `halftrack`, a
   `plane_bomber` or a `barracks` looks like. `families` takes single slots from
   another family: a Commonwealth army in British kit with Shermans is
   `"vehicles": "british", "families": {"tank": "american"}`.
@@ -359,7 +362,8 @@ Models only one army fields (`firefly`, `sherman_76`, `calliope`, `m36`,
 `long_tom`, `bar_team`; since 9.17 `ram`, `kangaroo`, `wasp`, `marmon`,
 `somua`, `b1bis`, `m10`, and the men `digger` - slouch hat and Owen gun -,
 `gurkha`, `kepi` - the Legion's white kepi - and `goumier` - striped robe and
-turban -, each with its `_dug` and `_bags` posts) are named directly as a unit's `model` and baked only
+turban -; since 9.18 `amtrac`, `amtank`, `sherman_usmc`, `zippo`, and the men
+`lunge_mine`, `satchel`, `knee_mortar`, `tree_sniper` and `flamethrower` -, each man with his `_dug` and `_bags` posts) are named directly as a unit's `model` and baked only
 for the armies whose units use them. An army without a `look` borrows the
 first one; units of a faction the file doesn't list still play, with the
 default doctrine. `pioneer_tool validate` checks every look and doctrine.
@@ -436,6 +440,11 @@ computer player builds those by role and model.
 | `"flame": true` | a weapon | A flamethrower (9.17): drawn as a jet of fire with burning ground where it lands, and men in trenches, behind sandbags, dug in or in a building get no protection from it. Give it `"projectile": "shell"`, a short range and a little splash, and a warhead strong against infantry (the game's is `flame`). |
 | `"nightSight": percent` | a unit | Night-trained men (9.17): it keeps that share of the sight night and bad weather take away (60: at night, where others see 55 %, it sees 82 %). |
 | `"escort": {"radius": tiles, "cover": percent}` | a unit | An armoured carrier (9.17): friendly infantry within the radius (up to 6 tiles) take that much less damage. The best escort counts; they don't add up. |
+| `"expend": true` | a weapon | Used once and the man with it (9.18): a lunge mine. The firer dies with the shot. |
+| `"stayHidden": true` | a unit | A tree sniper (9.18): hidden in woods and jungle (at their edge too) and firing doesn't give him away; enemies within three tiles, or scouts, still find him. |
+| `"spiderHole": {"reveal": tiles, "tunnel": tiles}` | a fortification with `garrison` | A hidden position (9.18): the enemy sees neither it nor the men in it until one of his units comes within `reveal` tiles (up to 8), a scout sees it, or the men open fire (and for six seconds after). Holes of one side within `tunnel` tiles (up to 40) of each other are joined: men in one ordered to occupy another go underground and come up there, unable to fire for the time the crawl takes. Make it a trench piece (`"category": "fortification"`, `cover`, `garrison`, `"targetable": false`) to have the men sit in it. |
+| `"locomotor": "amphibious"` | a unit | Tracks on land, and swims in water of any depth (9.18): amphibious tractors. What stops tracks stops it. |
+| `"garrison": men` | a unit | A transport (9.18): infantry board it (an `Occupy` order on it), ride inside, and get out (`Unload`) only where there is dry ground beside it. Knocked out ashore, the men bail out at half health; sunk at sea, they are lost. |
 | `"mine": {"weapon": id, "against": "infantry" \| "vehicles" \| "any"}` | a fortification | A minefield: unseen by the enemy, goes off under the first enemy of that kind (then is gone); enemy engineers (`repair` > 0) lift it. Give it `"blocks": []`, `"autoTarget": false`, `"targetable": false`. |
 
 Indirect fire (shells reaching 12 tiles or more) gives the gun away to the

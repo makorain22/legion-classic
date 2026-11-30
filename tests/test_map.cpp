@@ -223,8 +223,52 @@ TEST_CASE("every map layout keeps the starts dry and joined up") {
   // Every layout looks different.
   for (size_t i = 0; i < seenHeights.size(); ++i)
     for (size_t j = i + 1; j < seenHeights.size(); ++j) CHECK(seenHeights[i] != seenHeights[j]);
-  // Without a layout, seeds spread over them.
+  // Without a layout, seeds spread over the inland layouts (as before 9.18); in the tropics over the coasts too.
   std::vector<int> used(static_cast<size_t>(MapLayout::Count), 0);
   for (uint64_t seed = 0; seed < 200; ++seed) ++used[static_cast<size_t>(layoutForSeed(seed))];
-  for (int n : used) CHECK(n > 0);
+  for (int l = 0; l < static_cast<int>(MapLayout::Island); ++l) CHECK(used[static_cast<size_t>(l)] > 0);
+  for (int l = static_cast<int>(MapLayout::Island); l < static_cast<int>(MapLayout::Count); ++l) CHECK(used[static_cast<size_t>(l)] == 0);
+  std::vector<int> tropic(static_cast<size_t>(MapLayout::Count), 0);
+  for (uint64_t seed = 0; seed < 200; ++seed) ++tropic[static_cast<size_t>(layoutForSeed(seed, Biome::Tropical))];
+  for (int n : tropic) CHECK(n > 0);
+}
+
+TEST_CASE("Islands, atolls and beachheads have open sea, beaches and jungle (9.18)") {
+  for (MapLayout l : {MapLayout::Island, MapLayout::Atoll, MapLayout::Beachhead}) {
+    CAPTURE(static_cast<int>(l));
+    Map m(128, 128);
+    m.generate(Biome::Tropical, 4242, static_cast<int>(l));
+    CHECK(layoutHasSea(m.layout));
+    const int W = m.width(), H = m.height();
+    // Deep water at the edge (west for a beachhead, every side for an island or an atoll).
+    CHECK(m.info(1, H / 2).waterDepth > 12);
+    if (l != MapLayout::Beachhead) {
+      CHECK(m.info(W - 2, H / 2).waterDepth > 12);
+      CHECK(m.info(W / 2, 1).waterDepth > 12);
+    }
+    // Sand along the shore.
+    int sandShore = 0;
+    for (int y = 0; y < H; ++y)
+      for (int x = 0; x < W; ++x)
+        if (m.info(x, y).waterDepth < 0 && m.info(x, y).waterDepth > -12 && m.dominantLayer(x * 2, y * 2) == Layer::Sand) ++sandShore;
+    CHECK(sandShore > 100);
+    // The jungle: palms, jungle trees and undergrowth.
+    int palms = 0, under = 0;
+    for (const Prop& p : m.props()) {
+      palms += p.kind == PropKind::Palm;
+      under += p.kind == PropKind::Undergrowth;
+    }
+    CHECK(palms > 40);
+    CHECK(under > 40);
+    if (l == MapLayout::Atoll) {
+      CHECK(m.info(W / 2 - 4, H / 2 - 12).waterDepth > 0);  // the lagoon
+      CHECK(m.info(W / 2 - 4, H / 2 - 12).waterDepth < 20);  // not deep: no open sea inside the ring
+    }
+  }
+  // Amphibians (9.18) cross the sea and the lagoon; tracks don't.
+  Map m(128, 128);
+  m.generate(Biome::Tropical, 4242, static_cast<int>(MapLayout::Atoll));
+  CHECK(m.passable(1, 64, Locomotor::Amphibious));
+  CHECK(!m.passable(1, 64, Locomotor::Tracked));
+  CHECK(!m.passable(1, 64, Locomotor::Foot));
 }

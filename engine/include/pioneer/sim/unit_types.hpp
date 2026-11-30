@@ -15,7 +15,9 @@
 
 namespace pioneer {
 
-enum class Locomotor : uint8_t { Foot, Wheeled, Tracked };
+// Amphibious (9.18): tracks on land, swims in water of any depth (amphibious tractors).
+enum class Locomotor : uint8_t { Foot, Wheeled, Tracked, Amphibious };
+constexpr int kLocomotorCount = 4;
 
 // What a type is, which decides where it is built and how it is used.
 enum class UnitCategory : uint8_t {
@@ -95,6 +97,15 @@ struct UnitTypeDef {
   int32_t nightSight = 0;     // percent of the sight that night and bad weather take away which it keeps (night-trained men)
   int32_t escortRadius = 0;   // an armoured carrier: friendly infantry within this many leptons...
   int32_t escortCover = 0;    // ...take this many percent less damage (the best escort counts, they don't add up)
+  // The Pacific (9.18).
+  int32_t revealRadius = 0;   // a hidden position (a spider hole): unseen, it and the men in it, until an enemy comes
+                              // within this many leptons, a scout looks at it or it opens fire ("spiderHole")
+  int32_t tunnelRange = 0;    // ...and joined by tunnels to its side's holes within this many leptons: men in one
+                              // go underground to another when told to occupy it
+  bool stayHidden = false;    // men who keep hidden in woods and jungle when they fire (tree snipers)
+  bool hiddenWork() const { return revealRadius > 0; }
+  // A transport (9.18): a vehicle with room for infantry ("garrison" on a unit): men board it, ride and get out.
+  bool transport() const { return garrison > 0 && !isStructure(); }
 
   bool isStructure() const { return footW > 0; }
   bool infantry() const { return locomotor == Locomotor::Foot && !isStructure(); }

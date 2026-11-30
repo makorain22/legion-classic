@@ -639,7 +639,17 @@ recognition flash on vehicles and a roundel in the interface.
        night work. **France:** the Free French in American and their own
        kit (Sherman, M10, Somua and B1 bis as veterans), Foreign Legion,
        goumiers; a doctrine of mobile columns.
-     - **9.18 Japan and the Pacific.** **Japan** (~12): riflemen, Nambu and
+     - **9.18 Japan and the Pacific** - **done 30 Nov**; see docs/ENGINE.md
+       "Japan and the Pacific" and MODDING.md "Combat keys". Japan 17
+       units and a spider hole, the Marines 18 units; spider holes and
+       tunnels, tree snipers, lunge mines, the banzai charge (data on the
+       9.15 charge), amphibious tractors as real **transports** (decided
+       then: the garrison code takes a vehicle; there were none before),
+       islands, atolls and beachheads, undergrowth and swamps, four Pacific
+       skirmish maps, the US Army's Pacific look as a look per biome. A
+       first balance with AI benches (the Marines gained the M3 75 mm GMC
+       and cheaper kit after the first round). Planned as:
+       **Japan** (~12): riflemen, Nambu and
        knee-mortar teams, lunge-mine and satchel men, snipers in trees,
        Ha-Go and Chi-Ha, Ho-Ni gun, Type 92 gun, naval landing forces;
        a doctrine of infiltration, night attacks and **banzai charges**

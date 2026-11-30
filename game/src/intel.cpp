@@ -43,6 +43,8 @@ bool GameScene::structureKnown(uint32_t e) const {
     }
     return false;
   }
+  // Spider holes (9.18) show only while our side has found them: never remembered.
+  if (types_.get(u->type).hiddenWork()) return sim_->unitVisibleTo(player_, e);
   const auto it = spotted_.find(e);
   return it != spotted_.end() && it->second == reg.handle(e).generation;
 }

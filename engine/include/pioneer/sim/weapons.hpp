@@ -55,6 +55,8 @@ struct WeaponDef {
   // A flamethrower (9.17): a jet of burning fuel rather than a shell. Men in trenches, behind sandbags, dug in or
   // inside a building get no protection from it; drawn as a stream of fire.
   bool flame = false;
+  // Used once and the man with it (9.18): a lunge mine, a charge set off by hand. The firer dies with the shot.
+  bool expend = false;
   // Indirect fire: shells that reach 12 tiles or more (artillery, mortars, rockets). Firing gives the gun away to
   // the enemy for three seconds (flash spotting and sound ranging): counter-battery fire (9.15).
   bool indirect() const { return projectile == ProjectileKind::Shell && range >= 12 * 256; }

@@ -84,6 +84,34 @@
    "file": "twin_rivers.lmap",
    "name": "Rhine and Ruhr",
    "size": 128
+  },
+  {
+   "biome": "tropical",
+   "description": "A ring of coral round a lagoon: reef flats to wade, a causeway across, nowhere to hide but the palms.",
+   "file": "atoll.lmap",
+   "name": "Betio Atoll",
+   "size": 128
+  },
+  {
+   "biome": "tropical",
+   "description": "A jungle island ringed by beaches; the sea on every side, the fight for the high ground in the middle.",
+   "file": "island.lmap",
+   "name": "Peleliu",
+   "size": 128
+  },
+  {
+   "biome": "tropical",
+   "description": "The sea along the west, beaches and palm groves, then jungle, swamp and hills inland.",
+   "file": "beachhead.lmap",
+   "name": "Guadalcanal",
+   "size": 160
+  },
+  {
+   "biome": "tropical",
+   "description": "Deep jungle and swamp, a river and a few tracks: close fighting in the green.",
+   "file": "jungle.lmap",
+   "name": "Bougainville",
+   "size": 128
   }
  ]
 }

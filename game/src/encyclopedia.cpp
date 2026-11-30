@@ -205,7 +205,8 @@ void Encyclopedia::draw() {
         pair("Footprint", a, "Power", b);
       } else {
         std::snprintf(a, sizeof a, "%.2f tiles/s", d.speed * 15.0 / 256.0);
-        pair("Speed", a, "Moves", d.locomotor == Locomotor::Foot ? "on foot" : d.locomotor == Locomotor::Wheeled ? "on wheels" : "on tracks");
+        pair("Speed", a, "Moves", d.locomotor == Locomotor::Foot ? "on foot" : d.locomotor == Locomotor::Wheeled ? "on wheels"
+                                                : d.locomotor == Locomotor::Amphibious ? "on tracks, and swims" : "on tracks");
       }
       std::snprintf(a, sizeof a, "%.1f tiles", d.sight / 256.0);
       std::snprintf(b, sizeof b, "%d men", d.garrison);

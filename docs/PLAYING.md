@@ -180,7 +180,9 @@ boxy and camouflaged in three colours, Soviet armour sloped and plain green,
 British armour plain service brown with the white-red-white recognition flash
 (British soldiers wear the flat Brodie helmet), American armour olive drab
 with the white star (GIs in M1 helmets), Commonwealth armour olive green under
-the maple leaf, French armour American olive drab under the cross of Lorraine. The table gives German / Soviet figures; the British
+the maple leaf, French armour American olive drab under the cross of Lorraine,
+Japanese armour khaki-brown under camouflage with the hinomaru (Type 90
+helmets), the US Marines' olive drab with their helmets in camouflage covers. The table gives German / Soviet figures; the British
 differences follow it.
 
 | Unit | Built at | Cost | Notes |
@@ -315,6 +317,67 @@ cruiser and a landing in force with goumiers.
 Neither army has voices of its own yet: both use the British voice set until
 freely licensed (CC0 / CC BY) recordings are found.
 
+**Japan** (9.18) is an infantry army of the jungle and the night. Its armour is
+light and khaki-brown under green and earth camouflage with the hinomaru, its
+soldiers in Type 90 helmets with their cloth neck flaps; its base is the British
+pattern under Japanese names (Arsenal, Lookout Tower, Log Bunker, Liaison Post),
+and it digs **spider holes**. Its computer player feeds big infantry waves into
+an attack as they come, goes in at night, charges with the banzai, and digs in
+and hides everywhere it holds.
+
+| Unit | Slot | Cost | Notes |
+| --- | --- | --- | --- |
+| Infantryman | Rifleman | 9 | The Arisaka; night-trained, and the **banzai charge**: seventy per cent faster for eight seconds, deaf to fire, half as hard again at close quarters. |
+| Naval Landing Force | Infantry (needs a Lookout Tower) | 15 | Picked men with submachine guns; banzai. |
+| Type 92 Machine-Gun Team | MG Team | 42 | Slow-firing, steady and accurate, seven tiles. |
+| Grenade Discharger Team | Infantry | 35 | The "knee mortar": lobs grenades nine tiles over cover and into foxholes. |
+| Lunge Mine Man | AT Team | 20 | A shaped charge on a pole: goes through any armour - and **the man dies with it**. |
+| Satchel Charge Team | Infantry (needs a Lookout Tower) | 30 | Leaves a charge on a tank, a bunker or a gun that lets him close. |
+| Engineer | Engineer | 30 | As the others; also digs spider holes. |
+| Tree Sniper | Sniper (needs a Lookout Tower) | 80 | In woods and jungle **he stays hidden when he fires**: only men within three tiles, or scouts, find him. Night-trained. |
+| Type 97 Te-Ke | Scout Car | 380 | A tracked tankette with a 37 mm. |
+| Type 1 Ho-Ha | Half-track | 420 | A machine gun and thin plates. |
+| Type 95 Ha-Go | Light Tank | 480 | Quick and reliable, 37 mm; nothing against a Sherman's front. |
+| Type 97 Chi-Ha | Medium Tank | 720 | The Shinhoto with the 47 mm: hurts a Sherman from the side. |
+| Type 1 Ho-Ni I | Tank Destroyer | 950 | A 75 mm in an open casemate: keep infantry away from it. |
+| Type 92 10 cm Gun | Artillery | 1100 | 32 tiles behind its tractor. |
+| Reservists | Post Office | 4 | Levy infantry, night-trained, banzai. |
+| **Spider Hole** | Field works (needs a Barracks) | 25 | A covered hole for two men (70 % cover). **The enemy sees neither it nor the men in it** until he comes within two tiles, a scout looks at it, or they open fire. Holes within 14 tiles of each other are **joined by tunnels**: men in one ordered into another (right-click it) go underground and come up there, unseen; they can't fire until they have crawled the distance. |
+
+Call-ins: Dinah reconnaissance, Val dive-bombing, a Betty raid, Zero strafing,
+the Teishin paratroopers, Ki-57 supplies, an Imperial Navy destroyer and a
+Daihatsu landing of the naval landing force with a Ha-Go.
+
+**The US Marines** (9.18) are the American army's cousins for the Pacific:
+American kit in sage-green herringbone twill, M1 helmets in **camouflage
+covers**, and amphibians. Their base is the American one under Marine names
+(Tent Camp, Motor Pool, Shore Party Dump, Coconut-Log Pillbox). Their
+computer player makes **amphibious assaults**: the navy's guns and the air wing
+first, then infantry with flamethrowers and demolitions alongside the tanks.
+
+| Unit | Slot | Cost | Notes |
+| --- | --- | --- | --- |
+| Marine Rifleman | Rifleman | 11 | The Garand; a little tougher than a GI. |
+| BAR Team, .30 cal Team, Bazooka Team | Infantry | 35-45 | As the Army's. |
+| Flamethrower Team | Infantry | 40 | An M2 flamethrower: three tiles, and no cover helps against it - spider holes, bunkers and caves included. |
+| Demolition Team | Infantry (needs an Observation Post) | 35 | Satchel and pole charges for bunkers and tanks. |
+| Pioneer, Scout-Sniper | Specialists | 30, 80 | As the others. |
+| **LVT-4 Amtrac** | Recon & transport (needs a Shore Party Dump) | 520 | **Swims**: crosses the sea, lagoons and rivers of any depth. **Carries six men** - right-click it with infantry selected to board; *E* (evacuate) puts them out, but only where there is dry ground beside it. Men beside it take a quarter less damage. Sunk at sea, it takes its men with it; knocked out ashore, they bail out hurt. |
+| LVT(A)-4 Amtank | Tanks (needs a Shore Party Dump) | 680 | An amtrac with a 75 mm howitzer in an open turret: swims in with the first wave. |
+| M4A2 Sherman | Medium Tank | 800 | Planks on the sides against hand-placed charges, wading trunks. |
+| M4A3R3 Zippo | Tanks (needs an Observation Post) | 880 | A flame gun in place of the 75: five tiles of burning fuel. |
+| M3 75 mm GMC | Support | 700 | A field gun on a half-track: the Marines' tank destroyer. |
+| M7 Priest, M8 Greyhound, M3 Half-track | | | As the Army's. |
+
+Call-ins: Avenger reconnaissance, Corsair rockets, Dauntless dive-bombing,
+Hellcat strafing, a Paramarine drop, Skytrain supplies, a **battleship
+bombardment** (longer and heavier than a destroyer's) and an **amtrac wave**
+(the amtracs stay ashore with the company).
+
+**The Pacific look** (9.18): on tropical maps the US Army wears its jungle
+kit too - herringbone-twill green and camouflage helmet covers. (An army's look
+for one kind of country is data: `biomeLooks` in `factions.json`.)
+
 ### Biomes, villages and towns
 
 Random maps come in five biomes, each with its own ground, trees and light:
@@ -323,7 +386,16 @@ Random maps come in five biomes, each with its own ground, trees and light:
 - **Winter**: deep snow, snowy pines and dead trees, a frozen river.
 - **Desert**: sand and gravel, rock outcrops, palms along a narrow green river,
   mud-brick houses.
-- **Tropical**: dense jungle, palms, broad muddy rivers, stilt-house hamlets.
+- **Tropical**: dense jungle with **undergrowth that hides men like a wood**,
+  palms, broad muddy rivers, **swamps** of shallow pools and mud, stilt-house
+  hamlets. Nearly half the random tropical seeds give a **Pacific landscape**
+  (9.18): an **island** ringed by beaches, an **atoll** - a ring of coral round a
+  lagoon, reef flats outside that men wade and tracks cross, channels across the
+  ring, a causeway over the lagoon - or a **beachhead** with the sea along the
+  west edge. Coral-sand beaches, palms along the shore, open sea for the ships
+  and the landings. (These three landscapes can be picked for any biome in the
+  skirmish setup.) Four Pacific skirmish maps: Betio Atoll, Peleliu, Guadalcanal
+  and Bougainville.
 - **Urban**: a grid of streets filled with town houses, churches, cottages and
   ruins, debris everywhere.
 

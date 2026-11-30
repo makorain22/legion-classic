@@ -175,6 +175,18 @@ void Simulation::fireShot(uint32_t shooter, int weapon, Vec2i from, Vec2i at, En
   fire.at = at;
   events_.push_back(fire);
   openFire(shooter, wd);  // an ambush sprung, a gun given away (condition.cpp)
+  // A lunge mine or a charge set off by hand (9.18): the man goes with it.
+  struct Expend {
+    Simulation& sim;
+    uint32_t shooter;
+    bool on;
+    ~Expend() {
+      if (on && sim.reg_.pool<CUnit>().has(shooter)) {
+        CUnit& su = sim.reg_.pool<CUnit>().get(shooter);
+        sim.damage(shooter, sim.types_.get(su.type).maxHealth * 1000, kNullEntity);
+      }
+    }
+  } expend{*this, shooter, wd.expend};
   if (wd.projectile == ProjectileKind::Instant) {
     if (target.valid() && static_cast<int32_t>(rng_.below(100)) < wd.accuracy) {
       impact(weapon, owner, at, target, from, reg_.handle(shooter));
@@ -402,6 +414,19 @@ void Simulation::damage(uint32_t victim, int32_t amount, Entity shooter) {
   u.health = static_cast<int32_t>(std::max<int64_t>(static_cast<int64_t>(u.health) - whole, -1000000));
   if (u.health > 0) return;
   dead_.push_back(victim);
+  // A transport knocked out (9.18): the men aboard bail out hurt, or go down with it at sea.
+  if (vd.transport())
+    if (const CGarrison* g = reg_.pool<CGarrison>().tryGet(victim); g && !g->occupants.empty()) {
+      const Entity carrier = reg_.handle(victim);
+      Vec2i shore;
+      const bool ashore = transportExit(carrier, shore);
+      const std::vector<Entity> aboard = g->occupants;
+      for (Entity m : aboard) {
+        if (!reg_.alive(m) || !reg_.has<CGarrisoned>(m)) continue;
+        leaveBuilding(m);
+        if (reg_.has<CUnit>(m)) damage(m.index, types_.get(reg_.get<CUnit>(m).type).maxHealth * (ashore ? 50 : 3000), shooter);
+      }
+    }
   // The mission's tally (field works don't count).
   if (vd.category != UnitCategory::Fortification) {
     if (u.owner < MAX_PLAYERS) ++losses_[u.owner];

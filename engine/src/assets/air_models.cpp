@@ -38,6 +38,7 @@ const std::vector<const char*>& wingMark(const FactionLook& look) {
 }
 bool germanAir(const FactionLook& look) { return look.aircraft == ArtStyle::German; }
 bool sovietAir(const FactionLook& look) { return look.aircraft == ArtStyle::Soviet; }
+bool japaneseAir(const FactionLook& look) { return look.aircraft == ArtStyle::Japanese; }  // 9.18
 
 struct PlaneSpec {
   int length = 54;     // nose to tail, voxels
@@ -149,6 +150,11 @@ UnitModel fighter(const FactionLook& look, int f) {
   s.span = 54;
   s.body = 3.2f;
   s.chord = 10;
+  if (japaneseAir(look)) {  // the Zero: slim, a long glasshouse canopy, broad wings for its size
+    s.body = 2.8f;
+    s.span = 58;
+    s.chord = 11;
+  }
   return plane(look, f, s, 9101);
 }
 UnitModel attacker(const FactionLook& look, int f) {
@@ -163,6 +169,7 @@ UnitModel attacker(const FactionLook& look, int f) {
     s.body = 4.4f;
     s.length = 50;
   }
+  if (japaneseAir(look)) s.fixedGear = true;  // the Val dive bomber, its wheels in spats (9.18)
   return plane(look, f, s, 9102);
 }
 UnitModel bomber(const FactionLook& look, int f) {
@@ -179,6 +186,7 @@ UnitModel bomber(const FactionLook& look, int f) {
     s.length = 84;
     s.span = 120;
   }
+  if (japaneseAir(look)) s.body = 5.6f;  // the Betty: a fat cigar of a fuselage (9.18)
   return plane(look, f, s, 9103);
 }
 UnitModel transport(const FactionLook& look, int f) {

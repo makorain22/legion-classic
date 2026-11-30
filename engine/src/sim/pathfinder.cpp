@@ -58,7 +58,8 @@ uint64_t Pathfinder::sectorHash(int sx, int sy) const {
   for (int y = sy * kS; y < std::min(H, (sy + 1) * kS); ++y)
     for (int x = sx * kS; x < std::min(W, (sx + 1) * kS); ++x) {
       const uint64_t bits = (map_.passable(x, y, Locomotor::Foot) ? 1u : 0u) | (map_.passable(x, y, Locomotor::Wheeled) ? 2u : 0u) |
-                            (map_.passable(x, y, Locomotor::Tracked) ? 4u : 0u);
+                            (map_.passable(x, y, Locomotor::Tracked) ? 4u : 0u) |
+                            (map_.passable(x, y, Locomotor::Amphibious) ? 8u : 0u);
       h = (h ^ bits) * 1099511628211ULL;
     }
   return h | 1;  // never 0: that means "not built"
@@ -70,7 +71,7 @@ void Pathfinder::buildSector(int sx, int sy) {
   const int x0 = sx * kS, y0 = sy * kS, x1 = std::min(W, x0 + kS), y1 = std::min(H, y0 + kS);
   Sector& sec = sectors_[static_cast<size_t>(sy) * sw_ + sx];
   uint32_t queue[kS * kS];
-  for (int li = 0; li < 3; ++li) {
+  for (int li = 0; li < kLocomotorCount; ++li) {
     const Locomotor loco = static_cast<Locomotor>(li);
     auto& local = local_[static_cast<size_t>(li)];
     auto& parts = sec.parts[static_cast<size_t>(li)];
@@ -114,7 +115,7 @@ void Pathfinder::linkSector(int sx, int sy) {
   const int W = map_.width(), H = map_.height();
   const int x0 = sx * kS, y0 = sy * kS, x1 = std::min(W, x0 + kS), y1 = std::min(H, y0 + kS);
   Sector& sec = sectors_[static_cast<size_t>(sy) * sw_ + sx];
-  for (int li = 0; li < 3; ++li) {
+  for (int li = 0; li < kLocomotorCount; ++li) {
     const Locomotor loco = static_cast<Locomotor>(li);
     const auto& local = local_[static_cast<size_t>(li)];
     auto& links = sec.links[static_cast<size_t>(li)];
@@ -151,7 +152,7 @@ void Pathfinder::linkSector(int sx, int sy) {
 void Pathfinder::markEdges(int sx, int sy) {
   const int W = map_.width(), H = map_.height();
   const int x0 = sx * kS, y0 = sy * kS, x1 = std::min(W, x0 + kS), y1 = std::min(H, y0 + kS);
-  for (int li = 0; li < 3; ++li) {
+  for (int li = 0; li < kLocomotorCount; ++li) {
     const Locomotor loco = static_cast<Locomotor>(li);
     const auto& local = local_[static_cast<size_t>(li)];
     auto& edge = edge_[static_cast<size_t>(li)];
@@ -171,7 +172,7 @@ void Pathfinder::buildRegions() {
   const size_t n = sectors_.size() * kPartsPerSector;
   std::vector<uint32_t> parent(n);
   stats_.parts = stats_.links = 0;
-  for (int li = 0; li < 3; ++li) {
+  for (int li = 0; li < kLocomotorCount; ++li) {
     for (uint32_t i = 0; i < n; ++i) parent[i] = i;
     auto find = [&](uint32_t v) {
       while (parent[v] != v) {
@@ -206,7 +207,7 @@ void Pathfinder::refresh() {
     sw_ = (W + kS - 1) / kS;
     sh_ = (H + kS - 1) / kS;
     sectors_.assign(static_cast<size_t>(sw_) * sh_, Sector{});
-    for (int li = 0; li < 3; ++li) {
+    for (int li = 0; li < kLocomotorCount; ++li) {
       local_[static_cast<size_t>(li)].assign(static_cast<size_t>(W) * H, 0);
       edge_[static_cast<size_t>(li)].assign(static_cast<size_t>(W) * H, 0);
     }

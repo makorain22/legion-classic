@@ -38,6 +38,7 @@ enum class PropKind : uint8_t {
   Tree = 0, Pine, Bush, Rock,
   SnowPine, DeadTree, Palm, Scrub, JungleTree, Debris, SandRock,
   Stump, Logs, Haystack, Crates, Fence,
+  Undergrowth,  // 9.18: ferns, bamboo and creepers under the jungle canopy - it hides men like a wood
   Count
 };
 const char* propKindName(PropKind k);
@@ -57,14 +58,14 @@ struct TileInfo {
   // How fast each locomotor (foot, wheeled, tracked) crosses the tile, in
   // percent of its full speed: slopes, mud, sand and snow slow it, wading and
   // fords halve it (Milestone 9.2).
-  uint8_t speed[3] = {100, 100, 100};
+  uint8_t speed[kLocomotorCount] = {100, 100, 100, 100};
   bool ford = false;      // a road crossing water at ground level
 };
 
 // Movement rules (Milestone 3 moves these to data files per unit type).
 struct TerrainRules {
-  uint16_t maxSlope[3] = {40, 22, 30};  // per Locomotor: foot, wheeled, tracked
-  int16_t maxWaterDepth[3] = {12, 0, 4};
+  uint16_t maxSlope[kLocomotorCount] = {40, 22, 30, 30};  // per Locomotor: foot, wheeled, tracked, amphibious
+  int16_t maxWaterDepth[kLocomotorCount] = {12, 0, 4, 30000};  // amphibians swim (9.18)
 };
 
 // The look and lie of the land: ground colours, trees, water, weather.
@@ -76,11 +77,18 @@ bool parseBiome(const std::string& s, Biome& out);
 // The lie of the land a random map is built around.
 enum class MapLayout : uint8_t {
   RiverValley = 0, FrontLine, Confluence, Lakeland, Crossroads, Ridge,
-  Marshes, GreatLake, Steppe, Forest, HillCountry, TwinRivers, Count
+  Marshes, GreatLake, Steppe, Forest, HillCountry, TwinRivers,
+  // The Pacific (9.18): an island ringed by the sea, an atoll round its lagoon (coral reef flats outside, channels
+  // across), a beachhead with the sea along the west edge.
+  Island, Atoll, Beachhead, Count
 };
 const char* mapLayoutName(MapLayout l);
-// The layout a seed picks when none is chosen.
+// The layout a seed picks when none is chosen: one of the twelve inland layouts (as before 9.18)...
 MapLayout layoutForSeed(uint64_t seed);
+// ...and in a biome: in the tropics nearly half the seeds give an island, an atoll or a beachhead (9.18).
+MapLayout layoutForSeed(uint64_t seed, Biome b);
+// Islands, atolls and beachheads: the layouts with open sea.
+bool layoutHasSea(MapLayout l);
 
 class Map {
  public:

@@ -27,6 +27,7 @@ bool parseLocomotor(const std::string& s, Locomotor& out) {
   if (s == "foot") out = Locomotor::Foot;
   else if (s == "wheeled") out = Locomotor::Wheeled;
   else if (s == "tracked") out = Locomotor::Tracked;
+  else if (s == "amphibious") out = Locomotor::Amphibious;
   else return false;
   return true;
 }
@@ -99,7 +100,7 @@ bool UnitTypeRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
         d.speed = 0;
         d.turnTicks = 0;
         if (!u.contains("radius")) d.radius = std::max(d.footW, d.footH) * 128;
-        d.blocks = 0x7;  // structures stop everyone unless told otherwise
+        d.blocks = 0xF;  // structures stop everyone unless told otherwise
         d.sight = static_cast<int32_t>(u.value("sight", 4.0) * 256.0 + 0.5);
       }
       if (u.contains("blocks")) {
@@ -112,6 +113,8 @@ bool UnitTypeRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
           }
           d.blocks |= static_cast<uint8_t>(1u << static_cast<int>(l));
         }
+        // Amphibians go where tracks go on land (9.18): what stops tracks stops them.
+        if (d.blocks & (1u << static_cast<int>(Locomotor::Tracked))) d.blocks |= 1u << static_cast<int>(Locomotor::Amphibious);
       }
       d.role = u.value("role", "");
       d.buildRadius = u.value("buildRadius", 0);
@@ -134,6 +137,16 @@ bool UnitTypeRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
           return false;
         }
       }
+      if (u.contains("spiderHole")) {
+        const auto& sh = u["spiderHole"];
+        d.revealRadius = static_cast<int32_t>(sh.value("reveal", 2.0) * 256.0 + 0.5);
+        d.tunnelRange = static_cast<int32_t>(sh.value("tunnel", 0.0) * 256.0 + 0.5);
+        if (d.revealRadius <= 0 || d.revealRadius > 8 * 256 || d.tunnelRange < 0 || d.tunnelRange > 40 * 256) {
+          error = "unit '" + d.id + "': \"spiderHole\" needs \"reveal\" of up to 8 tiles and \"tunnel\" of up to 40";
+          return false;
+        }
+      }
+      d.stayHidden = u.value("stayHidden", false);
       if (d.abilityIds.size() > static_cast<size_t>(kMaxAbilities)) {
         error = "unit '" + d.id + "': at most four abilities";
         return false;
@@ -156,6 +169,10 @@ bool UnitTypeRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
       }
     } catch (const nlohmann::json::exception& e) {
       error = std::string("bad unit entry: ") + e.what();
+      return false;
+    }
+    if (d.hiddenWork() && (!d.isStructure() || d.garrison <= 0)) {
+      error = "unit '" + d.id + "': a \"spiderHole\" is a structure that men occupy (\"garrison\")";
       return false;
     }
     if ((!d.isStructure() && (d.speed <= 0 || d.speed > 256)) || d.radius <= 0 || d.animTicks <= 0) {

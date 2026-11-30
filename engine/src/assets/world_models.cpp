@@ -161,6 +161,37 @@ VoxelModel makeJungleTree(int v) {
   return m;
 }
 
+// Undergrowth (9.18): a tangle of broad ferns, a few canes of bamboo and creepers, about a man's height - enough to
+// hide a squad lying in it.
+VoxelModel makeUndergrowth(int v) {
+  VoxelModel m(30, 30, 22);
+  for (int i = 0; i < 7; ++i) {  // fern crowns: fronds arching out from a centre
+    const float cx = 15 + (hashf(v, i) - 0.5f) * 18, cy = 15 + (hashf(v, i + 11) - 0.5f) * 18;
+    const int fronds = 6;
+    for (int f = 0; f < fronds; ++f) {
+      const float a = f * kTwoPi / fronds + hashf(v, i * 7 + f) * 0.6f;
+      for (int k = 0; k < 7; ++k) {
+        const float r = k * 1.0f;
+        const int z = static_cast<int>(1 + k * 1.3f - k * k * 0.16f);
+        m.set(static_cast<int>(cx + std::cos(a) * r), static_cast<int>(cy + std::sin(a) * r), std::max(0, z),
+              (k + f) % 3 == 0 ? JUNGLE_DARK : k > 4 ? JUNGLE_LIGHT : JUNGLE);
+      }
+    }
+  }
+  if (v % 2 == 0)  // a clump of bamboo
+    for (int i = 0; i < 5; ++i) {
+      const int x = 8 + static_cast<int>(hashf(v, i + 40) * 14), y = 8 + static_cast<int>(hashf(v, i + 50) * 14);
+      const int top = 14 + static_cast<int>(hashf(v, i + 60) * 7);
+      for (int z = 0; z < top; ++z) m.set(x, y, z, z % 5 == 4 ? DRY_DARK : DRY_GRASS);
+      m.set(x + 1, y, top - 1, LEAF);
+      m.set(x - 1, y, top - 2, LEAF);
+      m.set(x, y + 1, top - 3, LEAF_DARK);
+    }
+  for (int i = 0; i < 4; ++i)  // low leafy cover between
+    blob(m, 15 + (hashf(v, i + 70) - 0.5f) * 16, 15 + (hashf(v, i + 80) - 0.5f) * 16, 2.0f, 3.5f, 3.5f, 2.2f, BUSH);
+  return m;
+}
+
 VoxelModel makeDebris(int v) {
   VoxelModel m(28, 28, 10);
   for (int i = 0; i < 26; ++i) {

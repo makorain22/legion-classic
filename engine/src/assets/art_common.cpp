@@ -23,7 +23,9 @@ void setUsedArt(std::vector<std::string> used) {
 }
 
 bool wantedArt(const std::string& model, const std::string& faction, bool common) {
-  if (common || gUsed.empty()) return true;
+  if (gUsed.empty()) return true;
+  // A look for one kind of country ("usa~tropical", 9.18) is baked only for the models its army fields.
+  if (common && faction.find('~') == std::string::npos) return true;
   return std::binary_search(gUsed.begin(), gUsed.end(), model + "@" + faction);
 }
 
@@ -121,6 +123,10 @@ VoxelPalette makePalette(const FactionLook& f) {
   p.set(KEPI_WHITE, {214, 210, 196, 255});
   p.set(ROBE, {124, 100, 74, 255});
   p.set(ROBE_DARK, {82, 64, 48, 255});
+  p.set(COVER_A, f.coverA);
+  p.set(COVER_B, f.coverB);
+  p.set(MARK_YELLOW, {204, 168, 52, 255});
+  p.set(FOLIAGE, {64, 92, 40, 255});
 
   // Structures: German works are grey concrete under dark roofs; Soviet ones
   // brick and weathered timber under green-grey tin; American ones olive-drab
@@ -476,8 +482,12 @@ const std::vector<const char*>& nationalMark(const FactionLook& look, bool small
   static const std::vector<const char*> mapleSmall = {"..R..", "RRRRR", ".RRR.", "..R.."};
   static const std::vector<const char*> lorraine = {"UUUWUUU", "UUWWWUU", "UUUWUUU", "UWWWWWU", "UUUWUUU", "UUUWUUU"};
   static const std::vector<const char*> tricolour = {"UWR", "UWR", "UWR"};
+  // Japanese (9.18): the hinomaru, a red disc on white.
+  static const std::vector<const char*> sun = {".WWWWW.", "WWRRRWW", "WRRRRRW", "WRRRRRW", "WRRRRRW", "WWRRRWW", ".WWWWW."};
+  static const std::vector<const char*> sunSmall = {".WWW.", "WRRRW", "WRRRW", "WRRRW", ".WWW."};
   static const std::vector<const char*> none;
   switch (look.marking) {
+    case pioneer::Marking::Sun: return small ? sunSmall : sun;
     case pioneer::Marking::Maple: return small ? mapleSmall : maple;
     case pioneer::Marking::Lorraine:
     case pioneer::Marking::Cocarde: return small ? tricolour : lorraine;

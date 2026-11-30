@@ -352,6 +352,9 @@ class Simulation {
   void setWeather(uint8_t weather, int32_t seconds);
   // Is this unit hidden where it stands (the rules and the ground say so)?
   bool concealed(uint32_t unit) const;
+  // The spider hole (9.18) a unit is or is inside, else UINT32_MAX; how close an enemy must come to see it.
+  uint32_t hiddenWorkOf(uint32_t unit) const;
+  int32_t revealReach(uint32_t unit) const;
   // Under fire (9.15): percent of its speed a man keeps (prone 55, pinned 0, running 115), of the usual time between
   // his shots (prone 150, pinned 400), and of the damage he takes (prone 70, pinned 55); breaking and running.
   int32_t conditionSpeedPercent(uint32_t unit) const;
@@ -656,6 +659,7 @@ class Simulation {
   void completeUnit(uint8_t player, uint16_t type);
   Entity producerFor(uint8_t player, const std::string& role) const;
   Vec2i exitOf(Entity structure) const;
+  bool transportExit(Entity vehicle, Vec2i& out) const;  // 9.18: false when afloat with no shore beside it
   void applyEconomyCommand(const Command& cmd);
  public:
   bool canRepair(Entity engineer, Entity target) const;

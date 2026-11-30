@@ -399,11 +399,12 @@ void Menus::drawSkirmish() {
   }
   if (ImGui::IsItemHovered())
     ImGui::SetTooltip("The lie of the land: river valley, front line river, confluence, lakeland, crossroads town,\n"
-                      "ridge with passes, marshes, great lake, open steppe, deep forest, hill country or twin rivers.\n"
+                      "ridge with passes, marshes, great lake, open steppe, deep forest, hill country, twin rivers,\n"
+                      "an island, an atoll or a beachhead (the Pacific: open sea, beaches, landings).\n"
                       "Random lets the seed pick one - every seed gives a different map.");
   if (setup_.layout < 0) {
     ImGui::SameLine();
-    ImGui::TextDisabled("this seed: %s", mapLayoutName(layoutForSeed(setup_.seed)));
+    ImGui::TextDisabled("this seed: %s", mapLayoutName(layoutForSeed(setup_.seed, static_cast<Biome>(setup_.biome))));
   }
   int seed = static_cast<int>(setup_.seed);
   ImGui::SetNextItemWidth(200);

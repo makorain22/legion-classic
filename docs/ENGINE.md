@@ -1888,3 +1888,30 @@ Every German, Soviet, British and American sprite is byte-identical to 9.16
 against cover, escorts, night sight, rule checks), the two rosters in
 `tests/test_factions.cpp`, and a Commonwealth-against-France computer game in
 `tests/test_game.cpp`.
+
+## After 9.17: Japan and the Pacific, with the US Marines (Milestone 9.18)
+
+Two more armies (`factions.json` entries `jpn`, on the British base, and
+`usmc`, `"base": "usa"`), a Pacific landscape and the US Army's Pacific look.
+What the engine gained, all of it general:
+
+| Piece | Where | What |
+| --- | --- | --- |
+| Hidden positions | `UnitTypeDef::revealRadius` (`"spiderHole": {"reveal"}`), `Simulation::hiddenWorkOf()`, `revealReach()`, `concealed()`, `unitVisibleTo()` | A structure (and anyone garrisoned in it) is concealed whatever the woodland rule says, until it fires - an occupant's shot sets the hole's `CCondition::revealedTick`; hidden for `2 * kRevealTicks` after. A concealed unit is still seen where the viewer's side has scouted the tile or (new) has a unit within its reveal reach - the hole's radius, three tiles for a tree sniper, none for men in the woods. The game shows enemy holes only while they are seen (`GameScene::structureKnown`), never remembered. |
+| Tunnels | `UnitTypeDef::tunnelRange` (`"spiderHole": {"tunnel"}`), `Simulation::applyOccupy()` | Men garrisoned in a hole told to occupy another hole of the same owner within both holes' reach are moved there at once (still concealed); their weapon cooldowns are set to the crawl (distance / a third of their speed). |
+| Tree snipers | `UnitTypeDef::stayHidden` | Concealed at the wood's edge too, and `openFire()` doesn't reveal him. |
+| One-shot weapons | `WeaponDef::expend` | The firer takes a killing blow after `fireShot()` (a lunge mine). |
+| Amphibians | `Locomotor::Amphibious` (`kLocomotorCount` = 4) | Tracks on land (`kRough` has a fourth column), any water depth (`TerrainRules::maxWaterDepth` 30000), half speed afloat. Its own pathfinder layer (sector hashes, parts, regions); a structure that blocks tracks blocks it. Formations put amphibians behind tracks. The game floats them on the water when drawn. The script checker leaves them out (tracks cover them). |
+| Transports | `UnitTypeDef::transport()` (`garrison` on a unit), `Simulation::transportExit()` | The garrison code takes a vehicle: men walk up to it (radius + 200 leptons) and board; they ride at its position; `leaveBuilding()` refuses while it lives and has no dry tile within one of it (afloat); `damage()` bails the men out of a knocked-out transport at half health, or kills them at sea. |
+| Biome looks | `FactionDef::biomeLooks` (`"biomeLooks"`), `GameScene::artOptions()`, `art::wantedArt()` | Each is the look merged with what differs and baked as `<id>~<biome>` - only for the models the army fields; `GameScene::artFor()` already looked for `key~biome` first. |
+| Coasts | `MapLayout::Island`, `Atoll`, `Beachhead` (appended), `Plan::coast`, `shoreAt()` in `Map::generateTerrain()` | Distance inland from a noisy shoreline caps the land: beaches rising over four tiles, the bottom falling to open sea (deep water joined to the edge, so ships and landings work); round an atoll four tiles of coral flats tracks and men can cross, four channels of reef across the ring, a lagoon inside (deep but not open sea), the road a causeway. `layoutForSeed(seed)` still picks only the twelve inland layouts (old seeds, old maps); `layoutForSeed(seed, Biome::Tropical)` gives a coast to 45 % of seeds. `layoutHasSea()`. |
+| Jungle | `PropKind::Undergrowth` (appended), `generateTerrain()` | Undergrowth counts as woodland (it hides men). Tropical maps: palms along the beaches, undergrowth under the canopy, swamp pools on their own random stream away from roads and rivers (the rest of an older map is unchanged). |
+| The computer | `SkirmishAi::fortify()` | Digs six spider holes behind its trench line where its army has them; guards occupy them like any trench. |
+| Looks | `ArtStyle::Japanese`, `HelmetShape::Type90`, `Marking::Sun`, `FactionLook::helmetCover`; palette `COVER_A`, `COVER_B`, `MARK_YELLOW`, `FOLIAGE` (appended) | `SoldierSpec::Hat::Field`, `foliage`; kits `LungeMine`, `Satchel`, `KneeMortar`, `Flamethrower`. Japanese aircraft shapes (Zero, Val, Betty). |
+| Models | `unit_models.cpp` | Japanese family slots `tank` (Chi-Ha), `light_tank` (Ha-Go), `tank_destroyer` (Ho-Ni I), `artillery` (Type 92 and tractor), `halftrack` (Ho-Ha), `scoutcar` (Te-Ke); `amtrac`, `amtank`, `sherman_usmc`, `zippo`, `lunge_mine`, `satchel`, `knee_mortar`, `tree_sniper`, `flamethrower` (with `_dug` and `_bags`). |
+
+Older sprites keep their colours (palette entries appended). Tests:
+`tests/test_pacific.cpp` (spider holes seen close up and when firing,
+tunnels, tree snipers, lunge mines, an amtrac across a channel, rule checks,
+the real rosters, a Japan-against-Marines computer game) and the coastal
+layouts in `tests/test_map.cpp`.

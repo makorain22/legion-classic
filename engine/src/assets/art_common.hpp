@@ -44,6 +44,8 @@ enum : uint8_t {
   PLASTER = 83, PLASTER_DARK = 84, TILE_ROOF = 85, TILE_ROOF_DARK = 86, CACTUS = 87, BIRCH = 88,
   // The new armies (9.17): the French blue of markings, a darker skin, white kepi covers, striped robes.
   MARK_BLUE = 89, SKIN_TAN = 90, KEPI_WHITE = 91, ROBE = 92, ROBE_DARK = 93,
+  // The Pacific (9.18): helmet covers in two colours, the Japanese star in yellow, flame fuel tanks, LVT grey.
+  COVER_A = 94, COVER_B = 95, MARK_YELLOW = 96, FOLIAGE = 97,
 };
 
 // How each army looks (colours, kit, families of designs) comes from the
@@ -144,7 +146,9 @@ const std::vector<const char*>& nationalMark(const FactionLook& look, bool small
 void splitAt(const VoxelModel& m, int zMin, VoxelModel& bottom, VoxelModel& top);
 
 // --- Soldiers ------------------------------------------------------------------------
-enum class Kit : uint8_t { Rifle, Smg, MachineGun, RocketTube, AtRifle, ScopedRifle, Tools, Ammo, Bazooka, Automatic };
+// The Pacific (9.18): a lunge mine on its pole, a satchel charge, a knee mortar, a flamethrower on the back.
+enum class Kit : uint8_t { Rifle, Smg, MachineGun, RocketTube, AtRifle, ScopedRifle, Tools, Ammo, Bazooka, Automatic,
+                           LungeMine, Satchel, KneeMortar, Flamethrower };
 enum class Pose : uint8_t { Walk, Kneel, Prone, Dead };
 struct SoldierSpec {
   Kit kit = Kit::Rifle;
@@ -156,7 +160,9 @@ struct SoldierSpec {
   bool levy = false;    // levy infantry: a greatcoat, a cap and an armband instead of uniform, helmet and pack
   // The new armies' men (9.17). Headgear other than the look's helmet; a hooded, striped robe over the uniform
   // (goumiers); a kukri on the belt (Gurkhas); a darker skin.
-  enum class Hat : uint8_t { Look, Slouch, Gurkha, Kepi, Turban } hat = Hat::Look;
+  // Field (9.18): the Japanese field cap with its neck flaps.
+  enum class Hat : uint8_t { Look, Slouch, Gurkha, Kepi, Turban, Field } hat = Hat::Look;
+  bool foliage = false;  // 9.18: leaves and twigs tied on (tree snipers)
   bool robe = false;
   bool kukri = false;
   bool tan = false;
@@ -212,6 +218,7 @@ VoxelModel makeDeadTree(int v);
 VoxelModel makePalm(int v);
 VoxelModel makeScrub(int v);
 VoxelModel makeJungleTree(int v);
+VoxelModel makeUndergrowth(int v);  // ferns, bamboo and creepers (9.18)
 VoxelModel makeDebris(int v);
 VoxelModel makeSandRock(int v);
 VoxelModel makeStump(int v);

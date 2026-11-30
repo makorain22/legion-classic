@@ -747,13 +747,14 @@ void SkirmishAi::fortify(Simulation& sim, uint8_t p) {
   Registry& reg = sim.reg_;
   const UnitTypeRegistry& types = sim.types_;
   std::string faction;
-  int trenches = 0, wire = 0, traps = 0, mines = 0;
+  int trenches = 0, wire = 0, traps = 0, mines = 0, holes = 0;
   for (uint32_t e : reg.pool<CUnit>().entities()) {
     const CUnit& u = reg.pool<CUnit>().get(e);
     if (u.owner != p) continue;
     const UnitTypeDef& d = types.get(u.type);
     if (faction.empty()) faction = d.faction;
-    trenches += d.model == "trench";
+    trenches += d.model == "trench" && !d.hiddenWork();
+    holes += d.hiddenWork();
     wire += d.model == "wire";
     traps += d.model == "traps";
     mines += d.isMine();
@@ -786,7 +787,18 @@ void SkirmishAi::fortify(Simulation& sim, uint8_t p) {
     return true;
   };
   const int pieces = tune.trenchPieces + (doc.fortify >= 3 ? 4 : 0);
-  if (trenches < pieces && line("trench", 11, pieces + 1, 0)) return;
+  int trenchType = -1, holeType = -1;
+  for (int t = 0; t < static_cast<int>(types.size()); ++t)
+    if (types.get(t).faction == faction && types.get(t).model == "trench") {
+      if (types.get(t).hiddenWork()) {
+        if (holeType < 0) holeType = t;
+      } else if (trenchType < 0) {
+        trenchType = t;
+      }
+    }
+  if (trenches < pieces && trenchType >= 0 && line("", 11, pieces + 1, 0, trenchType)) return;
+  // Spider holes (9.18) just behind the line, either side of the way through it: the tunnels join them.
+  if (holeType >= 0 && holes < 6 && line("", 9, 10, 2, holeType)) return;
   if (doc.fortify >= 2 && wire < pieces && line("wire", 13, pieces + 4, 3)) return;
   if (doc.fortify >= 3 && traps < 6 && line("traps", 15, 12, 4)) return;
   // Anti-tank mines across the way in, beyond the wire (9.15): not on easy.

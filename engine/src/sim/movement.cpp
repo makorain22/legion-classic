@@ -410,7 +410,7 @@ void Simulation::rebuildGround() {
       std::vector<uint8_t> trees(g.size(), 0);
       for (const Prop& p : map_.props()) {
         const bool tree = p.kind == PropKind::Tree || p.kind == PropKind::Pine || p.kind == PropKind::SnowPine ||
-                          p.kind == PropKind::Palm || p.kind == PropKind::JungleTree;
+                          p.kind == PropKind::Palm || p.kind == PropKind::JungleTree || p.kind == PropKind::Undergrowth;
         const int tx = p.x >> LEPTON_SHIFT, ty = p.y >> LEPTON_SHIFT;
         if (tree && map_.inBounds(tx, ty)) trees[static_cast<size_t>(ty) * W + tx] = 1;
       }
@@ -446,17 +446,46 @@ void Simulation::rebuildGround() {
   }
 }
 
-bool Simulation::concealed(uint32_t unit) const {
-  if (!visionRules_.woodland()) return false;
+// The hidden position (a spider hole, 9.18) a unit is, or is inside; UINT32_MAX if none.
+uint32_t Simulation::hiddenWorkOf(uint32_t unit) const {
   const CUnit* u = reg_.pool<CUnit>().tryGet(unit);
-  if (!u || !types_.get(u->type).infantry()) return false;
+  if (!u) return UINT32_MAX;
+  if (types_.get(u->type).hiddenWork()) return unit;
+  if (const CGarrisoned* g = reg_.pool<CGarrisoned>().tryGet(unit);
+      g && reg_.alive(g->building) && reg_.pool<CUnit>().has(g->building.index) &&
+      types_.get(reg_.pool<CUnit>().get(g->building.index).type).hiddenWork())
+    return g->building.index;
+  return UINT32_MAX;
+}
+
+bool Simulation::concealed(uint32_t unit) const {
+  const CUnit* u = reg_.pool<CUnit>().tryGet(unit);
+  if (!u) return false;
+  // A spider hole and the men in it (9.18): hidden whatever the ground, until they open fire (and a while after).
+  if (const uint32_t hole = hiddenWorkOf(unit); hole != UINT32_MAX) {
+    const CCondition* c = reg_.pool<CCondition>().tryGet(hole);
+    return !(c && c->revealedTick && tick_ - c->revealedTick < kRevealTicks * 2);
+  }
+  if (!visionRules_.woodland()) return false;
+  const UnitTypeDef& def = types_.get(u->type);
+  if (!def.infantry()) return false;
   if (reg_.pool<CGarrisoned>().has(unit)) return false;  // in a building or a trench: that is seen as itself
   // Opening fire gives a hidden man away for a few seconds (9.15).
   if (const CCondition* c = reg_.pool<CCondition>().tryGet(unit); c && c->revealedTick && tick_ - c->revealedTick < kRevealTicks)
     return false;
   const CPosition& p = reg_.pool<CPosition>().get(unit);
   const uint8_t g = vision_.ground(p.x >> LEPTON_SHIFT, p.y >> LEPTON_SHIFT);
-  return (g & Vision::kWood) && !(g & Vision::kWoodEdge);
+  // Tree snipers (9.18) are up in the canopy: hidden at the edge of the woods too.
+  return (g & Vision::kWood) && (!(g & Vision::kWoodEdge) || def.stayHidden);
+}
+
+// How close an enemy must come to see a hidden unit for himself (9.18): a spider hole's reveal radius, a few
+// paces for a tree sniper; 0 for men hidden in the woods (only scouts find them).
+int32_t Simulation::revealReach(uint32_t unit) const {
+  if (const uint32_t hole = hiddenWorkOf(unit); hole != UINT32_MAX)
+    return types_.get(reg_.pool<CUnit>().get(hole).type).revealRadius;
+  const CUnit* u = reg_.pool<CUnit>().tryGet(unit);
+  return u && types_.get(u->type).stayHidden ? 3 * LEPTONS_PER_TILE : 0;
 }
 
 bool Simulation::unitVisibleTo(uint8_t player, uint32_t unit) const {
@@ -470,7 +499,20 @@ bool Simulation::unitVisibleTo(uint8_t player, uint32_t unit) const {
     return true;
   const int tx = p->x >> LEPTON_SHIFT, ty = p->y >> LEPTON_SHIFT;
   if (!vision_.visible(player, tx, ty)) return false;
-  return !concealed(unit) || vision_.scouted(player, tx, ty);
+  if (!concealed(unit) || vision_.scouted(player, tx, ty)) return true;
+  // Close enough to stumble on it (9.18).
+  const int32_t reach = revealReach(unit);
+  if (reach <= 0) return false;
+  bool found = false;
+  auto& units = reg_.pool<CUnit>();
+  spatial_.query(p->x, p->y, reach, [&](uint32_t o) {
+    if (found || o == unit || !units.has(o)) return;
+    const CUnit& v = units.get(o);
+    if (v.health <= 0 || v.owner >= MAX_PLAYERS || !allied(v.owner, player) || types_.get(v.type).isStructure()) return;
+    const CPosition& q = reg_.pool<CPosition>().get(o);
+    found = distance(q.x - p->x, q.y - p->y) <= static_cast<uint32_t>(reach);
+  });
+  return found;
 }
 
 CCondition& Simulation::conditionOf(Entity e) {

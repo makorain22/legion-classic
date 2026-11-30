@@ -976,7 +976,8 @@ std::vector<Issue> check(const ScenarioScript& s, const CheckContext& ctx) {
         pf.refresh();
         const ScriptArea& from = s.areas[static_cast<size_t>(a.area)];
         const ScriptArea& to = s.areas[static_cast<size_t>(a.area2)];
-        for (int li = 0; li < 3; ++li) {
+        // Amphibians go wherever tracks go, and over water too: the tracked check covers them.
+        for (int li = 0; li <= static_cast<int>(Locomotor::Tracked); ++li) {
           const Locomotor loco = static_cast<Locomotor>(li);
           std::set<uint32_t> start, goal;
           for (int y = from.y0; y <= from.y1; ++y)
@@ -987,7 +988,8 @@ std::vector<Issue> check(const ScenarioScript& s, const CheckContext& ctx) {
               if (uint32_t r = pf.region(x, y, loco)) goal.insert(r);
           bool way = false;
           for (uint32_t r : start) way = way || goal.count(r);
-          static const char* kWho[3] = {"men on foot", "wheeled vehicles", "tracked vehicles"};
+          static const char* kWho[kLocomotorCount] = {"men on foot", "wheeled vehicles", "tracked vehicles",
+                                                       "amphibious tractors"};
           if (!start.empty() && !way)
             add(Issue::Warning, ti, static_cast<int>(ai), true,
                 std::string(e.name) + ": " + kWho[li] + " can't get from '" + from.name + "' to '" + to.name + "' (cliffs or water in the way)");

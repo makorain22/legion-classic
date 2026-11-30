@@ -121,6 +121,12 @@ UnitModel americanHalftrack(const FactionLook&, int);
 UnitModel americanGreyhound(const FactionLook&, int);
 UnitModel americanFuelTruck(const FactionLook&, int);
 UnitModel americanWorkshop(const FactionLook&, int);
+UnitModel japaneseHaGo(const FactionLook&, int);  // the Pacific (9.18)
+UnitModel japaneseChiHa(const FactionLook&, int);
+UnitModel japaneseHoNi(const FactionLook&, int);
+UnitModel japaneseTeKe(const FactionLook&, int);
+UnitModel japaneseHoHa(const FactionLook&, int);
+UnitModel japaneseType92(const FactionLook&, int);
 
 UnitModel blank(int gx, int gy, int gz, bool turret) {
   UnitModel um;
@@ -236,6 +242,7 @@ UnitModel sovietMedium(const FactionLook& look, int f) {
 UnitModel britishCromwell(const FactionLook& look, int f);
 UnitModel mediumTank(const FactionLook& look, int f) {
   switch (look.styleFor("tank")) {
+    case ArtStyle::Japanese: return japaneseChiHa(look, f);
     case ArtStyle::British: return britishCromwell(look, f);
     case ArtStyle::American: return americanSherman(look, f);
     case ArtStyle::Soviet: return sovietMedium(look, f);
@@ -248,6 +255,7 @@ UnitModel mediumTank(const FactionLook& look, int f) {
 // ---------------------------------------------------------------------------
 UnitModel lightTank(const FactionLook& look, int f) {
   const ArtStyle st = look.styleFor("light_tank");
+  if (st == ArtStyle::Japanese) return japaneseHaGo(look, f);
   if (st == ArtStyle::British) return britishCrusader(look, f);
   if (st == ArtStyle::American) return americanStuart(look, f);
   const int GX = 58, GY = 22, GZ = 21;
@@ -312,6 +320,7 @@ UnitModel lightTank(const FactionLook& look, int f) {
 // ---------------------------------------------------------------------------
 UnitModel heavyTank(const FactionLook& look, int f) {
   const ArtStyle st = look.styleFor("heavy_tank");
+  if (st == ArtStyle::Japanese) return japaneseChiHa(look, f);
   if (st == ArtStyle::British) return britishChurchill(look, f);
   if (st == ArtStyle::American) return americanPershing(look, f);
   const int GX = 96, GY = 30, GZ = 28;
@@ -402,6 +411,7 @@ UnitModel heavyTank(const FactionLook& look, int f) {
 // ---------------------------------------------------------------------------
 UnitModel tankDestroyer(const FactionLook& look, int f) {
   const ArtStyle st = look.styleFor("tank_destroyer");
+  if (st == ArtStyle::Japanese) return japaneseHoNi(look, f);
   if (st == ArtStyle::British) return britishAchilles(look, f);
   if (st == ArtStyle::American) return americanHellcat(look, f);
   const int GX = 78, GY = 24, GZ = 21;
@@ -460,6 +470,7 @@ void truckWheel(VoxelModel& m, float cx, float r, float y0, float y1, int f) {
 
 UnitModel artillery(const FactionLook& look, int f) {
   const ArtStyle st = look.styleFor("artillery");
+  if (st == ArtStyle::Japanese) return japaneseType92(look, f);
   if (st == ArtStyle::British) return britishSexton(look, f);
   if (st == ArtStyle::American) return americanPriest(look, f);
   if (st != ArtStyle::Soviet) {
@@ -528,6 +539,7 @@ UnitModel artillery(const FactionLook& look, int f) {
 // ---------------------------------------------------------------------------
 UnitModel halftrack(const FactionLook& look, int f) {
   const ArtStyle st = look.styleFor("halftrack");
+  if (st == ArtStyle::Japanese) return japaneseHoHa(look, f);
   if (st == ArtStyle::British) return britishCarrier(look, f);
   if (st == ArtStyle::American) return americanHalftrack(look, f);
   const int GX = 56, GY = 22, GZ = 20;
@@ -576,6 +588,7 @@ UnitModel halftrack(const FactionLook& look, int f) {
 // ---------------------------------------------------------------------------
 UnitModel scoutCar(const FactionLook& look, int f) {
   const ArtStyle st = look.styleFor("scoutcar");
+  if (st == ArtStyle::Japanese) return japaneseTeKe(look, f);
   if (st == ArtStyle::British) return britishDingo(look, f);
   if (st == ArtStyle::American) return americanGreyhound(look, f);
   const int GX = 46, GY = 18, GZ = 17;
@@ -643,7 +656,7 @@ void truckCab(VoxelModel& b, ArtStyle st, int X1, int GY) {
 
 UnitModel supplyTruck(const FactionLook& look, int f) {
   const ArtStyle st = look.styleFor("truck");
-  if (st == ArtStyle::British) return britishLorry(look, f);
+  if (st == ArtStyle::British || st == ArtStyle::Japanese) return britishLorry(look, f);
   if (st == ArtStyle::American) return americanFuelTruck(look, f);
   const int GX = 50, GY = 18, GZ = 17;
   UnitModel um = blank(GX, GY, GZ, false);
@@ -668,7 +681,7 @@ UnitModel supplyTruck(const FactionLook& look, int f) {
 
 UnitModel constructionTruck(const FactionLook& look, int f) {
   const ArtStyle st = look.styleFor("mcv");
-  if (st == ArtStyle::British) return britishWorkshop(look, f);
+  if (st == ArtStyle::British || st == ArtStyle::Japanese) return britishWorkshop(look, f);
   if (st == ArtStyle::American) return americanWorkshop(look, f);
   const int GX = 62, GY = 22, GZ = 22;
   UnitModel um = blank(GX, GY, GZ, false);
@@ -2132,6 +2145,344 @@ VoxelModel corpseDressed(const FactionLook& look, const SoldierSpec& d) {
 VoxelModel corpseGurkha(const FactionLook& look, int) { return corpseDressed(look, kGurkha); }
 VoxelModel corpseGoumier(const FactionLook& look, int) { return corpseDressed(look, kGoumier); }
 
+// ---------------------------------------------------------------------------
+// The Pacific (9.18): Japanese armour, the Marines' amphibians and Shermans
+// ---------------------------------------------------------------------------
+// The Japanese bell-crank bogies: pairs of small road wheels under a long arm, the sprocket high in front.
+void bellCrank(VoxelModel& b, float x0, float x1, int y0, int y1, int f, int wheels) {
+  tracks(b, {x0, x1, static_cast<float>(y0), static_cast<float>(y1), 7, wheels, 1.8f, true, true}, f);
+  const int yo = y0 < 1 ? 0 : y1 - 1;
+  for (int k = 0; k < wheels / 2; ++k) {  // the arms joining each pair
+    const float cx = x0 + 4 + (x1 - x0 - 8) * (k + 0.5f) / (wheels / 2);
+    b.box(static_cast<int>(cx) - 3, yo, 3, static_cast<int>(cx) + 3, yo + 1, 4, STEEL_DARK);
+  }
+}
+// Rivet heads along a line (the riveted Japanese hulls).
+void rivets(VoxelModel& b, int x0, int x1, int y, int z) {
+  for (int x = x0; x < x1; x += 3) b.set(x, y, z, BASE_DARK);
+}
+
+// The Type 95 Ha-Go: a small light tank, a riveted hull with the driver's cab stepped out at the front and a small
+// turret off to the left with the 37 mm.
+UnitModel japaneseHaGo(const FactionLook& look, int f) {
+  const int GX = 56, GY = 20, GZ = 21;
+  UnitModel um = blank(GX, GY, GZ, true);
+  VoxelModel& b = um.body;
+  VoxelModel& t = um.turret;
+  const int X0 = 14, X1 = 44;
+  for (int y0 : {0, 16}) bellCrank(b, X0 + 0.0f, X1 + 0.0f, y0, y0 + 4, f, 4);
+  b.box(X0 + 1, 4, 2, X1 - 1, 16, 8, BASE_DARK);
+  b.box(X0, 1, 8, X1 - 2, 19, 12, BASE);                              // the riveted superstructure
+  armourBox(b, X1 - 9, X1, 3, 17, 8, 12, 1.2f, 0, 0.2f, BASE);       // the stepped nose
+  b.box(X1 - 8, 11, 12, X1 - 4, 17, 15, BASE);                        // the driver's cab, raised on the right
+  b.box(X1 - 4, 12, 13, X1 - 3, 16, 14, STEEL_DARK);                  // its vision slit
+  b.box(X1 - 8, 3, 12, X1 - 5, 7, 13, BASE_LIGHT);                    // the hull MG's blister
+  cylX(b, X1 - 5, X1 - 2, 5, 12.5f, 0.4f, STEEL_DARK);
+  for (int x = X0 + 2; x < X0 + 9; x += 2) b.box(x, 4, 12, x + 1, 16, 13, STEEL_DARK);  // engine louvres
+  b.box(X0 - 2, 3, 6, X0, 17, 10, BASE_DARK);                         // exhaust and silencer at the back
+  cylY(b, X0 - 1, 10, 1.2f, 2, 17, RUST);
+  rivets(b, X0 + 1, X1 - 3, 1, 11);
+  rivets(b, X0 + 1, X1 - 3, 18, 11);
+  stampSide(b, X0 + 11, 11, false, nationalMark(look, true));
+  stampSide(b, X0 + 11, 11, true, nationalMark(look, true));
+  const float tc = 29.0f;
+  roundPlan(t, tc, 7, 5.0f, 4.6f, 12, 17);                            // the turret, offset to the left
+  t.box(static_cast<int>(tc) - 6, 5, 13, static_cast<int>(tc) - 4, 10, 16, BASE);  // the rear MG mount
+  cylX(t, tc + 4, tc + 13, 7, 14.5f, 0.5f, BASE_DARK);               // 37 mm Type 94
+  dome(t, tc - 1, 7, 17, 2.2f, 2.2f, 1, BASE_DARK);                   // the cupola
+  crewman(t, look, tc - 1, 7, 17);
+  teamBand(t, 15, 16, 0, static_cast<int>(tc) + 4);
+  um.pivotX = tc;
+  um.pivotY = 7;
+  finish(um, look, 5301, 7);
+  return um;
+}
+
+// The Type 97 Chi-Ha (Shinhoto): a riveted hull with the long engine deck, a bigger turret with the high-velocity
+// 47 mm and the radio's hoop aerial round it.
+UnitModel japaneseChiHa(const FactionLook& look, int f) {
+  const int GX = 70, GY = 24, GZ = 25;
+  UnitModel um = blank(GX, GY, GZ, true);
+  VoxelModel& b = um.body;
+  VoxelModel& t = um.turret;
+  const int X0 = 16, X1 = 54;
+  for (int y0 : {0, 19}) bellCrank(b, X0 + 0.0f, X1 + 0.0f, y0, y0 + 5, f, 6);
+  b.box(X0 + 1, 5, 2, X1 - 1, 19, 9, BASE_DARK);
+  b.box(X0, 1, 9, X1 - 3, 23, 14, BASE);
+  armourBox(b, X1 - 11, X1, 3, 21, 9, 14, 1.5f, 0, 0.2f, BASE);      // the nose plates
+  b.box(X1 - 10, 13, 14, X1 - 5, 20, 16, BASE);                       // the driver's position
+  b.box(X1 - 5, 14, 14, X1 - 4, 18, 15, STEEL_DARK);
+  b.box(X1 - 10, 4, 14, X1 - 7, 8, 15, BASE_LIGHT);                   // the hull MG
+  cylX(b, X1 - 7, X1 - 4, 6, 14.5f, 0.4f, STEEL_DARK);
+  for (int x = X0 + 2; x < X0 + 13; x += 2) b.box(x, 5, 14, x + 1, 19, 15, STEEL_DARK);  // the long engine deck
+  cylY(b, X0 + 4, 15, 1.2f, 1, 4, RUST);                              // the silencers along the left
+  cylY(b, X0 + 8, 15, 1.2f, 1, 4, RUST);
+  b.box(X0 - 2, 4, 6, X0, 20, 12, BASE_DARK);
+  rivets(b, X0 + 1, X1 - 3, 1, 13);
+  rivets(b, X0 + 1, X1 - 3, 22, 13);
+  stampSide(b, X0 + 16, 13, false, nationalMark(look, true));
+  stampSide(b, X0 + 16, 13, true, nationalMark(look, true));
+  const float tc = 34.0f;
+  armourBox(t, tc - 8, tc + 5, 5, 19, 14, 20, 0.5f, 0.4f, 0.5f, BASE);
+  t.box(static_cast<int>(tc) - 12, 7, 15, static_cast<int>(tc) - 8, 17, 19, BASE);  // the bustle
+  t.box(static_cast<int>(tc) + 5, 9, 15, static_cast<int>(tc) + 7, 15, 19, BASE_DARK);
+  cylX(t, tc + 7, tc + 21, 12, 17, 0.6f, BASE_DARK);                  // 47 mm Type 1
+  cylinder(t, tc - 3, 12, 2.0f, 20, 22, BASE);                        // the cupola
+  for (int a = 0; a < 20; ++a) {                                      // the hoop aerial round the turret
+    const float ang = a * kTwoPi / 20.0f;
+    t.set(static_cast<int>(tc - 2 + std::cos(ang) * 8.0f), static_cast<int>(12 + std::sin(ang) * 8.0f), 21, STEEL_DARK);
+  }
+  crewman(t, look, tc - 3, 12, 20);
+  teamBand(t, 17, 18, 0, static_cast<int>(tc) + 5);
+  um.pivotX = tc;
+  um.pivotY = 12;
+  finish(um, look, 5303, 8);
+  return um;
+}
+
+// The Type 1 Ho-Ni I: a Chi-Ha chassis with an open casemate at the front and the Type 90 75 mm field gun.
+UnitModel japaneseHoNi(const FactionLook& look, int f) {
+  const int GX = 76, GY = 24, GZ = 22;
+  UnitModel um = blank(GX, GY, GZ, false);
+  VoxelModel& b = um.body;
+  const int X0 = 16, X1 = 54;
+  for (int y0 : {0, 19}) bellCrank(b, X0 + 0.0f, X1 + 0.0f, y0, y0 + 5, f, 6);
+  b.box(X0 + 1, 5, 2, X1 - 1, 19, 9, BASE_DARK);
+  b.box(X0, 1, 9, X1 - 3, 23, 13, BASE);
+  armourBox(b, X1 - 11, X1, 3, 21, 9, 13, 1.5f, 0, 0.2f, BASE);
+  // The casemate: three sloped plates round the gun, open at the top and the back.
+  armourBox(b, X1 - 20, X1 - 6, 3, 21, 13, 19, 0.9f, 0, 0.6f, BASE);
+  hollow(b, X1 - 19, 5, 13, X1 - 8, 19, 19);
+  b.box(X1 - 8, 9, 14, X1 - 6, 15, 18, BASE_DARK);                    // the gun shield
+  bar(b, X1 - 14, 12, 16, X1 + 12, 12, 16, 0.85f, BASE_DARK);         // 75 mm Type 90
+  bar(b, X1 + 10, 12, 16, X1 + 12, 12, 16, 1.1f, STEEL_DARK);         // muzzle brake
+  b.box(X1 - 16, 9, 13, X1 - 11, 15, 16, STEEL);                      // breech
+  for (int i = 0; i < 2; ++i) crewman(b, look, X1 - 17 + i * 5, i ? 7 : 17, 13);
+  for (int x = X0 + 2; x < X0 + 13; x += 2) b.box(x, 5, 13, x + 1, 19, 14, STEEL_DARK);
+  b.box(X0 - 2, 4, 6, X0, 20, 12, BASE_DARK);
+  rivets(b, X0 + 1, X1 - 3, 1, 12);
+  rivets(b, X0 + 1, X1 - 3, 22, 12);
+  stampSide(b, X0 + 10, 12, false, nationalMark(look, true));
+  stampSide(b, X0 + 10, 12, true, nationalMark(look, true));
+  teamBand(b, 11, 12, X0, X1 - 20);
+  finish(um, look, 5305, 8);
+  return um;
+}
+
+// The Type 97 Te-Ke tankette: tiny, a short hull, a one-man turret with the 37 mm.
+UnitModel japaneseTeKe(const FactionLook& look, int f) {
+  const int GX = 46, GY = 18, GZ = 18;
+  UnitModel um = blank(GX, GY, GZ, true);
+  VoxelModel& b = um.body;
+  VoxelModel& t = um.turret;
+  const int X0 = 11, X1 = 36;
+  for (int y0 : {0, 14}) bellCrank(b, X0 + 0.0f, X1 + 0.0f, y0, y0 + 4, f, 4);
+  b.box(X0 + 1, 4, 2, X1 - 1, 14, 7, BASE_DARK);
+  b.box(X0, 1, 7, X1 - 2, 17, 11, BASE);
+  armourBox(b, X1 - 8, X1, 2, 16, 7, 11, 1.4f, 0, 0.3f, BASE);
+  b.box(X1 - 7, 9, 11, X1 - 4, 15, 13, BASE);                         // the driver's hood
+  b.box(X0 - 1, 3, 5, X0, 15, 9, BASE_DARK);
+  rivets(b, X0 + 1, X1 - 3, 1, 10);
+  rivets(b, X0 + 1, X1 - 3, 16, 10);
+  stampSide(b, X0 + 7, 10, false, nationalMark(look, true));
+  stampSide(b, X0 + 7, 10, true, nationalMark(look, true));
+  const float tc = 22.0f;
+  roundPlan(t, tc, 8, 4.0f, 3.8f, 11, 15);
+  cylX(t, tc + 3, tc + 10, 8, 13, 0.45f, BASE_DARK);
+  crewman(t, look, tc - 1, 8, 15);
+  teamBand(t, 13, 14, 0, static_cast<int>(tc) + 3);
+  um.pivotX = tc;
+  um.pivotY = 8;
+  finish(um, look, 5307, 6);
+  return um;
+}
+
+// The Type 1 Ho-Ha: a half-track with an angular armoured body, open on top, wheels at the front.
+UnitModel japaneseHoHa(const FactionLook& look, int f) {
+  const int GX = 62, GY = 22, GZ = 19;
+  UnitModel um = blank(GX, GY, GZ, false);
+  VoxelModel& b = um.body;
+  const int X0 = 8, X1 = 52;
+  for (float y0 : {1.0f, 16.0f}) tracks(b, {X0 + 0.0f, X0 + 24.0f, y0, y0 + 5, 7, 4, 2.0f, false, true}, f);
+  for (float y0 : {1.0f, 18.0f}) truckWheel(b, X1 - 7, 2.6f, y0, y0 + 3, f);
+  armourBox(b, X0 + 1, X1 - 13, 2, 20, 3, 12, 0, 0.4f, 0.4f, BASE);  // the angular body, sides leaning in
+  armourBox(b, X1 - 14, X1 - 2, 5, 17, 4, 10, 0.7f, 0, 0.35f, BASE); // the bonnet
+  b.box(X1 - 15, 3, 9, X1 - 13, 19, 13, BASE);
+  b.box(X1 - 14, 5, 11, X1 - 13, 17, 12, STEEL_DARK);
+  hollow(b, X0 + 2, 4, 6, X1 - 15, 18, 12);
+  b.box(X0 + 2, 4, 5, X1 - 15, 18, 6, BASE_DARK);
+  for (int i = 0; i < 3; ++i) crewman(b, look, X0 + 5 + i * 7, i % 2 ? 7 : 14, 7);
+  cylX(b, X1 - 17, X1 - 12, 11, 13.5f, 0.4f, STEEL_DARK);             // the MG over the cab
+  rivets(b, X0 + 2, X1 - 14, 2, 10);
+  rivets(b, X0 + 2, X1 - 14, 19, 10);
+  headlight(b, X1 - 2, 5, 8);
+  headlight(b, X1 - 2, 16, 8);
+  stampSide(b, X0 + 13, 10, false, nationalMark(look, true));
+  stampSide(b, X0 + 13, 10, true, nationalMark(look, true));
+  teamBand(b, 10, 11, X0 + 1, X1 - 15);
+  finish(um, look, 5309, 7);
+  return um;
+}
+
+// The Type 92 10 cm gun behind its Type 98 Ro-Ke tractor: a long barrel on a split-trail carriage.
+UnitModel japaneseType92(const FactionLook& look, int f) {
+  const int GX = 86, GY = 22, GZ = 18;
+  UnitModel um = blank(GX, GY, GZ, false);
+  VoxelModel& b = um.body;
+  const int T0 = 58, T1 = 82;
+  for (float y0 : {1.0f, 16.0f}) bellCrank(b, T0 + 0.0f, T1 + 0.0f, static_cast<int>(y0), static_cast<int>(y0) + 5, f, 4);
+  b.box(T0 + 1, 5, 2, T1 - 1, 17, 8, BASE_DARK);
+  b.box(T0, 2, 8, T1, 20, 12, BASE);
+  b.box(T0 + 3, 3, 12, T1 - 7, 19, 15, CANVAS);                      // the crew's canvas hood
+  b.box(T1 - 7, 4, 12, T1 - 6, 18, 14, GLASS);
+  for (int i = 0; i < 2; ++i) crewman(b, look, T1 - 11 - i * 6, i ? 6 : 15, 12);
+  stampSide(b, T0 + 10, 11, false, nationalMark(look, true));
+  stampSide(b, T0 + 10, 11, true, nationalMark(look, true));
+  teamBand(b, 10, 11, T0, T1);
+  b.box(T0 - 5, 10, 4, T0, 12, 5, STEEL_DARK);                        // tow bar
+  bar(b, T0 - 8, 8, 6, 22, 8, 7, 0.9f, BASE_DARK);                    // trails
+  bar(b, T0 - 8, 14, 6, 22, 14, 7, 0.9f, BASE_DARK);
+  for (float y0 : {1.0f, 17.0f}) truckWheel(b, 16, 3.4f, y0, y0 + 4, f);
+  b.box(11, 5, 4, 23, 17, 8, BASE_DARK);
+  b.box(13, 7, 8, 21, 15, 11, BASE);                                  // breech and recoil gear
+  b.box(18, 5, 6, 22, 17, 12, BASE_DARK);                             // the shield
+  bar(b, 22, 11, 10, T0 - 8, 11, 9, 1.05f, BASE_DARK);                // the long 105 mm barrel, drawn back
+  finish(um, look, 5311, 6, 1.2f);
+  return um;
+}
+
+// The LVT amphibious tractors: a boat-shaped box on tracks with W-shaped grousers that paddle in the water.
+void lvtHull(VoxelModel& b, const FactionLook& look, int X0, int X1, int GY, int f) {
+  for (int y0 : {0, GY - 5}) {
+    tracks(b, {X0 + 0.0f, X1 + 0.0f, static_cast<float>(y0), static_cast<float>(y0 + 5), 9, 0, 1.5f, false, false}, f);
+    for (int x = X0 + 2 + (f & 1); x < X1 - 2; x += 3) b.box(x, y0 < 1 ? 0 : y0 + 4, 1, x + 1, y0 < 1 ? 1 : y0 + 5, 8, TRACK_B);  // grousers
+  }
+  b.box(X0, 4, 2, X1, GY - 4, 7, BASE_DARK);
+  armourBox(b, X0, X1, 1, GY - 1, 7, 14, 0, 0.3f, 0.5f, BASE);       // the pontoon hull, wide and square
+  armourBox(b, X1 - 6, X1 + 3, 2, GY - 2, 3, 13, -1.0f, 0, 0.3f, BASE);  // the bow, sloping back from the waterline
+  rivets(b, X0 + 1, X1 - 1, 1, 12);
+  rivets(b, X0 + 1, X1 - 1, GY - 2, 12);
+  stampSide(b, X0 + 14, 12, false, nationalMark(look, true));
+  stampSide(b, X0 + 14, 12, true, nationalMark(look, true));
+}
+
+// The LVT-4 "Water Buffalo": the cab and engine at the front, an open cargo well for a platoon, a ramp at the
+// back, machine guns on rails round the well.
+UnitModel marineAmtrac(const FactionLook& look, int f) {
+  const int GX = 74, GY = 26, GZ = 20;
+  UnitModel um = blank(GX, GY, GZ, false);
+  VoxelModel& b = um.body;
+  const int X0 = 10, X1 = 62;
+  lvtHull(b, look, X0, X1, GY, f);
+  b.box(X1 - 14, 3, 14, X1 - 2, GY - 3, 17, BASE);                    // the cab
+  b.box(X1 - 3, 5, 15, X1 - 2, GY - 5, 16, GLASS);
+  hollow(b, X0 + 2, 3, 9, X1 - 15, GY - 3, 14);                       // the cargo well
+  b.box(X0 + 2, 3, 8, X1 - 15, GY - 3, 9, WOOD);
+  b.box(X0 - 2, 4, 3, X0, GY - 4, 13, BASE_DARK);                     // the ramp, raised
+  for (int i = 0; i < 4; ++i) crewman(b, look, X0 + 6 + i * 8, i % 2 ? 7 : GY - 8, 9);
+  fiftyCal(b, X1 - 16, 4, 16);
+  fiftyCal(b, X1 - 16, GY - 5, 16);
+  cylX(b, X0 + 4, X0 + 9, 3, 15, 0.4f, STEEL_DARK);                   // the .30s on the rails
+  cylX(b, X0 + 4, X0 + 9, GY - 4, 15, 0.4f, STEEL_DARK);
+  teamBand(b, 13, 14, X0, X1 - 14);
+  finish(um, look, 5401, 7, 0.6f);
+  return um;
+}
+
+// The LVT(A)-4 amtank: the same hull decked over, the M8's open-topped turret with the 75 mm pack howitzer.
+UnitModel marineAmtank(const FactionLook& look, int f) {
+  const int GX = 72, GY = 26, GZ = 24;
+  UnitModel um = blank(GX, GY, GZ, true);
+  VoxelModel& b = um.body;
+  VoxelModel& t = um.turret;
+  const int X0 = 10, X1 = 60;
+  lvtHull(b, look, X0, X1, GY, f);
+  b.box(X0 + 1, 2, 14, X1 - 2, GY - 2, 15, BASE_DARK);                // the deck
+  b.box(X1 - 8, 5, 15, X1 - 4, 10, 16, BASE_LIGHT);                   // drivers' hatches
+  b.box(X1 - 8, 16, 15, X1 - 4, 21, 16, BASE_LIGHT);
+  const float tc = 30.0f;
+  for (int z = 15; z < 21; ++z)                                       // the open-topped round turret
+    for (int a = 0; a < 36; ++a) {
+      const float ang = a * kTwoPi / 36.0f;
+      t.set(static_cast<int>(tc + std::cos(ang) * 7.0f), static_cast<int>(13 + std::sin(ang) * 7.0f), z, BASE);
+    }
+  t.box(static_cast<int>(tc) + 5, 10, 16, static_cast<int>(tc) + 8, 16, 20, BASE_DARK);  // the mantlet
+  cylX(t, tc + 8, tc + 15, 13, 18, 0.75f, BASE_DARK);                 // 75 mm howitzer
+  crewman(t, look, tc - 2, 10, 15);
+  crewman(t, look, tc - 2, 16, 15);
+  fiftyCal(t, tc - 6, 13, 21);
+  teamBand(t, 18, 19, 0, static_cast<int>(tc) + 6);
+  um.pivotX = tc;
+  um.pivotY = 13;
+  finish(um, look, 5403, 7, 0.6f);
+  return um;
+}
+
+// The Marines' Sherman: planks of wood bolted along the hull sides against magnetic mines and satchel charges,
+// the deep-wading trunk on the engine deck for the run in to the beach.
+void marineDress(VoxelModel& b, int X0, int X1) {
+  for (int y : {0, 25})
+    for (int x = X0 + 2; x < X1 - 14; x += 3) b.box(x, y, 10, x + 2, y + 1, 16, WOOD);
+  b.box(X0 - 3, 9, 12, X0 + 1, 17, 22, BASE_DARK);                    // the wading trunk over the exhausts
+}
+UnitModel marineSherman(const FactionLook& look, int f) {
+  UnitModel um = americanSherman(look, f);
+  marineDress(um.body, 22, 60);
+  return um;
+}
+// The M4A3R3 "Zippo": the flamethrower in place of the 75 - a short, thick tube.
+UnitModel marineZippo(const FactionLook& look, int f) {
+  const int GX = 82, GY = 26, GZ = 28;
+  UnitModel um = blank(GX, GY, GZ, true);
+  const int X0 = 22, X1 = 60;
+  shermanHull(um.body, look, X0, X1, f);
+  marineDress(um.body, X0, X1);
+  airStar(um.body, look, X0 + 7, 13);
+  const float tc = 40.0f;
+  VoxelModel& t = um.turret;
+  shermanTurret75(t, look, tc, 16);
+  for (int x = static_cast<int>(tc) + 10; x < static_cast<int>(tc) + 22; ++x)  // the 75's barrel taken off...
+    for (int y = 11; y <= 15; ++y)
+      for (int z = 16; z <= 21; ++z)
+        if (t.get(x, y, z) == BASE_DARK) t.set(x, y, z, 0);
+  cylX(t, tc + 7, tc + 15, 13, 18.5f, 1.2f, BASE_DARK);               // ...and the flame gun's short tube
+  t.set(static_cast<int>(tc) + 15, 13, 18, RUST);
+  um.pivotX = tc;
+  um.pivotY = 13;
+  finish(um, look, 5405, 8);
+  return um;
+}
+
+// The Pacific's soldiers.
+const SoldierSpec kField = dressOf(SoldierSpec::Hat::Field);
+SoldierSpec treeSniperDress() {
+  SoldierSpec d = dressOf(SoldierSpec::Hat::Field);
+  d.foliage = true;
+  d.smock = true;
+  return d;
+}
+const SoldierSpec kTreeSniper = treeSniperDress();
+const SoldierSpec kLook = dressOf(SoldierSpec::Hat::Look);
+UnitModel lungeMine(const FactionLook& look, int f) { return dressed(look, f, Kit::LungeMine, kLook); }
+UnitModel satchelMan(const FactionLook& look, int f) { return dressed(look, f, Kit::Satchel, kLook); }
+UnitModel kneeMortar(const FactionLook& look, int f) { return team(look, f, Kit::KneeMortar, Kit::Rifle); }
+UnitModel treeSniper(const FactionLook& look, int f) { return dressed(look, f, Kit::ScopedRifle, kTreeSniper); }
+UnitModel flamethrower(const FactionLook& look, int f) { return team(look, f, Kit::Flamethrower, Kit::Rifle); }
+UnitModel dugLunge(const FactionLook& look, int f) { return dugIn(look, f, Post::Trench, Kit::Rifle, Kit::Rifle); }
+UnitModel bagLunge(const FactionLook& look, int f) { return dugIn(look, f, Post::Bags, Kit::Rifle, Kit::Rifle); }
+UnitModel dugSatchel(const FactionLook& look, int f) { return dugIn(look, f, Post::Trench, Kit::Smg, Kit::Smg); }
+UnitModel bagSatchel(const FactionLook& look, int f) { return dugIn(look, f, Post::Bags, Kit::Smg, Kit::Smg); }
+UnitModel dugKnee(const FactionLook& look, int f) { return dugIn(look, f, Post::Trench, Kit::Rifle, Kit::Rifle); }
+UnitModel bagKnee(const FactionLook& look, int f) { return dugIn(look, f, Post::Bags, Kit::Rifle, Kit::Rifle); }
+UnitModel dugTreeSniper(const FactionLook& look, int f) {
+  return dugIn(look, f, Post::Trench, Kit::ScopedRifle, Kit::ScopedRifle, false, false, false, kTreeSniper);
+}
+UnitModel bagTreeSniper(const FactionLook& look, int f) {
+  return dugIn(look, f, Post::Bags, Kit::ScopedRifle, Kit::ScopedRifle, false, false, false, kTreeSniper);
+}
+UnitModel dugFlame(const FactionLook& look, int f) { return dugIn(look, f, Post::Trench, Kit::Smg, Kit::Rifle); }
+UnitModel bagFlame(const FactionLook& look, int f) { return dugIn(look, f, Post::Bags, Kit::Smg, Kit::Rifle); }
+
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -2230,6 +2581,12 @@ void soldier(VoxelModel& m, const FactionLook& look, float ox, float oy, const S
     m.box(X, Y, zh + 2, X + 4, Y + 4, zh + 3, ROBE_DARK);
     m.box(X + 1, Y + 1, zh + 3, X + 3, Y + 3, zh + 4, ROBE_DARK);
     m.box(X, Y + 1, zh + 2, X + 1, Y + 3, zh + 3, TEAM_DARK);  // the loose end, in team colour
+  } else if (s.hat == SoldierSpec::Hat::Field) {
+    // The Japanese field cap: a soft crown, a short peak, the four-tailed neck cloth hanging behind (9.18).
+    m.box(X + 1, Y + 1, zh + 2, X + 3, Y + 3, zh + 4, CAP);
+    m.box(X + 3, Y + 1, zh + 2, X + 4, Y + 3, zh + 3, CAP);
+    m.box(X, Y, zh, X + 1, Y + 4, zh + 3, CAP);
+    m.set(X + 3, Y + 2, zh + 3, MARK_YELLOW);  // the star
   } else if (s.cap || s.levy) {
     m.box(X + 1, Y + 1, zh + 2, X + 3, Y + 3, zh + 3, CAP);
     m.box(X + 3, Y + 1, zh + 2, X + 4, Y + 3, zh + 3, CAP);      // peak
@@ -2244,6 +2601,13 @@ void soldier(VoxelModel& m, const FactionLook& look, float ox, float oy, const S
     m.set(X, Y, zh + 2, HELMET_DARK);                            // netting and the brim's shade
     m.set(X + 3, Y + 3, zh + 2, HELMET_DARK);
     m.set(X + 2, Y + 1, zh + 4, HELMET_DARK);
+  } else if (look.helmetShape == pioneer::HelmetShape::Type90) {
+    // The Type 90: low and round, the star in front, a cloth neck flap behind (9.18).
+    m.box(X, Y + 1, zh + 2, X + 4, Y + 3, zh + 3, HELMET);
+    m.box(X + 1, Y, zh + 2, X + 3, Y + 4, zh + 3, HELMET);
+    m.box(X + 1, Y + 1, zh + 3, X + 3, Y + 3, zh + 4, HELMET_DARK);
+    m.set(X + 3, Y + 2, zh + 2, MARK_YELLOW);
+    m.box(X, Y, zh, X + 1, Y + 4, zh + 2, CAP);
   } else if (look.helmetShape == pioneer::HelmetShape::Round) {
     m.box(X, Y + 1, zh + 2, X + 4, Y + 3, zh + 3, HELMET);       // round helmet
     m.box(X + 1, Y, zh + 2, X + 3, Y + 4, zh + 3, HELMET);
@@ -2252,6 +2616,24 @@ void soldier(VoxelModel& m, const FactionLook& look, float ox, float oy, const S
     m.box(X, Y, zh + 2, X + 4, Y + 4, zh + 3, HELMET);           // flared helmet
     m.box(X, Y, zh + 2, X + 1, Y + 4, zh + 3, HELMET_DARK);      // deep neck guard
     m.box(X + 1, Y + 1, zh + 3, X + 3, Y + 3, zh + 4, HELMET);
+  }
+  // Camouflage covers over the helmets (9.18), and leaves tied on for the tree snipers.
+  if (look.helmetCover && s.hat == SoldierSpec::Hat::Look && !s.cap && !s.levy)
+    for (int z = zh + 2; z <= zh + 4; ++z)
+      for (int y = Y - 1; y <= Y + 5; ++y)
+        for (int x = X - 1; x <= X + 5; ++x) {
+          const uint8_t c = m.get(x, y, z);
+          if (c != HELMET && c != HELMET_DARK) continue;
+          const uint32_t h = (static_cast<uint32_t>(x * 7 + y * 13 + z * 5)) % 5;
+          m.set(x, y, z, h < 2 ? COVER_A : h < 4 ? COVER_B : HELMET_DARK);
+        }
+  if (s.foliage) {
+    m.set(X + 1, Y, zh + 4, FOLIAGE);
+    m.set(X + 2, Y + 3, zh + 4, FOLIAGE);
+    m.set(X, Y + 2, zh + 5, FOLIAGE);
+    m.set(X + 1, Y - 1, zt + 5, FOLIAGE);
+    m.set(X + 1, Y + 4, zt + 5, FOLIAGE);
+    m.set(X - 1, Y + 2, zt + 4, FOLIAGE);
   }
   // Arms and the weapon.
   const int za = zt + 3;  // hands
@@ -2334,6 +2716,36 @@ void soldier(VoxelModel& m, const FactionLook& look, float ox, float oy, const S
       m.box(X - 2, Y + 1, zt + 1, X - 1, Y + 2, zt + 8, STOCK);  // pick handle on the pack
       m.box(X - 2, Y, zt + 7, X - 1, Y + 4, zt + 8, STEEL);
       break;
+    case Kit::LungeMine:
+      arms(3);
+      // The lunge mine: a cone of explosive on the end of a long pole, held out in front (9.18).
+      m.box(X - 2, Y + 2, za + 1, X + 10, Y + 3, za + 2, WOOD);
+      m.box(X + 10, Y + 1, za, X + 12, Y + 4, za + 3, BASE_DARK);
+      m.set(X + 12, Y + 2, za + 1, STEEL_DARK);
+      break;
+    case Kit::Satchel:
+      arms(1);
+      // A satchel charge in the hand and another slung, a carbine on the back (9.18).
+      m.box(X + 2, Y + 5, za - 3, X + 5, Y + 6, za, CANVAS);
+      m.box(X + 2, Y + 5, za, X + 4, Y + 6, za + 1, LEATHER);
+      m.box(X + 3, Y - 1, zt + 1, X + 4, Y + 1, zt + 3, CANVAS);
+      m.box(X - 1, Y + 1, zt + 2, X, Y + 2, zt + 7, STOCK);
+      break;
+    case Kit::KneeMortar:
+      arms(2);
+      // The Type 89 discharger: a short tube on a curved base plate, carried across the body (9.18).
+      cylX(m, X + 1, X + 7, Y + 3.5f, za + 1.5f, 0.75f, STEEL_DARK);
+      m.box(X, Y + 3, za, X + 2, Y + 5, za + 1, STEEL);
+      break;
+    case Kit::Flamethrower:
+      arms(2);
+      // Two fuel tanks and a gas bottle on the back, the gun held at the hip (9.18).
+      cylinder(m, X - 1.5f, Y + 1.0f, 0.9f, zt + 1, zt + 7, BASE_DARK);
+      cylinder(m, X - 1.5f, Y + 3.0f, 0.9f, zt + 1, zt + 7, BASE_DARK);
+      m.set(X - 1, Y + 2, zt + 7, STEEL);
+      m.box(X, Y + 3, za + 1, X + 9, Y + 4, za + 2, STEEL_DARK);
+      m.set(X + 9, Y + 3, za + 2, RUST);  // the igniter
+      break;
     case Kit::Ammo:
       arms(1);
       m.box(X + 1, Y + 5, za - 3, X + 3, Y + 6, za, BASE_DARK);  // ammunition boxes
@@ -2401,6 +2813,26 @@ void addUnitModels(BakeQueue& q, SpriteCatalog& cat) {
   addUnit(q, cat, "somua", &somuaS35, 4, nullptr, kVehicleVoxel, false);
   addUnit(q, cat, "b1bis", &charB1bis, 4, nullptr, kVehicleVoxel, false);
   addUnit(q, cat, "m10", &frenchM10, 4, nullptr, kVehicleVoxel, false);
+  // The Pacific (9.18).
+  addUnit(q, cat, "lunge_mine", &lungeMine, 4, &corpseOne, kInfantryVoxel, false);
+  addUnit(q, cat, "lunge_mine_dug", &dugLunge, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "lunge_mine_bags", &bagLunge, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "satchel", &satchelMan, 4, &corpseOne, kInfantryVoxel, false);
+  addUnit(q, cat, "satchel_dug", &dugSatchel, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "satchel_bags", &bagSatchel, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "knee_mortar", &kneeMortar, 4, &corpseTwo, kInfantryVoxel, false);
+  addUnit(q, cat, "knee_mortar_dug", &dugKnee, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "knee_mortar_bags", &bagKnee, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "tree_sniper", &treeSniper, 4, &corpseOne, kInfantryVoxel, false);
+  addUnit(q, cat, "tree_sniper_dug", &dugTreeSniper, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "tree_sniper_bags", &bagTreeSniper, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "flamethrower", &flamethrower, 4, &corpseTwo, kInfantryVoxel, false);
+  addUnit(q, cat, "flamethrower_dug", &dugFlame, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "flamethrower_bags", &bagFlame, 2, nullptr, kInfantryVoxel, false);
+  addUnit(q, cat, "amtrac", &marineAmtrac, 4, nullptr, kVehicleVoxel, false);
+  addUnit(q, cat, "amtank", &marineAmtank, 4, nullptr, kVehicleVoxel, false);
+  addUnit(q, cat, "sherman_usmc", &marineSherman, 4, nullptr, kVehicleVoxel, false);
+  addUnit(q, cat, "zippo", &marineZippo, 4, nullptr, kVehicleVoxel, false);
 }
 
 }  // namespace pioneer::art

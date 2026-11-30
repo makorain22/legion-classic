@@ -176,12 +176,26 @@ ArtOptions GameScene::artOptions() const {
       look.id = f.id;
     }
     o.factions.push_back(std::move(look));
+    // Its looks for one kind of country (9.18): "usa~tropical", found by artFor on such maps.
+    for (const auto& [biome, bl] : f.biomeLooks) {
+      FactionLook variant;
+      if (!factionLookFromJson(f.id + "~" + biome, bl, variant, why)) {
+        PNR_WARN("Faction '%s', look for %s: %s", f.id.c_str(), biome.c_str(), why.c_str());
+        continue;
+      }
+      o.factions.push_back(std::move(variant));
+    }
   }
   for (const UnitTypeDef& t : types_.all()) {
-    o.used.push_back(t.model + "@" + t.faction);
-    if (t.infantry()) {  // the same men dug in
-      o.used.push_back(t.model + "_dug@" + t.faction);
-      o.used.push_back(t.model + "_bags@" + t.faction);
+    std::vector<std::string> ids{t.faction};
+    if (const FactionDef* f = types_.factions().get(t.faction))
+      for (const auto& [biome, bl] : f->biomeLooks) ids.push_back(t.faction + "~" + biome);
+    for (const std::string& id : ids) {
+      o.used.push_back(t.model + "@" + id);
+      if (t.infantry()) {  // the same men dug in
+        o.used.push_back(t.model + "_dug@" + id);
+        o.used.push_back(t.model + "_bags@" + id);
+      }
     }
   }
   return o;

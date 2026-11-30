@@ -160,7 +160,7 @@ Vec2i Simulation::fitFormation(const FormationLayout& L, Vec2i target, Angle fac
 
 bool Simulation::layoutFormation(const std::vector<Entity>& units, Vec2i target, Formation f, int32_t formFacing,
                                  int32_t formWidth, FormationLayout& out) const {
-  std::array<std::vector<Entity>, 3> groups;
+  std::array<std::vector<Entity>, kLocomotorCount> groups;
   int64_t cx = 0, cy = 0;
   int32_t count = 0;
   for (Entity e : units)
@@ -180,8 +180,8 @@ bool Simulation::layoutFormation(const std::vector<Entity>& units, Vec2i target,
 
   // Front to back: tracked, wheeled, foot. Men stand close; vehicles keep
   // about a hull's width between them.
-  const int order3[3] = {static_cast<int>(Locomotor::Tracked), static_cast<int>(Locomotor::Wheeled),
-                         static_cast<int>(Locomotor::Foot)};
+  const int order3[kLocomotorCount] = {static_cast<int>(Locomotor::Tracked), static_cast<int>(Locomotor::Amphibious),
+                                      static_cast<int>(Locomotor::Wheeled), static_cast<int>(Locomotor::Foot)};
   int32_t depthSoFar = 0;
   bool first = true;
   for (int li : order3) {
@@ -295,11 +295,12 @@ void Simulation::orderMove(const std::vector<Entity>& units, Vec2i target, Order
   }
 
   // The route is found for the choosiest way of moving in the group.
-  bool has[3] = {false, false, false};
+  bool has[kLocomotorCount] = {false, false, false, false};
   for (Locomotor l : L.blockLoco) has[static_cast<size_t>(l)] = true;
   const Locomotor routeLoco = has[static_cast<size_t>(Locomotor::Wheeled)]   ? Locomotor::Wheeled
                               : has[static_cast<size_t>(Locomotor::Tracked)] ? Locomotor::Tracked
-                                                                             : Locomotor::Foot;
+                              : has[static_cast<size_t>(Locomotor::Foot)]    ? Locomotor::Foot
+                                                                             : Locomotor::Amphibious;
   // The frame starts on the unit nearest the group's centre (of that kind).
   Entity leader = L.units.front();
   uint32_t bestD = UINT32_MAX;
