@@ -62,6 +62,6 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -G "Unix Makefiles" -DLEGION_BUILD_GAME=OFF -DCMAKE_BUILD_TYPE=Release
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --parallel 4  # bare --parallel is make -j: unlimited jobs exhaust the runner
       - name: Unit tests
         run: ctest --test-dir build --output-on-failure
