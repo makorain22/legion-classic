@@ -1,5 +1,14 @@
 # Recordings wanted (Milestone 9.19)
 
+**2 Dec:** six lines are in - the Marines' "Corpsman!", "Hit 'em!", "Incoming!"
+and "Fire, right side!" (TyrantTim, CC0), the Commonwealth's "Ready for duty!"
+(theuncertainman, CC BY 4.0) and the French "Oui !" (Iceofdoom, CC BY 4.0),
+added to the recordings pack (`legion-sounds-freesound-9.19.zip`) and credited
+in `RECORDINGS.md`. A search of Freesound turned up **no** usable Japanese
+military speech (only non-native speakers, a girl's "yatta", Okinawan folk
+dance calls) and almost no French; those need recordings made for the game, or
+another CC0 / CC BY source. The table below is what is still missing.
+
 The Commonwealth, France, Japan and the US Marines have voice sets of their own
 since 9.19 (`en_cw`, `fr`, `ja`, `en_usmc` in `audio.json`), but no recordings
 in them yet: the workspace that builds the game can't reach Freesound. Until
@@ -46,7 +55,6 @@ and the battle cover a lot).
 | vo_usmc_move_out | Marines, move | "Move out!" | American male "move out" |
 | vo_usmc_open_fire | Marines, attack | "Open fire!" | American male "open fire" |
 | vo_usmc_hit_the_deck | Marines, incoming | "Hit the deck!" | American "hit the deck", "get down" |
-| vo_usmc_corpsman | Marines, man down | "Corpsman!" | American male "corpsman", "medic" |
 
 Free text-to-speech is not used for these on purpose: the other armies speak
 with real voices, and synthetic ones would stand out.

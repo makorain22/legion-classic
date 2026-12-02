@@ -92,6 +92,7 @@ or layered with others.
 | tracks | tracks moving | christerljung | [849062](https://freesound.org/people/christerljung/sounds/849062/) | CC0 1.0 |
 | truck_diesel_large | truck large diesel or military tank APC armored personnel carrier accelerate big rev and pull away then other distant engine rev and another one close pass by Saravena, Colombia 2016.flac | kyles | [405086](https://freesound.org/people/kyles/sounds/405086/) | CC0 1.0 |
 | truck_pullaway | dump truck engine work loud close pull away.wav | kyles | [406194](https://freesound.org/people/kyles/sounds/406194/) | CC0 1.0 |
+| vo_cw_ready_for_duty | Ready for duty | theuncertainman | [397300](https://freesound.org/people/theuncertainman/sounds/397300/) | CC BY 4.0 |
 | vo_de_los | Los.aif | boomerangquest | [237291](https://freesound.org/people/boomerangquest/sounds/237291/) | CC0 1.0 |
 | vo_de_los_los_los | Los, los, los.aif | boomerangquest | [237290](https://freesound.org/people/boomerangquest/sounds/237290/) | CC0 1.0 |
 | vo_de_schnell | Schnell, schnell.aif | boomerangquest | [237294](https://freesound.org/people/boomerangquest/sounds/237294/) | CC0 1.0 |
@@ -104,9 +105,14 @@ or layered with others.
 | vo_en_take_cover | Soldier Yelling Take cover | TyrantTim | [814226](https://freesound.org/people/TyrantTim/sounds/814226/) | CC0 1.0 |
 | vo_en_take_cover2 | Battle - Take cover GD | TyrantTim | [800514](https://freesound.org/people/TyrantTim/sounds/800514/) | CC0 1.0 |
 | vo_en_yes | Yes - British Male | theuncertainman | [402019](https://freesound.org/people/theuncertainman/sounds/402019/) | CC BY 4.0 |
+| vo_fr_oui | "Oui" (yes) - French Male | Iceofdoom | [575724](https://freesound.org/people/Iceofdoom/sounds/575724/) | CC BY 4.0 |
 | vo_pain | Grunts of pain by military soldiers.flac | qubodup | [166944](https://freesound.org/people/qubodup/sounds/166944/) | CC0 1.0 |
 | vo_ru_comrade_commander | ComradeCommander.wav | keltar | [163158](https://freesound.org/people/keltar/sounds/163158/) | CC0 1.0 |
 | vo_ru_davai | davai.wav | bogenseeberg | [578884](https://freesound.org/people/bogenseeberg/sounds/578884/) | CC BY 3.0 |
 | vo_ru_ura | ura.wav | irontec | [175715](https://freesound.org/people/irontec/sounds/175715/) | CC0 1.0 |
+| vo_usmc_corpsman | Soldier Corpsman | TyrantTim | [814224](https://freesound.org/people/TyrantTim/sounds/814224/) | CC0 1.0 |
+| vo_usmc_fire_right | Soldier-Field_Fire_Right_side | TyrantTim | [800864](https://freesound.org/people/TyrantTim/sounds/800864/) | CC0 1.0 |
+| vo_usmc_hit_em | Soldier Yelling Hit em | TyrantTim | [814225](https://freesound.org/people/TyrantTim/sounds/814225/) | CC0 1.0 |
+| vo_usmc_incoming | Soldier-Yelling Incoming | TyrantTim | [800876](https://freesound.org/people/TyrantTim/sounds/800876/) | CC0 1.0 |
 | whistle_police | Old rusty police whistle being blowen.wav | bigal13 | [654496](https://freesound.org/people/bigal13/sounds/654496/) | CC BY 4.0 |
 | whistle_trench | FM trench whistle.wav | FreqMan | [25872](https://freesound.org/people/FreqMan/sounds/25872/) | CC BY 4.0 |

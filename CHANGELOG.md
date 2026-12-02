@@ -9,6 +9,10 @@
   (`tools/audio/recordings.py` takes them from there). Until then the
   Commonwealth and the French borrow the British lines, the Marines the
   American ones, and the Japanese are heard only in wordless cries.
+- **First recordings for the new sets** (2 Dec): the Marines shout "Corpsman!",
+  "Hit 'em!", "Incoming!" and "Fire, right side!", the Commonwealth answers
+  "Ready for duty!", the French "Oui !" (Freesound, CC0 and CC BY 4.0). Freesound
+  has no usable Japanese military speech and almost no French.
 - **New sounds** (synthesised, CC0): the Type 92's slow, stuttering bursts, the
   knee mortar's pop, and amtracs churning through the water (a bed of its own
   while they swim).

@@ -868,10 +868,11 @@ whistles), music, ambience and the interface, and shows what is playing.
 
 Every army has its voice set (9.19): German, Soviet, British and American
 recordings; the Commonwealth, France, Japan and the Marines have sets of their
-own that are still waiting for freely licensed recordings
-(`content/audio/RECORDINGS_WANTED.md` lists the lines). Until they arrive the
-Commonwealth and the French borrow the British lines, the Marines the American
-ones, and the Japanese are heard only in wordless cries. New sounds in 9.19: the
+own, so far with a few lines (the Marines' "Corpsman!", "Hit 'em!" and
+"Incoming!", a Commonwealth "Ready for duty!", a French "Oui !") and more to
+come (`content/audio/RECORDINGS_WANTED.md` lists the missing lines). Where a
+line is missing the Commonwealth and the French borrow the British ones, the
+Marines the American ones, and the Japanese are heard only in wordless cries. New sounds in 9.19: the
 slow, stuttering bursts of the Japanese Type 92, the pop of the knee mortar, and
 amtracs churning through the water.
 

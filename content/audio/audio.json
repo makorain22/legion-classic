@@ -1039,13 +1039,38 @@
    "language": "en",
    "speaker": "Corporal",
    "fallback": "en",
-   "cues": {}
+   "cues": {
+    "ready": {
+     "cooldown": 10,
+     "priority": 1,
+     "radio": true,
+     "lines": [
+      {
+       "file": "rec/voice/vo_cw_ready_for_duty.ogg",
+       "text": "Ready for duty!"
+      }
+     ]
+    }
+   }
   },
   "fr": {
    "language": "fr",
    "speaker": "Sergent",
    "fallback": "en",
-   "cues": {}
+   "cues": {
+    "ready": {
+     "cooldown": 10,
+     "priority": 1,
+     "radio": true,
+     "lines": [
+      {
+       "file": "rec/voice/vo_fr_oui.ogg",
+       "text": "Oui !",
+       "meaning": "Yes!"
+      }
+     ]
+    }
+   }
   },
   "ja": {
    "language": "ja",
@@ -1057,7 +1082,44 @@
    "language": "en",
    "speaker": "Sergeant",
    "fallback": "en_us",
-   "cues": {}
+   "cues": {
+    "attack": {
+     "cooldown": 7,
+     "priority": 2,
+     "chance": 0.8,
+     "radio": true,
+     "lines": [
+      {
+       "file": "rec/voice/vo_usmc_hit_em.ogg",
+       "text": "Hit 'em!"
+      },
+      {
+       "file": "rec/voice/vo_usmc_fire_right.ogg",
+       "text": "Fire, right side!"
+      }
+     ]
+    },
+    "incoming": {
+     "cooldown": 6,
+     "priority": 4,
+     "lines": [
+      {
+       "file": "rec/voice/vo_usmc_incoming.ogg",
+       "text": "Incoming!"
+      }
+     ]
+    },
+    "man_down": {
+     "cooldown": 8,
+     "priority": 3,
+     "lines": [
+      {
+       "file": "rec/voice/vo_usmc_corpsman.ogg",
+       "text": "Corpsman!"
+      }
+     ]
+    }
+   }
   },
   "battle": {
    "language": "",
