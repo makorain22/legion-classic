@@ -9,6 +9,7 @@
 #include <array>
 #include <deque>
 #include <memory>
+#include <cstdio>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -113,6 +114,9 @@ struct SceneOptions {
   int monkey = 0;
   std::string showcase;         // record a video of an AI battle to this .mp4, camera following the fighting
   int showcaseWarm = 15 * 60 * 5;  // ticks to fast-forward first
+  bool cinematic = false;
+  std::string showcaseAudio;              // --showcase-audio out.f32: the showcase's sound as raw 48 kHz stereo float
+  bool showcaseNoVideo = false;           // --showcase-no-video: the sound alone (the battle plays the same; nothing drawn)                 // --cinematic: the showcase as a film - the battlefield alone, the camera circling
   int showcaseSeconds = 60;               // > 0: random clicks and keys from a human seat (crash hunting)
   bool flowSelfTest = false;    // checks skirmish, save, load and replay through the real game
   int netSelfTest = 0;          // 1: hosts a multiplayer game and plays it with a second player in this process;
@@ -751,6 +755,7 @@ class GameScene final : public pioneer::Scene {
   std::vector<Hot> hot_;
   float showTime_ = 0, showFocusAt_ = -100;
   int showPhase_ = 0, showFrames_ = 0;
+  std::FILE* showAudio_ = nullptr;
   pioneer::Vec2f showFocus_{-1, -1};
   void monkeyStep();
   bool quit_ = false;

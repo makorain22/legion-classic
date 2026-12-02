@@ -22,7 +22,8 @@ struct AppConfig {
   int maxFrames = 0;             // quit after N frames (0 = run until closed)
   std::string screenshotOnExit;  // save a PNG of the last frame
   bool screenshotWithoutInterface = false;  // ...of the scene alone, before the interface is drawn over it
-  bool fixedFrameTime = false;   // pretend every frame took 1/60 s (repeatable tests)
+  bool fixedFrameTime = false;   // pretend every frame took 1/fixedFps s (repeatable tests, recordings)
+  int fixedFps = 60;
 };
 
 class Scene {
@@ -73,6 +74,7 @@ class App {
   bool simBehind() const { return simBehind_; }
   const std::string& userDir() const { return userDir_; }
   bool offscreen() const { return cfg_.offscreen; }
+  int frameRate() const { return cfg_.fixedFrameTime ? cfg_.fixedFps : 60; }  // frames a second of game time
 
   // Frame limiter: 0 = unlimited (vsync still applies if on).
   void setFpsLimit(int fps) { fpsLimit_ = fps; }

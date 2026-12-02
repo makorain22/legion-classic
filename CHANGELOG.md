@@ -8,6 +8,14 @@
   now only the first look keeps the lot (everyone else's buildings fall back to
   it, as they were drawn anyway). Buildings take 16.5 Mpx instead of 40, the
   whole atlas 49 of its 67; a test bakes the shipped armies so it can't recur.
+- **Cinematic showcases** (2 Dec): `--showcase out.mp4 --cinematic` films a
+  computer battle as a trailer shot - the battlefield alone, the camera easing
+  to the fiercest fight, staying with it, slowly circling and drifting in and
+  out. `--fps 30` records every frame of a 30 fps clock (half the drawing);
+  `--showcase-audio out.f32` writes the battle's own sound in step with the
+  picture (raw 48 kHz stereo float), and `--showcase-no-video` gets that sound
+  alone in a minute or two - the battle replays exactly, so it matches a
+  picture recorded earlier. Nothing is drawn while it fast-forwards.
 - **Voice sets for every army** (30 Nov): the Commonwealth, France, Japan and
   the US Marines have sets of their own (`en_cw`, `fr`, `ja`, `en_usmc`),
   filled from freely licensed recordings as soon as they are downloaded -

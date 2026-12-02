@@ -26,6 +26,7 @@ void usage() {
            "         --dump-atlas atlas.png --editor --open map.lmap --editor-demo --live-demo\n"
            "         --tool rules[:unit_id]|mods --mods-selftest --tools-selftest\n"
            "         --menu --ai-battle --side N --biome temperate|winter|desert|tropical|urban --gallery --works-demo --formation-demo --town-demo --village-demo --bridge-demo --logistics-demo\n"
+           "         --showcase out.mp4 [--showcase-warm SECONDS --showcase-seconds N --cinematic --fps 30]\n"
            "         --ffa (every side for itself) --bench MINUTES (an --ai-battle played without drawing; prints what each side did)\n"
            "         --threads N (job system: 0 = one per core, 1 = no extra threads) --exec \"console commands\"\n"
            "         --profile (measure from the start) --trace out.json [--trace-frames N] (Chrome trace of the first frames, or of a --bench)\n"
@@ -78,6 +79,10 @@ int main(int argc, char** argv) {
       cfg.screenshotWithoutInterface = true;
     }
     else if (a == "--fixed-dt") cfg.fixedFrameTime = true;
+    else if (a == "--fps") {  // as --fixed-dt, at this many frames a second (30: a showcase records every frame)
+      cfg.fixedFrameTime = true;
+      cfg.fixedFps = std::clamp(std::atoi(next()), 10, 240);
+    }
     else if (a == "--fullscreen") cfg.fullscreen = true;
     else if (a == "--windowed") std::sscanf(next(), "%dx%d", &cfg.width, &cfg.height);
     else if (a == "--map") opt.mapSize = std::max(16, std::min(1024, std::atoi(next())));
@@ -139,6 +144,11 @@ int main(int argc, char** argv) {
       opt.aiBattle = true;
     } else if (a == "--showcase-warm") opt.showcaseWarm = std::atoi(next()) * 15;
     else if (a == "--showcase-seconds") opt.showcaseSeconds = std::atoi(next());
+    else if (a == "--cinematic") opt.cinematic = true;
+    else if (a == "--showcase-audio") {
+      opt.showcaseAudio = next();
+      opt.forceSound = true;
+    } else if (a == "--showcase-no-video") opt.showcaseNoVideo = true;
     else if (a == "--flow-selftest") opt.flowSelfTest = true;
     else if (a == "--net-selftest") {
       opt.netSelfTest = 1;

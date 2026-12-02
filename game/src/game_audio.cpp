@@ -23,6 +23,8 @@ constexpr float kBattleIn = 7.0f, kBattleOut = 2.0f, kLull = 22.0f;
 }  // namespace
 
 GameAudio::GameAudio() : mixer_(std::make_unique<Mixer>(48000, 72)) {}
+bool GameAudio::sCapture = false;
+
 GameAudio::~GameAudio() { device_.close(); }
 
 std::string GameAudio::resolve(const std::string& rel) const {
@@ -115,8 +117,9 @@ bool GameAudio::init(const std::vector<std::string>& dirs, std::string& error) {
       playlists_[mood].push_back(std::move(tr));
     }
   std::string devErr;
-  if (!device_.open(*mixer_, devErr)) PNR_WARN("No sound: %s", devErr.c_str());
-  else PNR_INFO("Sound: %d sounds in %zu events, %d voice lines, %d music tracks, %zu bank files, 48 kHz", mixer_->soundCount(),
+  if (sCapture) PNR_INFO("Sound captured to a file, not played");  // a showcase's sound track (mixed a frame at a time)
+  else if (!device_.open(*mixer_, devErr)) PNR_WARN("No sound: %s", devErr.c_str());
+  if (live()) PNR_INFO("Sound: %d sounds in %zu events, %d voice lines, %d music tracks, %zu bank files, 48 kHz", mixer_->soundCount(),
                 bank_.size(), voices_.lineCount(),
                 static_cast<int>(playlists_["menu"].size() + playlists_["calm"].size() + playlists_["battle"].size()),
                 bankFiles_.size());
@@ -143,12 +146,12 @@ void GameAudio::setBiome(Biome b) {
 }
 
 VoiceId GameAudio::play(const std::string& name, const Emitter& at, float volume) {
-  if (!device_.isOpen() || !events_) return 0;
+  if (!live() || !events_) return 0;
   return events_->play(name, at, volume);
 }
 
 VoiceId GameAudio::previewFile(const std::string& diskPath, Bus bus, float volume, float pitch, bool loop) {
-  if (!device_.isOpen() || diskPath.empty()) return 0;
+  if (!live() || diskPath.empty()) return 0;
   auto it = previewSounds_.find(diskPath);
   if (it == previewSounds_.end()) {
     Sound s;
@@ -199,7 +202,7 @@ void GameAudio::setVoiceFaction(const std::string& faction, const std::string& v
 }
 
 VoiceDirector::Said GameAudio::say(const std::string& cue, const Emitter& at) {
-  if (!device_.isOpen() || !director_ || !voiceLines_ || voiceSet_.empty()) return VoiceDirector::Said::Skipped;
+  if (!live() || !director_ || !voiceLines_ || voiceSet_.empty()) return VoiceDirector::Said::Skipped;
   return director_->say(voiceSet_, cue, at);
 }
 
@@ -421,7 +424,7 @@ void GameAudio::onOrder(bool attack, int infantry, int vehicles, float x, float 
 }
 
 void GameAudio::bed(VoiceId& v, const char* name, bool on, float volume, float x, float y, bool positional, float fade) {
-  if (!device_.isOpen()) return;
+  if (!live()) return;
   if (!on) {
     if (v) mixer_->stop(v, fade);
     v = 0;
@@ -476,12 +479,12 @@ void GameAudio::startMusic(MusicMood m, float fade) {
 }
 
 void GameAudio::endOfBattle(bool won) {
-  if (!device_.isOpen()) return;
+  if (!live()) return;
   startMusic(won ? MusicMood::Victory : MusicMood::Defeat, 2.0f);
 }
 
 void GameAudio::scriptMusic(const std::string& what) {
-  if (!device_.isOpen()) return;
+  if (!live()) return;
   scriptTrack_ = nullptr;
   if (what.empty()) {
     scripted_ = false;
@@ -530,7 +533,7 @@ void GameAudio::update(float dt, const Listener& ear, bool menu, bool overlay, b
       rebuildAcoustics();
     }
   }
-  if (!device_.isOpen()) return;
+  if (!live()) return;
   now_ += dt;
   speed_ = speed;
   mixer_->setListener(ear);

@@ -201,7 +201,7 @@ int App::run(Scene& scene) {
     }
 
     const uint64_t now = SDL_GetTicksNS();
-    double dt = cfg_.fixedFrameTime ? 1.0 / 60.0 : static_cast<double>(now - prev) / 1e9;
+    double dt = cfg_.fixedFrameTime ? 1.0 / std::max(1, cfg_.fixedFps) : static_cast<double>(now - prev) / 1e9;
     prev = now;
     if (dt > 0.25) dt = 0.25;
 

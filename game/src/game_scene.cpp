@@ -130,6 +130,7 @@ bool GameScene::init(const std::string& contentDir, std::string& error) {
   if (!pickUnitArt(error)) return false;
   loadCampaigns();
   // Sound: base content then each mod's audio folder (a mod's file replaces the game's).
+  GameAudio::sCapture = !opt_.showcaseAudio.empty();
   audio_ = std::make_unique<GameAudio>();
   if (!opt_.noSound && (!app_.offscreen() || opt_.forceSound)) {
     std::string aerr;
@@ -576,20 +577,41 @@ void GameScene::showcaseStep(float dt) {
     if (sim_->tickCount() < static_cast<uint32_t>(opt_.showcaseWarm)) return;
     speed_ = 1;
     showPhase_ = 1;
-    app_.startRecording(opt_.showcase, 2, 30);  // every other frame at 60 = 30 fps
+    if (opt_.cinematic) {
+      photoMode_ = true;  // the battlefield alone: no interface, rings or markers
+      selection_.clear();
+    }
+    const int fps = app_.frameRate();
+    if (!opt_.showcaseNoVideo) app_.startRecording(opt_.showcase, std::max(1, fps / 30), 30);  // 30 fps of game time
+    if (!opt_.showcaseAudio.empty() && audio_ && audio_->live()) {
+      showAudio_ = std::fopen(opt_.showcaseAudio.c_str(), "wb");
+      audio_->mixer().setBusVolume(audio::Bus::Music, 0.0f);  // the film brings its own
+      audio_->mixer().setBusVolume(audio::Bus::Ui, 0.0f);
+    }
   }
   ++showFrames_;
-  if (showFrames_ >= opt_.showcaseSeconds * 60) {
+  if (showAudio_) {  // this frame's share of the sound, in step with the picture
+    const int rate = audio_->mixer().sampleRate();
+    const int fps = app_.frameRate();
+    const int frames = static_cast<int>(static_cast<int64_t>(showFrames_) * rate / fps - static_cast<int64_t>(showFrames_ - 1) * rate / fps);
+    std::vector<float> buf(static_cast<size_t>(frames) * 2);
+    audio_->mixer().mix(buf.data(), frames);
+    std::fwrite(buf.data(), sizeof(float), buf.size(), showAudio_);
+  }
+  if (showFrames_ >= opt_.showcaseSeconds * app_.frameRate()) {
     app_.stopRecording();
+    if (showAudio_) std::fclose(showAudio_);
+    showAudio_ = nullptr;
     quit_ = true;
     return;
   }
   // A new place to look every eight seconds, or when it has gone quiet here.
   const int32_t T = LEPTONS_PER_TILE;
+  const float hold = opt_.cinematic ? 7.0f : 8.0f;
   int hereCount = 0;
   for (const Hot& h : hot_)
     if (showFocus_.x >= 0 && std::abs(h.at.x - showFocus_.x) < 10 * T && std::abs(h.at.y - showFocus_.y) < 10 * T) ++hereCount;
-  if (showTime_ - showFocusAt_ > 8.0f || (showTime_ - showFocusAt_ > 3.0f && hereCount == 0) || showFocus_.x < 0) {
+  if (showTime_ - showFocusAt_ > hold || (showTime_ - showFocusAt_ > 3.0f && hereCount == 0) || showFocus_.x < 0) {
     int best = 0;
     Vec2i pick{-1, -1};
     for (const Hot& a : hot_) {
@@ -598,12 +620,16 @@ void GameScene::showcaseStep(float dt) {
       if (n > best) best = n, pick = a.at;
     }
     if (pick.x < 0 && showFocus_.x < 0) pick = {players_[player_].startX, players_[player_].startY};
+    // A film stays with a fight until somewhere else is clearly fiercer (or here has gone quiet).
+    if (opt_.cinematic && showFocus_.x >= 0 && hereCount > 0 && best < hereCount * 3 / 2 + 2) pick = {-1, -1};
     if (pick.x >= 0) {
+      if (opt_.cinematic && showFocus_.x < 0) focusCamera({static_cast<float>(pick.x), static_cast<float>(pick.y)});  // open on the fight
       showFocus_ = {static_cast<float>(pick.x), static_cast<float>(pick.y)};
       showFocusAt_ = showTime_;
       // Select our men there, as a player would.
       selection_.clear();
       for (uint32_t e : sim_->registry().pool<CUnit>().entities()) {
+        if (opt_.cinematic) break;
         const CUnit& u = sim_->registry().pool<CUnit>().get(e);
         const CPosition& p = sim_->registry().pool<CPosition>().get(e);
         if (u.owner == player_ && !types_.get(u.type).isStructure() && std::abs(p.x - pick.x) < 9 * T && std::abs(p.y - pick.y) < 9 * T)
@@ -613,8 +639,13 @@ void GameScene::showcaseStep(float dt) {
   }
   if (showFocus_.x >= 0 && cam_.is3D()) {
     const Vec2f c = cameraFocus();
-    const float k = std::min(1.0f, dt * 1.1f);
+    // A film eases more gently, and circles slowly round what it watches.
+    const float k = std::min(1.0f, dt * (opt_.cinematic ? 0.55f : 1.1f));
     focusCamera({c.x + (showFocus_.x - c.x) * k, c.y + (showFocus_.y - c.y) * k});
+    if (opt_.cinematic) {
+      cam_.rotate(dt * 0.07f, 0.0f);
+      cam_.setZoom3D(opt_.zoom * (1.0f + 0.12f * std::sin(showTime_ * 0.3f)));  // drifting in and out
+    }
   } else if (showFocus_.x >= 0) {
     const Vec2f want = groundToScreenWorld(showFocus_.x, showFocus_.y);
     const Vec2f c = cam_.center();
@@ -2255,6 +2286,11 @@ void GameScene::onUpdate(float dt, float alpha) {
 // Rendering
 // ---------------------------------------------------------------------------
 void GameScene::onRender() {
+  if (!opt_.showcase.empty() && (showPhase_ == 0 || opt_.showcaseNoVideo) && mode_ == Mode::Game) {  // fast-forwarding to the recording: nothing to see
+    glClearColor(0, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    return;
+  }
   if (cam_.is3D()) {
     render3D();
     return;

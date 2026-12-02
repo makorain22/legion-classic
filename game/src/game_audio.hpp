@@ -54,6 +54,9 @@ class GameAudio {
   // `dirs`: audio folders, base first, mods after (a later folder's file wins).
   bool init(const std::vector<std::string>& dirs, std::string& error);
   bool deviceOpen() const { return device_.isOpen(); }
+  // Showcase sound tracks: no sound card; whoever records calls mixer().mix() once a frame.
+  static bool sCapture;
+  bool live() const { return sCapture || device_.isOpen(); }
   pioneer::audio::Mixer& mixer() { return *mixer_; }
 
   void setVolumes(const AudioVolumes& v);
