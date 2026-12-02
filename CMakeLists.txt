@@ -253,7 +253,11 @@ if(LEGION_BUILD_TESTS)
                  engine/src/render/camera.cpp
                  engine/src/ui/timeline_model.cpp engine/src/ui/graph_model.cpp engine/src/ui/mission_views.cpp
                  engine/src/ui/icon_list.cpp engine/src/render/graphics_settings.cpp
-                 engine/src/render/environment.cpp game/src/net_world.cpp game/src/content_checks.cpp)
+                 engine/src/render/environment.cpp game/src/net_world.cpp game/src/content_checks.cpp
+                 # The sprite bakers (no graphics either): the atlas test bakes the real armies.
+                 engine/src/assets/atlas.cpp engine/src/assets/art_common.cpp engine/src/assets/placeholder_art.cpp
+                 engine/src/assets/unit_models.cpp engine/src/assets/air_models.cpp engine/src/assets/world_models.cpp
+                 engine/src/assets/landmark_models.cpp)
   target_include_directories(pioneer_tests PRIVATE editor/src game/src)
   target_link_libraries(pioneer_tests PRIVATE pioneer_tools doctest::doctest stb)
   target_compile_definitions(pioneer_tests PRIVATE LEGION_CONTENT_DIR="${CMAKE_SOURCE_DIR}/content/")

@@ -165,39 +165,7 @@ ArtOptions GameScene::artOptions() const {
   const std::string pack = contentDir_ + "art/blitzkrieg";
   if (!opt_.noArtPack && settings_.artPack && std::filesystem::exists(pack + "/sprites.json", ec))
     o.packDirs.push_back(pack);
-  // Each army's look (factions.json), and the models each one fields.
-  for (const FactionDef& f : types_.factions().all()) {
-    if (f.look.is_null()) continue;  // civilians borrow the first look
-    FactionLook look;
-    std::string why;
-    if (!factionLookFromJson(f.id, f.look, look, why)) {
-      PNR_WARN("Faction '%s': %s", f.id.c_str(), why.c_str());
-      look = FactionLook{};
-      look.id = f.id;
-    }
-    o.factions.push_back(std::move(look));
-    // Its looks for one kind of country (9.18): "usa~tropical", found by artFor on such maps.
-    for (const auto& [biome, bl] : f.biomeLooks) {
-      FactionLook variant;
-      if (!factionLookFromJson(f.id + "~" + biome, bl, variant, why)) {
-        PNR_WARN("Faction '%s', look for %s: %s", f.id.c_str(), biome.c_str(), why.c_str());
-        continue;
-      }
-      o.factions.push_back(std::move(variant));
-    }
-  }
-  for (const UnitTypeDef& t : types_.all()) {
-    std::vector<std::string> ids{t.faction};
-    if (const FactionDef* f = types_.factions().get(t.faction))
-      for (const auto& [biome, bl] : f->biomeLooks) ids.push_back(t.faction + "~" + biome);
-    for (const std::string& id : ids) {
-      o.used.push_back(t.model + "@" + id);
-      if (t.infantry()) {  // the same men dug in
-        o.used.push_back(t.model + "_dug@" + id);
-        o.used.push_back(t.model + "_bags@" + id);
-      }
-    }
-  }
+  addArmyArt(o, types_);  // each army's look (factions.json), and the models each one fields
   return o;
 }
 

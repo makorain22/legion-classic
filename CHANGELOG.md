@@ -2,6 +2,12 @@
 
 ## 0.9.8 – in progress (Milestone 9.19: sound, air formations and unit scale)
 
+- **Fix: the game would not start** (2 Dec): with the Pacific armies the art
+  outgrew its 8192x8192 atlas ("the art does not fit"). Civilian buildings were
+  baked in every army's look and every army baked buildings it never fields;
+  now only the first look keeps the lot (everyone else's buildings fall back to
+  it, as they were drawn anyway). Buildings take 16.5 Mpx instead of 40, the
+  whole atlas 49 of its 67; a test bakes the shipped armies so it can't recur.
 - **Voice sets for every army** (30 Nov): the Commonwealth, France, Japan and
   the US Marines have sets of their own (`en_cw`, `fr`, `ja`, `en_usmc`),
   filled from freely licensed recordings as soon as they are downloaded -

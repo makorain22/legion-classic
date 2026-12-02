@@ -14,6 +14,7 @@
 #include "pioneer/assets/voxel.hpp"
 #include "pioneer/core/log.hpp"
 #include "pioneer/core/rng.hpp"
+#include "pioneer/sim/unit_types.hpp"
 
 namespace pioneer {
 
@@ -740,6 +741,9 @@ void addStructure(AtlasBuilder& ab, SpriteCatalog& cat, const std::string& name,
   for (const FactionLook& look : looks()) {
     if (cat.units.count(name + "@" + look.id)) continue;  // an art pack provides it
     if (packFirst && look.id != firstLook().id && look.buildings != ArtStyle::Soviet) continue;
+    // Only what an army fields (0.9.9): the first look is the stand-in for everyone
+    // (civilian buildings and art lookups fall back to it), so it keeps the lot.
+    if (look.id != firstLook().id && !wantedArt(name, look.id, false)) continue;
     const VoxelPalette pal = makePalette(look);
     const VoxelModel body = make(look);
     UnitArt art;
@@ -1037,6 +1041,41 @@ void loadArtPack(AtlasBuilder& ab, SpriteCatalog& cat, const std::string& dir) {
 }
 }  // namespace
 
+void addArmyArt(ArtOptions& o, const UnitTypeRegistry& types) {
+  for (const FactionDef& f : types.factions().all()) {
+    if (f.look.is_null()) continue;  // civilians borrow the first look
+    FactionLook look;
+    std::string why;
+    if (!factionLookFromJson(f.id, f.look, look, why)) {
+      PNR_WARN("Faction '%s': %s", f.id.c_str(), why.c_str());
+      look = FactionLook{};
+      look.id = f.id;
+    }
+    o.factions.push_back(std::move(look));
+    // Its looks for one kind of country (9.18): "usa~tropical", found by artFor on such maps.
+    for (const auto& [biome, bl] : f.biomeLooks) {
+      FactionLook variant;
+      if (!factionLookFromJson(f.id + "~" + biome, bl, variant, why)) {
+        PNR_WARN("Faction '%s', look for %s: %s", f.id.c_str(), biome.c_str(), why.c_str());
+        continue;
+      }
+      o.factions.push_back(std::move(variant));
+    }
+  }
+  for (const UnitTypeDef& t : types.all()) {
+    std::vector<std::string> ids{t.faction};
+    if (const FactionDef* f = types.factions().get(t.faction))
+      for (const auto& [biome, bl] : f->biomeLooks) ids.push_back(t.faction + "~" + biome);
+    for (const std::string& id : ids) {
+      o.used.push_back(t.model + "@" + id);
+      if (t.infantry()) {  // the same men dug in
+        o.used.push_back(t.model + "_dug@" + id);
+        o.used.push_back(t.model + "_bags@" + id);
+      }
+    }
+  }
+}
+
 bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOptions& options) {
   setLooks(options.factions);
   setUsedArt(options.used);
@@ -1219,6 +1258,17 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
       PNR_INFO("Placeholder art: %zu sprites packed into a %dx%d atlas", ab.count(), size, size);
       return true;
     }
+  }
+  {
+    long long area = 0;
+    int tallest = 0, widest = 0;
+    for (size_t i = 0; i < ab.count(); ++i) {
+      const Image& im = ab.image(static_cast<int>(i));
+      area += static_cast<long long>(im.w + 1) * (im.h + 1);
+      tallest = std::max(tallest, im.h);
+      widest = std::max(widest, im.w);
+    }
+    PNR_WARN("Atlas overflow: %zu sprites, %.1f Mpx (8192^2 = 67.1), largest %dx%d", ab.count(), area / 1e6, widest, tallest);
   }
   error = "the art does not fit in an 8192x8192 atlas";
   return false;

@@ -1,0 +1,44 @@
+// The sprite atlas (0.9.9): every army's art, baked from the shipped rules,
+// fits the one 8192x8192 atlas the game packs it into. 0.9.8 did not (civilian
+// buildings were baked in every army's look) and the game stopped at startup.
+#include <doctest/doctest.h>
+
+#include <fstream>
+
+#include <nlohmann/json.hpp>
+
+#include "pioneer/assets/placeholder_art.hpp"
+#include "pioneer/core/jobs.hpp"
+#include "pioneer/sim/unit_types.hpp"
+
+using namespace pioneer;
+
+namespace {
+nlohmann::json rulesFile(const char* file) {
+  std::ifstream in(std::string(LEGION_RULES_DIR) + file);
+  REQUIRE(in.good());
+  return nlohmann::json::parse(in, nullptr, true, true);
+}
+}  // namespace
+
+TEST_CASE("art: the shipped armies' sprites fit the atlas, and every unit has art") {
+  WeaponRegistry weapons;
+  UnitTypeRegistry types;
+  std::string err;
+  REQUIRE_MESSAGE(loadRuleSet(rulesFile("weapons.json"), rulesFile("units.json"), rulesFile("buildings.json"),
+                              rulesFile("factions.json"), weapons, types, err),
+                  err);
+  jobs::init(0);
+  ArtOptions o;
+  addArmyArt(o, types);
+  REQUIRE(o.factions.size() >= 3);
+  SpriteCatalog cat;
+  REQUIRE_MESSAGE(buildPlaceholderArt(cat, err, o), err);
+  CHECK(cat.atlas.w <= 8192);
+  // As the game finds it: the army's own look, else the first one's.
+  const std::string first = o.factions.front().id;
+  for (const UnitTypeDef& t : types.all()) {
+    const bool found = cat.units.count(t.model + "@" + t.faction) || cat.units.count(t.model + "@" + first);
+    CHECK_MESSAGE(found, t.id << " (" << t.model << ")");
+  }
+}

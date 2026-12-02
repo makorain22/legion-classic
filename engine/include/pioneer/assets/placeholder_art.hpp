@@ -104,6 +104,12 @@ struct ArtOptions {
   std::vector<std::string> used;
 };
 
+class UnitTypeRegistry;
+// Fills factions and used from the rules: each army's look (and its looks for
+// one kind of country, "usa~tropical"), and the models each one fields, the
+// same men dug in included (0.9.9: the game and the tests ask the same).
+void addArmyArt(ArtOptions& o, const UnitTypeRegistry& types);
+
 // Builds every sprite (voxel models baked in 16 facings, effects, decals),
 // applies PNG overrides and packs the atlas. Takes a second or two.
 bool buildPlaceholderArt(SpriteCatalog& out, std::string& error, const ArtOptions& options = {});
