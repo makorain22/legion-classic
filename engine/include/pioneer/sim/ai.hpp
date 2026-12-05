@@ -194,6 +194,7 @@ class SkirmishAi {
   void fortify(Simulation& sim, uint8_t p);
   void useSupport(Simulation& sim, uint8_t p);  // call-ins (9.14)
   void useAbilities(Simulation& sim, uint8_t p);  // unit abilities (9.15)
+  void useTunnels(Simulation& sim, uint8_t p);    // men through the spider holes' tunnels (9.20)
   // The theatre commander (9.20, ai_commander.cpp).
   void choosePersonality(Simulation& sim, uint8_t p, const std::string& faction);
   void planRoutes(Simulation& sim, uint8_t p);

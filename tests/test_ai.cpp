@@ -123,8 +123,9 @@ TEST_CASE("with several enemies the computer goes for the nearest and raids the 
     const bool nearStands = stands(1);
     if (nearStands) CHECK(ai.mainEnemy == 1);  // the nearest, and it stays the main enemy while it stands
     else if (stands(2) && i % 300 == 0 && ai.mainEnemy == 2) turnedOnFar = true;  // then the next one
-    if (!ai.raiders.empty() && ai.raidEnemy == 2 && nearStands) {
-      raidedFar = true;
+    // (Since 9.20 the near enemy can fall before the raid arrives: reaching the far one counts either way.)
+    if (!ai.raiders.empty() && ai.raidEnemy == 2) {
+      raidedFar |= nearStands;
       for (Entity e : ai.raiders)
         if (sim.registry().alive(e)) {
           const CPosition& c = sim.registry().get<CPosition>(e);

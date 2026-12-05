@@ -21,34 +21,39 @@ the computer player: these numbers are for the 9.20 theatre commander.
 - The scripts that ran the batches (a matrix runner and a table) were
   scratch tools; the bench output above is all they read.
 
-## The pass so far
+## The pass so far (rounds 1-6)
 
 Mean score of each army against the seven others (three seeds, except the
 baseline, which had one):
 
-| Army | Baseline (5 Dec) | Round 1 | Round 2 | Round 3 (shipped) |
-| --- | --- | --- | --- | --- |
-| United States | 0.55 | 0.57 | 0.55 | 0.55 |
-| France | 0.52 | 0.53 | 0.53 | 0.53 |
-| Commonwealth | 0.51 | 0.53 | 0.52 | 0.53 |
-| Soviet Union | 0.51 | 0.52 | 0.53 | 0.53 |
-| Britain | 0.51 | 0.50 | 0.50 | 0.49 |
-| US Marines | 0.52 | 0.49 | 0.48 | 0.47 |
-| Germany | 0.43 | 0.46 | 0.48 | 0.47 |
-| Japan | 0.45 | 0.41 | 0.42 | 0.42 |
+| Army | Baseline (5 Dec) | Round 1 | Round 2 | Round 3 | Round 4 | Round 6 (shipped, + Japan round 7) |
+| --- | --- | --- | --- | --- | --- | --- |
+| United States | 0.55 | 0.57 | 0.55 | 0.55 | 0.54 | 0.53 |
+| Commonwealth | 0.51 | 0.53 | 0.52 | 0.53 | 0.50 | 0.52 |
+| Soviet Union | 0.51 | 0.52 | 0.53 | 0.53 | 0.53 | 0.52 |
+| France | 0.52 | 0.53 | 0.53 | 0.53 | 0.52 | 0.51 |
+| Britain | 0.51 | 0.50 | 0.50 | 0.49 | 0.50 | 0.51 |
+| Germany | 0.43 | 0.46 | 0.48 | 0.47 | 0.50 | 0.50 |
+| US Marines | 0.52 | 0.49 | 0.48 | 0.47 | 0.49 | 0.50 |
+| Japan | 0.45 | 0.41 | 0.42 | 0.42 | 0.44 | 0.41 |
 
-Round 3, army against army (row's score against the column):
+(Rounds 5 and 7 benched only Japan's pairs: 0.42 and 0.41; Japan played
+by its favourite personality, Infantry, against Combined arms: 0.42.) Seven of the eight armies now
+lie between 0.49 and 0.53, close to the noise of the measure; Japan is the
+exception (below).
+
+Round 6, army against army (row's score against the column):
 
 |  | cw | fra | gbr | ger | jpn | rus | usa | usmc |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **cw** | - | 0.52 | 0.55 | 0.51 | 0.60 | 0.51 | 0.51 | 0.51 |
-| **fra** | 0.48 | - | 0.53 | 0.61 | 0.59 | 0.48 | 0.48 | 0.53 |
-| **gbr** | 0.45 | 0.47 | - | 0.52 | 0.57 | 0.50 | 0.46 | 0.49 |
-| **ger** | 0.49 | 0.39 | 0.48 | - | 0.52 | 0.48 | 0.35 | 0.55 |
-| **jpn** | 0.40 | 0.41 | 0.43 | 0.48 | - | 0.40 | 0.42 | 0.44 |
-| **rus** | 0.49 | 0.52 | 0.50 | 0.52 | 0.60 | - | 0.49 | 0.58 |
-| **usa** | 0.49 | 0.52 | 0.54 | 0.65 | 0.58 | 0.51 | - | 0.58 |
-| **usmc** | 0.49 | 0.47 | 0.51 | 0.45 | 0.56 | 0.42 | 0.42 | - |
+| **cw** | - | 0.48 | 0.53 | 0.51 | 0.62 | 0.52 | 0.47 | 0.52 |
+| **fra** | 0.52 | - | 0.48 | 0.46 | 0.59 | 0.49 | 0.50 | 0.54 |
+| **gbr** | 0.47 | 0.52 | - | 0.49 | 0.62 | 0.53 | 0.48 | 0.46 |
+| **ger** | 0.49 | 0.54 | 0.51 | - | 0.57 | 0.45 | 0.47 | 0.49 |
+| **jpn** | 0.38 | 0.41 | 0.38 | 0.43 | - | 0.40 | 0.42 | 0.45 |
+| **rus** | 0.48 | 0.51 | 0.47 | 0.55 | 0.60 | - | 0.50 | 0.52 |
+| **usa** | 0.53 | 0.50 | 0.52 | 0.53 | 0.58 | 0.50 | - | 0.54 |
+| **usmc** | 0.48 | 0.46 | 0.54 | 0.51 | 0.55 | 0.48 | 0.46 | - |
 
 Single pairs swing by about ±0.05 from one batch to the next with no change
 at all (the battles go differently), so only the means and large gaps say
@@ -66,24 +71,43 @@ much.
   keeps one extra gun pit at home instead of two.
 - **Round 2**: the Panzer IV was dearer and frailer than a Sherman (900, 320
   health against 850, 380): benched at 860 and 370; the German tank
-  destroyer 1100 → 1000. (Shipped: 800 and 320 - the armour rule of 9.4, a
-  medium tank half its army's heavy, stays; the price carries the change.
-  Not benched in this form yet.) The Chi-Ha 720 → 660, the Ho-Ni 950 → 880, the Ha-Go 480 → 450,
-  the Japanese infantryman 9 → 8. The GI 11 → 12, the 76 mm Sherman 1050 →
-  1100, the Jackson 1350 → 1400, the Calliope 1400 → 1550.
+  destroyer 1100 → 1000. The Chi-Ha 720 → 660, the Ho-Ni 950 → 880, the
+  Ha-Go 480 → 450, the Japanese infantryman 9 → 8. The GI 11 → 12, the
+  76 mm Sherman 1050 → 1100, the Jackson 1350 → 1400, the Calliope 1400 →
+  1550.
 - **Round 3**: the Japanese infantryman 115 health (from 100), the Naval
   Landing Force 120 (110), the Type 92 MG team 42 → 38, the Chi-Ha 330
   health (300); the Marine rifleman 11 → 10, the Amtank 680 → 620; the
   Hellcat 950 → 1000; the German MG team 40 → 36.
+- **Round 4**: the Panzer IV as shipped, 800 and 320 health (the armour rule
+  of 9.4, a medium tank half its army's heavy, stays; the price carries the
+  change). **Call-ins**: the supply drop costs 300 (it was free: four crates
+  of 300 every four minutes, which favoured the armies keenest on call-ins),
+  the strafing run 400 → 450. Japan: infantry share 70 → 60 %, the lunge
+  mine 20 → 16, the Ho-Ni picked more often.
+- **Round 5** (Japan only): the Ho-Ni 800, the Type 92 gun 950, the Chi-Ha
+  620, the Naval Landing Force 13.
+- **Round 6** (the computer player): light tanks fight with the armour
+  instead of raiding (Japan, whose tanks are mostly light, threw them away on
+  raids - 22 in one game); a beaten raid isn't sent straight back (75 s);
+  raiders turn back only when outgunned two to one; armies that live by
+  their guns get a battery out first; men in spider holes use the tunnels.
+- **Round 7** (Japan only): the lunge mine 1.5 tiles, 95 % (1 tile, 85 %),
+  the lunge man 13 (11), the Type 1 47 mm 80 damage (70).
 
 ### Still to do
 
-- **Japan** is still the weakest (0.42) and the **United States** the
-  strongest (0.55); the next rounds go there first. The French beat the
-  Germans and the Marines more often than the rest do.
+- **Japan** stays the weakest (0.41) whatever its prices (rounds 2-5 cut
+  them by a fifth), its anti-tank kit (round 7: the lunge mine reaches 1.5
+  tiles and hits 95 % of the time, its men run faster; the Chi-Ha's 47 mm
+  hits harder) or its personality (Infantry: 0.42). The cause looks deeper
+  than numbers - how its infantry army fights armour-heavy enemies (banzai
+  charges into machine guns, lunge men who must reach a tank) - and is the
+  first thing for the next session.
 - Personalities against each other (Germany against Germany, every pair of
   personalities): not benched yet.
-- Call-in and ability prices: not touched yet.
+- Call-ins: the supply drop and the strafing run repriced (round 4); the
+  others and the abilities' costs untouched so far.
 
 ## Each army's strengths (as the computer plays them)
 

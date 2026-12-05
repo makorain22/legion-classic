@@ -24,6 +24,9 @@
   computer side in the skirmish menu (and the network lobby), or *Random* -
   drawn by the army's own weights (`doctrine.personalities` in
   `factions.json`). `--personalities blitz,raider` for computer battles.
+- **Spider holes used as they were meant to be**: men in a hole about to be
+  overrun go underground to a quiet one, and an empty hole the enemy walks
+  past fills with men from another (not on easy).
 - **Difficulty that feels different**: easy fights on one front and attacks
   without waiting for its guns; hard times its assaults with guns and strikes.
 - **Bridges** (user, 5 Dec): a road crosses a river on a bridge *or* at a
@@ -31,17 +34,21 @@
   at about every other crossing, a river crossed once keeps its ford. Bridges
   are two lanes wide on the road's own line, the banks built up to the deck
   and the road eased down from it; the water under a bridge is deep, so a
-  blown bridge closes the crossing. (New random maps at once; the shipped
-  skirmish maps keep their old bridges until they are made again.)
+  blown bridge closes the crossing. The eight shipped skirmish maps with
+  roads over rivers were made again with the new bridges (user, 5 Dec: Orel
+  Valley, The Narew Line, Two Waters, Kursk Crossroads, Hürtgen, Ardennes
+  Heights, Rhine and Ruhr, Bougainville); nothing else on them changed.
 - **Balance, first pass** (docs/design/BALANCE.md: every army pair benched
   both ways round on three maps, 168 games a round): medium and heavy tanks
   and tank destroyers **20 % faster** (user, 30 Nov); the Panzer IV cheaper
   (900 → 800: it was dearer and frailer than a Sherman), the German tank
   destroyer 1000; Germany and Japan dig in a little less; cheaper and
   tougher Japanese infantry and armour; a few US items dearer, a few Marine
-  ones cheaper. The spread of the armies' mean scores went from 0.43-0.55 to
-  0.42-0.55, Germany from 0.43 to 0.47; Japan (0.42) and the US (0.55) are
-  the next targets. A test holds the strongest and weakest pairs in a band.
+  ones cheaper; the supply drop is no longer free (300) and the strafing run
+  costs 450; light tanks fight with the armour instead of raiding. After six
+  rounds seven of the eight armies score between 0.49 and 0.53 (from
+  0.43-0.55); Japan stays behind at 0.41 whatever its prices - the next
+  thing to look at. A test holds the strongest and weakest pairs in a band.
 - The bench (`--bench`) prints each computer's personality, fronts and
   groups and a `RESULT` line per side; saves keep the commanders' fronts and
   groups (section AIC).

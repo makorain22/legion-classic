@@ -154,6 +154,30 @@ TEST_CASE("tunnels join a side's spider holes: men go underground from one to an
   CHECK(aboard(sim, man, b));                          // out of the tunnels' reach: he stays where he is
 }
 
+TEST_CASE("the computer uses the tunnels: men about to be overrun go underground to a quiet hole (9.20)") {
+  World w;
+  Simulation sim(w.map, w.types, w.weapons, 5);
+  const Entity a = spawn(sim, w.t("hole"), 1, tile(30, 30));
+  const Entity b = spawn(sim, w.t("hole"), 1, tile(40, 30));  // joined by the tunnels, away from the trouble
+  const Entity m1 = spawn(sim, w.t("rifle"), 1, tile(30, 32)), m2 = spawn(sim, w.t("rifle"), 1, tile(31, 32));
+  occupy(sim, 1, {m1, m2}, a);
+  ticks(sim, 60);
+  REQUIRE(aboard(sim, m1, a));
+  Command ai;
+  ai.type = CommandType::SetController;
+  ai.player = 1;
+  ai.amount = 2;
+  sim.queue(ai);
+  // Six enemy riflemen walk up to the hole.
+  for (int i = 0; i < 6; ++i) spawn(sim, w.t("rifle"), 0, tile(26 + i % 3, 27 + i / 3));
+  bool through = false;
+  for (int i = 0; i < 15 * 12 && !through; ++i) {
+    sim.tick();
+    through = aboard(sim, m1, b) || aboard(sim, m2, b);
+  }
+  CHECK(through);
+}
+
 TEST_CASE("a tree sniper stays hidden in the woods when he fires; an ordinary rifleman gives himself away") {
   World w;
   Map map(96, 96, 300);

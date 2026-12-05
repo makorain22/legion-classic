@@ -2093,7 +2093,7 @@
         "smg_type100"
       ],
       "health": 120,
-      "cost": 15,
+      "cost": 13,
       "buildTime": 2,
       "nightSight": 40,
       "aiWeight": 3,
@@ -2149,9 +2149,9 @@
       "weapons": [
         "lunge_mine"
       ],
-      "speed": 11,
+      "speed": 13,
       "health": 90,
-      "cost": 20,
+      "cost": 16,
       "buildTime": 2,
       "aiWeight": 3,
       "abilities": [
@@ -2256,7 +2256,7 @@
       ],
       "speed": 24,
       "health": 330,
-      "cost": 660,
+      "cost": 620,
       "buildTime": 17,
       "name": "Type 97 Chi-Ha",
       "description": "The Shinhoto Chi-Ha with the high-velocity 47 mm: the army's main tank, riveted and thinly armoured but able to hurt a Stuart or a Sherman from the side."
@@ -2265,12 +2265,13 @@
       "id": "jpn_tank_destroyer",
       "base": "gbr_tank_destroyer",
       "faction": "jpn",
+      "aiWeight": 3,
       "weapons": [
         "cannon_75_type90"
       ],
       "armor": "light",
       "health": 220,
-      "cost": 880,
+      "cost": 800,
       "name": "Type 1 Ho-Ni I",
       "description": "A 75 mm field gun in an open casemate on a Chi-Ha hull: a tank killer and a self-propelled gun in one. Its back and top are open: keep it out of reach of infantry."
     },
@@ -2282,7 +2283,7 @@
         "gun_type92"
       ],
       "speed": 14,
-      "cost": 1100,
+      "cost": 950,
       "name": "Type 92 10 cm Gun",
       "description": "A long-barrelled 105 mm gun behind its tracked tractor: outranges most field guns. It must stop and set up to fire.",
       "abilities": [

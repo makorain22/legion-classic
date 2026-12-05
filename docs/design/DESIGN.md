@@ -704,13 +704,15 @@ recognition flash on vehicles and a roundel in the interface.
      own, a lobby choice, the bench's fronts report. Also (user, 5 Dec):
      **bridges** - a crossing is a bridge or a ford, never both side by side;
      bridges two lanes wide on the road's line, banks built up to the deck.
-     **Balance**: a first pass of three rounds (docs/design/BALANCE.md:
-     every army pair benched both ways round on three maps; armour 20 %
-     faster, user 30 Nov; the Panzer IV and Japanese kit fixed; each army's
-     strengths written down; a band test). Still to come: more rounds for
-     Japan (weakest) and the US (strongest), personalities against each
-     other, call-in and ability prices. Mission balance stays with the last
-     milestone.
+     **Balance**: seven rounds (docs/design/BALANCE.md: every army pair
+     benched both ways round on three maps; armour 20 % faster, user 30 Nov;
+     the Panzer IV, the supply drop and strafing repriced; light tanks fight
+     with the armour; each army's strengths written down; a band test):
+     seven armies within 0.49-0.53. Still to come: Japan (0.41, unmoved by
+     prices), personalities against each other, the abilities' costs. The
+     shipped skirmish maps with road crossings were made again for the new
+     bridges (user, 5 Dec), and the computer uses the spider holes' tunnels.
+     Mission balance stays with the last milestone.
    - **9.21 Mission Maker foundation** - **simple and intuitive first** (user,
      25 Nov: it is what the campaigns will be made with, so it comes first
      among the mission tools): a **new-mission wizard** (map, sides, the

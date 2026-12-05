@@ -25,8 +25,11 @@ Vec2i tileCentre(int tx, int ty) { return {tx * T + T / 2, ty * T + T / 2}; }
 
 // What a unit is to the commander.
 enum class Kind : uint8_t { Infantry, Armour, Fast, Gun, Support, Transport, Other };
+// Raiders: scout cars, half-tracks and scout vehicles of an army's own design.
+// (Light tanks fight with the armour: an army whose tanks are mostly light -
+// the Japanese - threw them away on raids.)
 bool fastModel(const UnitTypeDef& d) {
-  return d.model == "scoutcar" || d.model == "halftrack" || d.model == "light_tank" || (d.scout && !d.infantry());
+  return d.model == "scoutcar" || d.model == "halftrack" || (d.scout && !d.infantry());
 }
 Kind kindOf(const UnitTypeDef& d, const WeaponRegistry& weapons) {
   if (d.isStructure()) return Kind::Other;
@@ -758,6 +761,7 @@ void SkirmishAi::command(Simulation& sim, uint8_t p, std::vector<Entity>& home, 
     std::vector<Entity> men, tanks, fasts, guns, support;
     for (Entity e : home) {
       if (reg.get<COrder>(e).type != OrderType::Idle && reg.get<COrder>(e).type != OrderType::Move) continue;
+      if (reg.has<CGarrisoned>(e)) continue;  // men manning trenches, holes and houses stay where they are
       switch (kind(e)) {
         case Kind::Infantry: men.push_back(e); break;
         case Kind::Armour: tanks.push_back(e); break;
@@ -1249,11 +1253,12 @@ void SkirmishAi::command(Simulation& sim, uint8_t p, std::vector<Entity>& home, 
         int32_t mine = str;
         const int32_t threatHere = enemiesNear(centre, 9 * T);
         const bool spent = str * 2 < g.launch;
-        if (spent || threatHere > mine * 3 / 2) {
+        if (spent || threatHere > mine * 2) {
           issue(CommandType::Move, g.units, ai.staging, Formation::Column);
           for (Entity e : g.units) home.push_back(e);
           g.units.clear();
-          ai.raidReady = now + TICKS_PER_SECOND * 50;
+          // The next raid after a while (sooner for the Raider; a beaten raid is not sent straight back).
+          ai.raidReady = now + TICKS_PER_SECOND * (ai.personality == AiPersonality::Raider ? 40 : 75);
           break;
         }
         // Its target: what the enemy's income hangs on near the far end of the

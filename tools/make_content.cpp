@@ -532,9 +532,9 @@ struct SkirmishMap {
   uint64_t seed;
 };
 const SkirmishMap kSkirmish[] = {
-    {"river_valley", "Orel Valley", "A slow river down the middle, two fords and a mill town on the bank.", Biome::Temperate,
+    {"river_valley", "Orel Valley", "A slow river down the middle, crossed by a bridge and a ford, and a mill town on the bank.", Biome::Temperate,
      MapLayout::RiverValley, 128, 2101},
-    {"front_line", "The Narew Line", "A river between the sides with three fords, all of them in range of the other bank.",
+    {"front_line", "The Narew Line", "A river between the sides, crossed by a bridge and two fords, all of them in range of the other bank.",
      Biome::Temperate, MapLayout::FrontLine, 128, 2102},
     {"confluence", "Two Waters", "Where two rivers meet: a fight for the tongue of land between them.", Biome::Temperate,
      MapLayout::Confluence, 128, 2103},

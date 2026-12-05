@@ -3,14 +3,14 @@
  "maps": [
   {
    "biome": "temperate",
-   "description": "A slow river down the middle, two fords and a mill town on the bank.",
+   "description": "A slow river down the middle, crossed by a bridge and a ford, and a mill town on the bank.",
    "file": "river_valley.lmap",
    "name": "Orel Valley",
    "size": 128
   },
   {
    "biome": "temperate",
-   "description": "A river between the sides with three fords, all of them in range of the other bank.",
+   "description": "A river between the sides, crossed by a bridge and two fords, all of them in range of the other bank.",
    "file": "front_line.lmap",
    "name": "The Narew Line",
    "size": 128

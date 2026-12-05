@@ -197,7 +197,7 @@
       "music": ["Hold the Line", "Before Dawn"],
       "doctrine": {
         "_comment": "Infantry, the night and the attack (9.18): big infantry waves fed in as they come, night attacks, banzai charges, every position dug in and hidden; light armour in support.",
-        "infantryShare": 70, "waveScale": 115, "stream": true, "fortify": 2, "raidSize": 4, "regroupLoss": 25, "guns": 0, "callIns": 1, "night": 3,
+        "infantryShare": 60, "waveScale": 115, "stream": true, "fortify": 2, "raidSize": 4, "regroupLoss": 25, "guns": 0, "callIns": 1, "night": 3,
         "personalities": {"combined": 1, "blitz": 0, "defence": 3, "broad_front": 1, "raider": 2, "artillery": 1, "infantry": 5, "air_power": 1},
         "weights": {"jpn_rifleman": 3, "jpn_snlf": 2, "jpn_lunge": 3, "jpn_knee_mortar": 2, "jpn_mg_team": 2, "levy": 2, "light_tank": 2, "tank": 2}
       },

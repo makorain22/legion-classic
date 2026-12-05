@@ -48,7 +48,7 @@ AiDoctrine doctrineFor(const Simulation& sim, const std::string& faction, AiPers
   if (personality == AiPersonality::Defence) d.guns += 1;
   return d;
 }
-bool fast(const std::string& model) { return model == "scoutcar" || model == "halftrack" || model == "light_tank"; }
+bool fast(const std::string& model) { return model == "scoutcar" || model == "halftrack"; }  // (light tanks fight with the armour since 9.20)
 // Raiders: the fast models above, and any scout vehicle of an army's own design (9.17).
 bool fast(const UnitTypeDef& d) { return fast(d.model) || (d.scout && !d.infantry()); }
 
@@ -176,6 +176,85 @@ void SkirmishAi::think(Simulation& sim, uint8_t p) {
   if ((sim.tick_ + p * 11u) / 75u != (sim.tick_ + p * 11u - std::min(sim.tick_ + p * 11u, every)) / 75u) useSupport(sim, p);
   // Abilities: about every two seconds.
   if ((sim.tick_ + p * 7u) / 30u != (sim.tick_ + p * 7u - std::min(sim.tick_ + p * 7u, every)) / 30u) useAbilities(sim, p);
+  // Tunnels: about every three seconds (easy never thinks of them).
+  if (ai.difficulty != AiDifficulty::Easy && (sim.tick_ + p * 5u) / 45u != (sim.tick_ + p * 5u - std::min(sim.tick_ + p * 5u, every)) / 45u)
+    useTunnels(sim, p);
+}
+
+// Spider holes joined by tunnels (9.18) are used as they were meant to be
+// (9.20): men in a hole about to be overrun - the enemy close in strength, or
+// the hole badly hurt - go underground to a quiet hole further from him; and
+// an empty hole the enemy is walking past gets men from a quiet one, who come
+// up behind or beside him unseen.
+void SkirmishAi::useTunnels(Simulation& sim, uint8_t p) {
+  Registry& reg = sim.reg_;
+  struct Hole {
+    Entity e;
+    Vec2i at;
+    int32_t range = 0, room = 0, men = 0, enemy = 0;
+    bool hurt = false;
+  };
+  std::vector<Hole> holes;
+  for (uint32_t s : reg.pool<CStructure>().entities()) {
+    const CUnit& u = reg.pool<CUnit>().get(s);
+    if (u.owner != p) continue;
+    const UnitTypeDef& d = sim.types_.get(u.type);
+    if (!d.hiddenWork() || d.tunnelRange <= 0 || d.garrison <= 0) continue;
+    const CPosition& c = reg.pool<CPosition>().get(s);
+    const CGarrison* g = reg.pool<CGarrison>().tryGet(s);
+    const int32_t men = g ? static_cast<int32_t>(g->occupants.size()) : 0;
+    holes.push_back({reg.handle(s), {c.x, c.y}, d.tunnelRange, d.garrison - men, men, 0, u.health * 100 < d.maxHealth * 40});
+  }
+  if (holes.size() < 2) return;
+  // Enemies it can see near each hole (a man 1, anything else 3).
+  for (uint32_t e : reg.pool<CUnit>().entities()) {
+    const CUnit& u = reg.pool<CUnit>().get(e);
+    if (u.owner >= MAX_PLAYERS || sim.allied(u.owner, p) || u.health <= 0) continue;
+    const UnitTypeDef& d = sim.types_.get(u.type);
+    if (d.isStructure() || !sim.unitVisibleTo(p, e)) continue;
+    const CPosition& c = reg.pool<CPosition>().get(e);
+    for (Hole& h : holes)
+      if (dist({c.x, c.y}, h.at) < 6 * T) h.enemy += d.infantry() ? 1 : 3;
+  }
+  auto move = [&](Hole& from, Hole& to) {
+    const CGarrison* g = reg.pool<CGarrison>().tryGet(from.e.index);
+    if (!g || g->occupants.empty() || to.room <= 0) return false;
+    Command c;
+    c.type = CommandType::Occupy;
+    c.player = p;
+    for (Entity m : g->occupants)
+      if (static_cast<int32_t>(c.units.size()) < to.room && sim.aiMayCommand(m.index)) c.units.push_back(m);
+    if (c.units.empty()) return false;
+    c.targetUnit = to.e;
+    const int32_t n = static_cast<int32_t>(c.units.size());
+    sim.queueInternal(std::move(c));
+    from.men -= n;
+    from.room += n;
+    to.men += n;
+    to.room -= n;
+    return true;
+  };
+  auto linked = [&](const Hole& a, const Hole& b) {
+    return a.e.index != b.e.index && dist(a.at, b.at) <= std::min(a.range, b.range);
+  };
+  // Overrun: away to the quiet hole furthest from the trouble.
+  for (Hole& h : holes) {
+    if (h.men <= 0 || !(h.hurt || h.enemy >= std::max(4, h.men * 2))) continue;
+    Hole* best = nullptr;
+    int32_t bestD = -1;
+    for (Hole& o : holes)
+      if (linked(h, o) && o.room > 0 && o.enemy == 0 && dist(o.at, h.at) > bestD) {
+        bestD = dist(o.at, h.at);
+        best = &o;
+      }
+    if (best) move(h, *best);
+  }
+  // The enemy walking past an empty hole: men come up in it from a quiet one.
+  for (Hole& h : holes) {
+    if (h.men > 0 || h.hurt || h.enemy <= 0 || h.enemy > 8) continue;
+    for (Hole& o : holes)
+      if (linked(h, o) && o.men > 0 && o.enemy == 0 && move(o, h)) break;
+  }
 }
 
 // Each of its men with an ability ready uses it when it fits: grenades on
@@ -976,6 +1055,9 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
     // way to the enemy is over water.
     bool amphibious = false;
     for (const AiFront& f : ai.fronts) amphibious = amphibious || f.amphibious;
+    // Armies that live by their guns (the doctrine's guns) get a battery out first.
+    int gunsOut = 0;
+    for (Entity e : army) gunsOut += aiKindOf(types.get(reg.get<CUnit>(e).type), sim.weapons_) == 3;
     auto weightOf = [&](int t) {
       const UnitTypeDef& d = types.get(t);
       int32_t w = std::max(0, d.aiWeight) * doc.weightFor(d.id, d.model) * (fast(d) ? fastBoost : 1) * 100;
@@ -983,7 +1065,7 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
         case 0: w = w * aiTraitProduction(ai.personality, 0) / 100; break;
         case 1: w = w * aiTraitProduction(ai.personality, 1) / 100; break;
         case 2: w = w * aiTraitProduction(ai.personality, 2) / 100; break;
-        case 3: w = w * aiTraitProduction(ai.personality, 3) / 100; break;
+        case 3: w = w * aiTraitProduction(ai.personality, 3) / 100 * (doc.guns > 0 && gunsOut == 0 ? 4 : 1); break;
         case 4: w = w * aiTraitProduction(ai.personality, 4) / 100; break;
         case 5: w = amphibious ? w * 4 : w / 4; break;
         default: break;

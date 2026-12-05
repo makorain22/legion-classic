@@ -117,7 +117,9 @@ machines, and a reserve of armour kept back for an attack on its base or a
 front that gives way. Its call-ins go where the commander wants them: on the
 enemy in front of an assault about to go in, else on a stuck or losing front.
 On islands and beachheads, where the way over is by water, its infantry
-board amtracs and are put ashore.
+board amtracs and are put ashore. Men in spider holes use the tunnels: a hole
+about to be overrun empties underground into a quiet one, and an empty hole
+you walk past fills with men who come up beside you unseen.
 
 **Personalities.** Each computer side keeps to one way of war, chosen in the
 skirmish menu beside its army (or *Random*: one its army favours - the
@@ -365,19 +367,19 @@ and hides everywhere it holds.
 | Unit | Slot | Cost | Notes |
 | --- | --- | --- | --- |
 | Infantryman | Rifleman | 8 | The Arisaka; tough (115 health), night-trained, and the **banzai charge**: seventy per cent faster for eight seconds, deaf to fire, half as hard again at close quarters. |
-| Naval Landing Force | Infantry (needs a Lookout Tower) | 15 | Picked men with submachine guns; banzai. |
+| Naval Landing Force | Infantry (needs a Lookout Tower) | 13 | Picked men with submachine guns; banzai. |
 | Type 92 Machine-Gun Team | MG Team | 38 | Slow-firing, steady and accurate, seven tiles. |
 | Grenade Discharger Team | Infantry | 35 | The "knee mortar": lobs grenades nine tiles over cover and into foxholes. |
-| Lunge Mine Man | AT Team | 20 | A shaped charge on a pole: goes through any armour - and **the man dies with it**. |
+| Lunge Mine Man | AT Team | 16 | A shaped charge on a pole: goes through any armour - and **the man dies with it**. |
 | Satchel Charge Team | Infantry (needs a Lookout Tower) | 30 | Leaves a charge on a tank, a bunker or a gun that lets him close. |
 | Engineer | Engineer | 30 | As the others; also digs spider holes. |
 | Tree Sniper | Sniper (needs a Lookout Tower) | 80 | In woods and jungle **he stays hidden when he fires**: only men within three tiles, or scouts, find him. Night-trained. |
 | Type 97 Te-Ke | Scout Car | 380 | A tracked tankette with a 37 mm. |
 | Type 1 Ho-Ha | Half-track | 420 | A machine gun and thin plates. |
 | Type 95 Ha-Go | Light Tank | 450 | Quick and reliable, 37 mm; nothing against a Sherman's front. |
-| Type 97 Chi-Ha | Medium Tank | 660 | The Shinhoto with the 47 mm: hurts a Sherman from the side. |
-| Type 1 Ho-Ni I | Tank Destroyer | 880 | A 75 mm in an open casemate: keep infantry away from it. |
-| Type 92 10 cm Gun | Artillery | 1100 | 32 tiles behind its tractor. |
+| Type 97 Chi-Ha | Medium Tank | 620 | The Shinhoto with the 47 mm: hurts a Sherman from the side. |
+| Type 1 Ho-Ni I | Tank Destroyer | 800 | A 75 mm in an open casemate: keep infantry away from it. |
+| Type 92 10 cm Gun | Artillery | 950 | 32 tiles behind its tractor. |
 | Reservists | Post Office | 4 | Levy infantry, night-trained, banzai. |
 | **Spider Hole** | Field works (needs a Barracks) | 25 | A covered hole for two men (70 % cover). **The enemy sees neither it nor the men in it** until he comes within two tiles, a scout looks at it, or they open fire. Holes within 14 tiles of each other are **joined by tunnels**: men in one ordered into another (right-click it) go underground and come up there, unseen; they can't fire until they have crawled the distance. |
 
@@ -707,7 +709,7 @@ use it. Click one, then click the battlefield:
 | Ground attack | Stukas, Il-2s or Typhoons on one point: tanks, guns, strongpoints. |
 | Bombing raid, strafing run | Bombers or fighters along a line. Click, or **drag** to choose the line they fly. |
 | Paratroopers | A platoon dropped where you point. |
-| Supply drop | Crates: whoever reaches one first gets its supplies. |
+| Supply drop | Crates: whoever reaches one first gets its supplies (four crates of 300 for 300; since 9.20 it is no longer free). |
 | Warship | Shells on targets near the open sea. |
 | Landing | Landing craft put a company ashore on the nearest beach. |
 
