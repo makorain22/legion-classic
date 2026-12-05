@@ -9,6 +9,8 @@
 
 #include "editor.hpp"
 #include "game_scene.hpp"
+
+#include <nlohmann/json.hpp>
 #include "pioneer/core/jobs.hpp"
 #include "pioneer/core/profiler.hpp"
 #include "pioneer/core/log.hpp"
@@ -849,6 +851,7 @@ void GameScene::runBench() {
     int64_t convoy = 0;      // paid in by supply trucks
     int captured = 0;        // logistics points taken
     int lostMen = 0, lostVehicles = 0, lostStructures = 0;
+    int64_t lostCost = 0;    // supplies' worth of everything lost (9.20: the bench's score)
     int64_t boundTicks = 0, armyTicks = 0;  // unit-ticks in a bound unit / in the army (sampled once a second)
     int64_t unitTicks = 0;                  // ... in a unit bigger than a fireteam (squad, platoon, battle group...)
     int64_t bonusTicks = 0;                 // ... times the firepower bonus (percent) the unit gives
@@ -909,6 +912,34 @@ void GameScene::runBench() {
           if (const uint32_t n = sim_->supportState(p, static_cast<int>(i)).used)
             used += " " + sim_->support().get(static_cast<int>(i)).id + " " + std::to_string(n);
         if (!used.empty()) std::printf("      call-ins:%s\n", used.c_str());
+      }
+      if (ai.enabled) {
+        // The commander (9.20): personality, offensive or not, each front and the groups on it.
+        std::string fronts;
+        static const char* roles[] = {"-", "main", "hold", "raid"};
+        static const char* states[] = {"quiet", "contact", "stuck", "through", "losing"};
+        for (size_t f = 0; f < ai.fronts.size(); ++f) {
+          const AiFront& fr = ai.fronts[f];
+          int line = 0, armour = 0, guns = 0, raid = 0;
+          for (const AiTaskGroup& g : ai.groups)
+            if (g.front == f) {
+              const int n = static_cast<int>(g.units.size());
+              if (g.kind == TaskKind::Line) line += n;
+              else if (g.kind == TaskKind::Armour) armour += n;
+              else if (g.kind == TaskKind::Battery) guns += n;
+              else if (g.kind == TaskKind::Raid) raid += n;
+            }
+          char buf[200];
+          std::snprintf(buf, sizeof buf, " [%c %s %s %d/%zu enemy %d inf %d arm %d guns %d raid %d]", fr.side < 0 ? 'L' : fr.side > 0 ? 'R' : 'C',
+                        roles[static_cast<int>(fr.role) & 3], states[std::min<int>(fr.status, 4)], fr.line, fr.route.size(), fr.enemy, line, armour, guns,
+                        raid);
+          fronts += buf;
+        }
+        int reserve = 0;
+        for (const AiTaskGroup& g : ai.groups)
+          if (g.kind == TaskKind::Reserve) reserve += static_cast<int>(g.units.size());
+        std::printf("      %s, %s (offensives %u, assaults %u), reserve %d:%s\n", aiPersonalityName(ai.personality),
+                    ai.phase == 1 ? "attacking" : "building up", ai.waves, ai.offensives, reserve, fronts.c_str());
       }
       if (std::getenv("LEGION_BENCH_WAVE") && !ai.wave.empty()) {
         // Where the main force is and what its members are doing.
@@ -984,6 +1015,7 @@ void GameScene::runBench() {
       else if (ev.type == EventType::UnitDied) {
         const UnitTypeDef& d = types_.get(ev.unitType);
         (d.isStructure() ? t.lostStructures : d.infantry() ? t.lostMen : t.lostVehicles) += 1;
+        if (d.category != UnitCategory::Fortification) t.lostCost += d.cost;
       } else if (ev.type == EventType::Fire) {
         // Whose ground was it aimed at? The side whose base is nearest the aim point.
         int best = -1;
@@ -1013,6 +1045,46 @@ void GameScene::runBench() {
         tally[u.owner].bonusTicks += sim_->groupBonus(reg.handle(e));
       }
     if (i % (120 * TICKS_PER_SECOND) == 0 || i == total) report(i);
+    // LEGION_BENCH_DUMP=dir (9.20): every 30 seconds, the fronts, the task groups and every unit, for drawing.
+    if (const char* dump = std::getenv("LEGION_BENCH_DUMP"); dump && i % (30 * TICKS_PER_SECOND) == 0) {
+      nlohmann::json j;
+      j["tick"] = i;
+      j["size"] = {map_.width(), map_.height()};
+      auto& sides = j["sides"] = nlohmann::json::array();
+      for (uint8_t p = 0; p < MAX_PLAYERS; ++p) {
+        if (!players_[p].active) continue;
+        const AiPlayer& ai = sim_->ai().player(p);
+        nlohmann::json sj{{"side", p}, {"faction", players_[p].faction}, {"personality", aiPersonalityId(ai.personality)}};
+        for (const AiFront& f : ai.fronts) {
+          nlohmann::json route = nlohmann::json::array();
+          for (const Vec2i& w : f.route) route.push_back({w.x / 256.0, w.y / 256.0});
+          sj["fronts"].push_back({{"route", route}, {"role", static_cast<int>(f.role)}, {"status", f.status}, {"line", f.line}});
+        }
+        for (const AiTaskGroup& g : ai.groups) {
+          nlohmann::json pts = nlohmann::json::array();
+          for (Entity e : g.units)
+            if (reg.alive(e)) pts.push_back({reg.get<CPosition>(e).x / 256.0, reg.get<CPosition>(e).y / 256.0});
+          sj["groups"].push_back({{"kind", static_cast<int>(g.kind)}, {"front", g.front}, {"units", pts}});
+        }
+        nlohmann::json all = nlohmann::json::array();
+        for (uint32_t e : reg.pool<CUnit>().entities()) {
+          const CUnit& u = reg.pool<CUnit>().get(e);
+          if (u.owner != p) continue;
+          const UnitTypeDef& d = types_.get(u.type);
+          const CPosition& c = reg.pool<CPosition>().get(e);
+          all.push_back({c.x / 256.0, c.y / 256.0, d.isStructure() ? 2 : d.infantry() ? 0 : 1});
+        }
+        sj["units"] = all;
+        sides.push_back(std::move(sj));
+      }
+      char name[64];
+      std::snprintf(name, sizeof name, "/bench_%05u.json", i / TICKS_PER_SECOND);
+      if (std::FILE* f = std::fopen((std::string(dump) + name).c_str(), "wb")) {
+        const std::string text = j.dump();
+        std::fwrite(text.data(), 1, text.size(), f);
+        std::fclose(f);
+      }
+    }
     int standing = 0;
     for (uint8_t p = 0; p < MAX_PLAYERS; ++p) standing += players_[p].active && !sim_->playerState(p).defeated;
     if (standing <= 1 && !ended) {
@@ -1025,6 +1097,20 @@ void GameScene::runBench() {
               (ended ? ended : total) / 15 % 60, static_cast<double>(SDL_GetTicks() - t0) / 1000.0);
   for (uint8_t p = 0; p < MAX_PLAYERS; ++p)
     if (players_[p].active) std::printf("  %u %s: %s\n", p, players_[p].faction.c_str(), sim_->playerState(p).defeated ? "defeated" : "standing");
+  // One line per side for scripts (9.20): what it has left and what it lost, in supplies.
+  for (uint8_t p = 0; p < MAX_PLAYERS; ++p) {
+    if (!players_[p].active) continue;
+    int64_t worth = 0;
+    for (uint32_t e : reg.pool<CUnit>().entities()) {
+      const CUnit& u = reg.pool<CUnit>().get(e);
+      const UnitTypeDef& d = types_.get(u.type);
+      if (u.owner == p && d.category != UnitCategory::Fortification) worth += d.cost;
+    }
+    const AiPlayer& ai = sim_->ai().player(p);
+    std::printf("RESULT side %u team %u %s %s %s worth %lld lost %lld fronts %zu groups %zu\n", p, sim_->team(p), players_[p].faction.c_str(),
+                aiPersonalityId(ai.personality), sim_->playerState(p).defeated ? "defeated" : "standing", static_cast<long long>(worth),
+                static_cast<long long>(tally[p].lostCost), ai.fronts.size(), ai.groups.size());
+  }
   if (measured > 0) {
     const double budget = 1000.0 / TICKS_PER_SECOND;
     std::printf("=== where the ticks went: %u ticks on %d thread(s), most units at once %zu ===\n", measured,

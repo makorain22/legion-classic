@@ -207,6 +207,18 @@ bool GameScene::init(const std::string& contentDir, std::string& error) {
         at = comma + 1;
       }
     }
+    // --personalities blitz,raider[,..]: how each computer side makes war (9.20).
+    {
+      size_t i = 0, at = 0;
+      const std::string& f = opt_.personalities;
+      while (at < f.size() && i < s.sides.size()) {
+        const size_t comma = std::min(f.find(',', at), f.size());
+        AiPersonality per;
+        if (parseAiPersonality(f.substr(at, comma - at), per)) s.sides[i].personality = static_cast<int>(per);
+        ++i;
+        at = comma + 1;
+      }
+    }
     startSkirmish(s);
     speed_ = std::clamp(opt_.speed, 0.25f, 16.0f);  // (a new skirmish starts at 1x: --speed asks for more)
     if (opt_.bench > 0) {
@@ -446,6 +458,7 @@ void GameScene::replaceWorld(MapFile&& file, bool keepCamera) {
     c.type = CommandType::SetController;
     c.player = i;
     c.amount = players_[i].difficulty;
+    if (players_[i].personality < static_cast<uint8_t>(AiPersonality::Count)) c.radius = players_[i].personality + 1;
     sim_->queue(std::move(c));
   }
   if (!file.scriptJson.empty()) {
@@ -1030,6 +1043,7 @@ void GameScene::refreshBridges() {
   if (sig == bridgeSig_ && bridgeLevel_.size() == tiles) return;
   bridgeSig_ = sig;
   bridgeLevel_.assign(tiles, 0.0f);
+  bridgeAxis_.assign(tiles, 0);
   auto isBridge = [&](int x, int y) {
     const Entity o = sim_->structureAt(x, y);
     if (!o.valid()) return false;
@@ -1056,7 +1070,15 @@ void GameScene::refreshBridges() {
           stack.push_back({nx, ny});
         }
       }
-      for (const Vec2i& t : comp) bridgeLevel_[static_cast<size_t>(t.y) * map_.width() + t.x] = std::max(level, 1.0f);
+      // Which way it runs: the longer side of the ground it covers (a wide
+      // bridge is two rows of pieces; its pieces widen toward each other).
+      int x0 = comp[0].x, x1 = x0, y0 = comp[0].y, y1 = y0;
+      for (const Vec2i& t : comp) x0 = std::min(x0, t.x), x1 = std::max(x1, t.x), y0 = std::min(y0, t.y), y1 = std::max(y1, t.y);
+      const uint8_t axis = x1 - x0 >= y1 - y0 ? 1 : 2;
+      for (const Vec2i& t : comp) {
+        bridgeLevel_[static_cast<size_t>(t.y) * map_.width() + t.x] = std::max(level, 1.0f);
+        bridgeAxis_[static_cast<size_t>(t.y) * map_.width() + t.x] = axis;
+      }
     }
 }
 
@@ -2100,7 +2122,7 @@ void GameScene::announce(const SimEvent& ev) {
       onMissionEvent(ev);
       break;
     case EventType::PhaseChanged:
-      // (The chapter card belongs to the cutscene tools of 9.23; for now the phase is announced in a line.)
+      // (The chapter card belongs to the cutscene tools of 9.22; for now the phase is announced in a line.)
       if (mode_ != Mode::Menu && ev.amount > 0 && !ev.text.empty()) showStatus(ev.text, 5.0f);
       PNR_INFO_CH(Script, "Phase %d: %s", ev.amount, ev.text.c_str());
       break;
@@ -2678,7 +2700,14 @@ void GameScene::drawUnits(const RectF& view) {
     }
     if (def.isStructure()) {
       // Sandbag walls and wire join up with neighbours of the same kind.
-      if (auto j = art_.joined.find(def.model); j != art_.joined.end()) {
+      // Bridge pieces use the set for the way their bridge runs (9.20).
+      std::string jkey = def.model;
+      if (bridge) {
+        const size_t ti = static_cast<size_t>(reg.pool<CStructure>().get(e).ty) * map_.width() + reg.pool<CStructure>().get(e).tx;
+        const uint8_t ax = ti < bridgeAxis_.size() ? bridgeAxis_[ti] : 0;
+        if (ax) jkey += ax == 1 ? "#x" : "#y";
+      }
+      if (auto j = art_.joined.find(jkey); j != art_.joined.end()) {
         const CStructure& st = reg.pool<CStructure>().get(e);
         // (Row houses of every style join each other; the rest only their own kind.)
         const bool row = def.model.rfind("rowhouse", 0) == 0;

@@ -342,7 +342,7 @@ pack::extract(file, "somewhere/", err);
   same id, because the folder can be edited.
 - In the game: *Mods > Pack into one file*, or `mod.pack <id>` in the console,
   writes `<user folder>/exports/<id>-<version>.pnpack`. The Mission Maker's
-  exporter (9.22) and asset packs use the same format.
+  exporter (9.21) and asset packs use the same format.
 
 ### Asset registry (`pioneer/core/assets.hpp`)
 
@@ -533,7 +533,7 @@ Console: `hash`, `sim.digest`, `sim.twincheck [seconds]`, `replay.check`.
 - **Flow fields.** `flowField(goal, loco[, rect])` gives every tile its
   step towards one goal (a Dijkstra pass outwards from it), `flowPath`
   reads one unit's smoothed way off it. One field serves any number of
-  units: this is the mover for crowds (civilians, 9.24) and hordes.
+  units: this is the mover for crowds (civilians, 9.23) and hordes.
 - `Pathfinder::stats()`, console `path.stats`.
 
 Routes can differ from 0.9.1's, so replays recorded before part 3 stop
@@ -586,7 +586,7 @@ blocks on a 256 x 256 map for a minute and prints the time per tick
 (real time is 66.7 ms a tick). On the development container (two cores):
 under 1 ms a tick on average, 2 ms at worst. Two formations of 750 marching
 as one body each are the dear case (about 12 ms a tick): formations that
-large are for 9.26 to look at.
+large are for the tuning milestone (9.27) to look at.
 
 ### Console
 
@@ -607,7 +607,7 @@ sight, smoke, woodland, weather, condition, the budget).
 
 ## Part 4 – Scripting
 
-What the Mission Maker (9.22) and the cutscene tools (9.23) stand on: one
+What the Mission Maker (9.21) and the cutscene tools (9.22) stand on: one
 description of everything a script can do, missions as structured data
 instead of a pile of triggers, and a real programming language for what
 triggers can't say.
@@ -651,7 +651,7 @@ Beside areas and triggers a `ScenarioScript` now holds:
 | **Goals** | Objectives the simulation keeps score of: destroy, reach, clear, hold, survive, escort, protect; each begins with its phase and runs actions when done or failed | yes |
 | **Waves** | Units that arrive together: types with counts for easy / normal / hard, where, after what delay, how often, and their orders (attack or move to an area, follow a path), name, set-piece flags, stance, binding | yes |
 | **Paths** | Named routes, point by point, optionally looping; *Follow path* and waves walk them | yes |
-| **Sequences** | Timelines of events on tracks (camera, actor, effects, dialogue, screen, flow) for cutscenes | **data only**: carried, saved in maps and checked; played by the sequencer of 9.23 |
+| **Sequences** | Timelines of events on tracks (camera, actor, effects, dialogue, screen, flow) for cutscenes | **data only**: carried, saved in maps and checked; played by the sequencer of 9.22 |
 
 New conditions `phase_is`, `phase_elapsed`, `goal_done`, `goal_failed`,
 `script_says`; new actions `goto_phase`, `send_wave`, `follow_path`,
@@ -661,7 +661,7 @@ written only when present, so older maps are byte for byte what they were.
 The run-time state (current phase, waves on their way, routes, goal states)
 is saved in section `MIS2`.
 
-What 9.22 adds on top is the editing: the phase columns, the wave designer,
+What 9.21 adds on top is the editing: the phase columns, the wave designer,
 drawing paths on the map, checkpoints and "test from any phase".
 
 ### Lua for missions (`pioneer/sim/mission_lua.hpp`)
@@ -830,7 +830,7 @@ begins by itself, dashed ones for *Go to phase* actions of triggers,
 on-entry actions and goals; a jump from "any phase" is written on the box
 instead of drawn from everywhere. `sequenceTimeline` / `applyTimeline`: a
 `MissionSequence` to tracks and items and back after editing.
-`waveTimeline`: when each wave arrives. These are what 9.22 and 9.23 put
+`waveTimeline`: when each wave arrives. These are what 9.21 and 9.22 put
 on screen.
 
 ### String tables (`pioneer/core/strings.hpp`)
@@ -1101,7 +1101,7 @@ their own selection rings, health bars, markers and debug shapes. Console
 
 - Haze and mist don't change what units can see (see *Only the look*).
 - Render-only objects moving along splines (aircraft overhead, trains) were
-  listed as optional for this part; they are left to 9.24, which needs them.
+  listed as optional for this part; they are left to Map, assets and terrain (9.24), which needs them.
 - Lightning, puddles and splashes: effects for their own sake.
 
 ### Tests
@@ -1357,7 +1357,7 @@ to the ear), `model.export <unit> [glb|vox]`, `model.info <file>`.
   language). A set is a few lines of JSON: recorded lines can be added
   without code.
 - Reverb zones are not yet placed from the editor (the engine and the
-  console have them; the mission editor's turn comes with 9.22).
+  console have them; the mission editor's turn comes with 9.21).
 
 ### Tests
 
@@ -1928,3 +1928,50 @@ layouts in `tests/test_map.cpp`.
 
 Tests: formations in `tests/test_pacific.cpp` (no two planes of a call-in
 within a span of each other, bombs along the line).
+
+## After 9.19: AI gameplay and unit balance (Milestone 9.20)
+
+The computer player's attack logic was rewritten as a **theatre commander**
+(`engine/src/sim/ai_commander.cpp`; economy, building, fortifying, the home
+guard, logistics parties, repairs, call-ins and abilities stay in `ai.cpp`).
+The user's brief: no more one blob down one route and one bound wedge of
+infantry and vehicles; several fronts at once; infantry and vehicles apart;
+personalities. Everything runs inside the tick from saved state.
+
+| Piece | Where | What |
+| --- | --- | --- |
+| Fronts | `SkirmishAi::planRoutes`, `AiFront` | Least-cost searches over the tiles (tank ground; failing that foot, then amphibian - an *amphibious* front) from the staging point to the main enemy (or a script's attack point). After each, the ground within `sepR` (map/12, 6-16 tiles) of it costs more, so the next finds another crossing, pass or lane; one longer than 1.8 × the shortest, or sharing more than 40 % of its middle with one found, is dropped. Up to 2 (small maps), 3, 4 (≥200 tiles) fronts; easy 1, normal at most 3. Waypoints every 3 tiles, sorted left to right as seen from home, the first narrow place (≤5 tiles across) noted. Worked out again for a new enemy or goal (not more than every 30 s) and every 5 minutes. |
+| What it knows | `command()` | Every enemy it can see, weighted (man 1, gun 3, fast machine 3, armour 4), is put on the nearest front (≤14 tiles off the route): the front's enemy strength, the enemy's line (route index), when last seen. Enemy losses per front come from `noteLosses()` at the end of each tick. |
+| Build-up and offensive | `AiPlayer::phase`, `waves` | Building up, every front holds a line (`holdLine` % of the route, short of the enemy). It goes over to the offensive at the old wave strength × doctrine × personality (or after the old timeout, or told by a script), and back to holding once bled below the doctrine's `regroupLoss`. Defence in depth waits until the enemy has lost about half that strength against it (or 16 minutes). |
+| Roles | every 20 s | One main effort (the front with least enemy, shortest, furthest advanced; kept unless another is clearly better or it is stuck) for most personalities, every front for Broad front, Artillery and Infantry; raid roles on the flank fronts with least enemy (`raidFronts`). A front through the enemy's line (`status` 3) swings into a stuck neighbour (`swingTo`) or pushes on to the base. |
+| Status | | quiet, in contact (enemy within 8 waypoints of the line in the last 20 s), stuck (contact and no advance for 90 s), through (main, 60 % along, little enemy), losing (enemy more than twice ours in contact). The line is the leading quarter of the front's infantry (or armour). |
+| Task groups | `AiTaskGroup` | One kind each, never bound across kinds (`keepBound`: men up to 60 to a unit, machines up to 16). **Line** (infantry, towed guns): bounds of 6 waypoints, into the enemy's line on an assault, holds in houses and trenches, ambush personalities hold fire in quiet woods and open up all together; on an amphibious front the men board idle amtracs and are put ashore at the first beach on the route. **Armour**: waits behind the infantry while an assault is prepared, then goes for a point 8 tiles off the enemy's flank before attacking; leads the advance at most `lead` waypoints ahead; on a holding front a local reserve that hits whatever pushes onto the line. **Battery**: stands about two-thirds of its range back from the enemy's line (never ahead of ours) and fires on the middle of what the front sees while an assault is prepared or the front is in contact (`AttackGround`); counter-battery is the 9.15 engine's. **Raid**: fast machines (a party of `raidSize`), quietly down the raid front until 55 % along, then after offices, posts, warehouses, fuel and supply trucks where fewest defend them; back home when outgunned or half gone; straight at another enemy in a free-for-all. **Reserve**: armour kept at home for an attack on the base, an enemy behind a front's line or a losing front; Blitz and Defence in depth send it after the main effort. |
+| Dealing out | | Fresh units at home go to the front most below its share for that kind (shares by role and personality; losing fronts first): men in squads, tanks in threes, guns to batteries, towed guns to an infantry line. |
+| Assaults | `AiFront::assaultTick` | A main front closing on an enemy it can see sets the assault for `patience` seconds later (+4 with a battery; easy 0): the guns fire first, strikes go there (`useSupport` focus: the enemy in front of an assault, else a stuck or losing front), then infantry and armour go in. |
+| Personalities | `AiPersonality`, `kTraits` | Combined arms, Blitz, Broad front, Raider, Defence in depth, Artillery, Infantry, Air power: roles, shares, patience, hold line, lead, ambush, offensive strength, and production by kind (`aiKindOf`: infantry, armour, fast, guns, support, transports - boats ×4 where a front is amphibious) plus doctrine shifts (`doctrineFor(..., personality)`: fortify, callIns, raidSize, infantryShare, guns). Random: `doctrine.personalities` weights in `factions.json`, drawn from the side's own numbers (the same on every machine). `SetController` `radius` 1..8 asks for one. |
+| Saves | section `AIC` (optional, state 9) | Personality, fronts (routes and all), task groups. Older saves start without fronts and plan them at once. |
+| Game | lobby combos (skirmish and network), `PlayerSetup::personality` (map file `"personality"`), `--personalities`, the bench's commander line, `RESULT` line and `LEGION_BENCH_DUMP=dir` (JSON every 30 s: fronts, groups, units) | |
+
+Bridges (user, 5 Dec) in the generator's last pass (`generateTerrain`,
+`AtEnd`): a road crossing is a bridge **or** a ford. On a river with two or
+more road crossings about every other one is bridged (the first by the seed;
+where a bridge doesn't fit, or its works would pull down more than two
+houses, or come within 18 tiles of a logistics point, the next takes it), at
+least one ford always left; a river crossed once keeps its ford. A bridge
+lies on the road's own line, two pieces wide, its ends a tile back from the
+water; the ford under it is dug out (deep water: a blown bridge closes the
+crossing) and leftover ford road within 7 tiles becomes mud or sand. The deck
+stands 8 above the bank beside the abutments (wl+20..wl+44); the abutments
+are level with it, the road eases to the land over 3-12 tiles, its sides are
+graded in, and a last pass keeps neighbouring corners within 18 of each other
+(no rock faces) except at the abutments' wing walls; props and houses on
+moved ground go. Art: `makeBridgeSpan(mask, wood, axis)` with the joined sets
+`bridge#x`, `bridge#y` (and timber): a neighbour beside a piece widens the
+deck to that side. The game picks the set from `bridgeAxis_`.
+
+Tests: `tests/test_ai.cpp` (fronts through each crossing, sorted left to
+right; easy one front, hard several; infantry and armour in separate groups
+on several fronts; personalities as asked and drawn; guns before the
+assault; the free-for-all and save tests on fronts and groups),
+`tests/test_terrain2.cpp` (bridges two wide, ends level, deep water under,
+approach slopes, no ford beside a bridge).

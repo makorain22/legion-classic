@@ -1,6 +1,8 @@
 // Pioneer Engine - the armies as data. See factions.hpp.
 #include "pioneer/sim/factions.hpp"
 
+#include "pioneer/sim/ai.hpp"
+
 #include "pioneer/core/content.hpp"
 
 namespace pioneer {
@@ -46,6 +48,27 @@ bool readDoctrine(const nlohmann::json& j, AiDoctrine& d, std::string& error) {
         return false;
       }
       d.weights.emplace_back(it.key(), it.value().get<int>());
+    }
+  }
+  // How often each personality of the computer player is drawn for this army
+  // when the skirmish leaves it to chance (9.20); unlisted ones weigh 1.
+  if (j.contains("personalities")) {
+    if (!j["personalities"].is_object()) {
+      error = "doctrine \"personalities\" must be an object of numbers";
+      return false;
+    }
+    d.personalities.clear();
+    for (auto it = j["personalities"].begin(); it != j["personalities"].end(); ++it) {
+      AiPersonality known;
+      if (!parseAiPersonality(it.key(), known)) {
+        error = "unknown personality '" + it.key() + "' (combined, blitz, broad_front, raider, defence, artillery, infantry, air_power)";
+        return false;
+      }
+      if (!it.value().is_number_integer() || it.value().get<int>() < 0) {
+        error = "personality weight '" + it.key() + "' must be a whole number, 0 or more";
+        return false;
+      }
+      d.personalities.emplace_back(it.key(), it.value().get<int>());
     }
   }
   return true;

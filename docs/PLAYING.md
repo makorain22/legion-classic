@@ -53,7 +53,8 @@ players on a random map.
 - **Skirmish.** Pick one of twelve ready-made **maps** (one for every
   landscape, villages placed), or a new random map: then pick a map size, a biome (temperate, winter, desert, tropical
   or urban), a seed, the starting supplies and up to four sides. Each side is
-  you or the computer (easy, normal or hard), Germany, Russia or Britain, on a team of
+  you or the computer (easy, normal or hard, and for the computer its
+  **personality** - see *The computer player*), its army, on a team of
   your choice. **Landscape**: river valley, front line river, confluence,
   lakeland, crossroads, ridge, marshes, great lake, open steppe, deep forest,
   hill country or twin rivers, or *Random* to let the seed pick (the menu
@@ -92,29 +93,65 @@ gives ordinary orders. Each side fights to **its own doctrine**:
   sooner to save lives (it regroups at 40% of its strength, the others at 30%).
   Bren teams and carriers are its favourite light kit.
 
-Its forces move all the time. The **main force** gathers in front of the base
-and attacks, often round a flank; when it is badly hurt it falls back a few
-hundred metres, takes cover in buildings and trenches, and goes again, rather
-than running home. Once it has picked a building to go for it sees that
-through. **Raiders** (five or six scout cars, half-tracks and light tanks)
-hunt the weakest-defended enemy logistics offices, then post offices,
-warehouses and fuel depots, and shoot up any supply truck they catch on the
-road. A **scout car** stands watch out in front and moves from post to post
-(halfway to the enemy, by the nearest logistics point that isn't its own, out
-on either flank), falling back when the enemy comes close; what it sees, the
-guns can shell. A **home guard** mans the base's trenches and bunkers, and
-damaged vehicles go home for repairs.
+**How it fights (since 9.20): fronts, not one blob.** At the start it reads
+the map for the ways to your base - a different crossing, pass or lane each,
+up to two on small maps, three on most, four on big ones (one on easy) - and
+treats each as a **front**. While it builds up its strength it holds a line
+on every front; once strong enough it goes over to the **offensive**: a
+**main effort** on one front (or on all of them, for the broad-front kinds),
+the others **held** - often a battle of attrition, guns against guns - and a
+**raid** down a flank. A raid nobody spots can reach your base. A front that
+breaks through pushes on to your base or swings into the flank of a
+neighbouring front that is stuck; a front that is losing pulls back to its
+last line and gets the next reinforcements; an offensive that has been bled
+white goes back to holding while the next one is built up.
 
-**It fights in bound units.** Whatever stands at its gathering point is bound
-into units as it gathers; an attack goes in as battle groups of about sixty,
-tanks and infantry shared out among them, each marching as its own formation
-side by side on a broad front; reinforcements come up as units of their own,
-never in dribs and drabs; raiders, the home guard and the parties sent for
-logistics points are bound too. Expect most of its army to carry the
-firepower bonus of a squad, platoon or battle group.
+**Infantry and armour are never bound together.** Its army is dealt out as
+**task groups of one kind each**: infantry lines (the backbone - they
+advance in bounds, take ground, hold it in houses and trenches), armour
+groups that move at their own speed (they wait behind the infantry while the
+guns prepare an assault, then go in from the side; on a holding front they
+counter-attack whatever pushes onto the line), batteries that stand behind
+the line in range and shell what the front can see (before every assault,
+and all the time where the front is stuck), raiding parties of fast
+machines, and a reserve of armour kept back for an attack on its base or a
+front that gives way. Its call-ins go where the commander wants them: on the
+enemy in front of an assault about to go in, else on a stuck or losing front.
+On islands and beachheads, where the way over is by water, its infantry
+board amtracs and are put ashore.
+
+**Personalities.** Each computer side keeps to one way of war, chosen in the
+skirmish menu beside its army (or *Random*: one its army favours - the
+Germans lean to Blitz and Combined arms, the Soviets to Broad front,
+Artillery and Infantry, the British to Artillery, the Americans to Air power,
+the French to Raider, the Japanese to Infantry and Defence in depth):
+
+- **Combined arms** - one main effort, the other fronts held, a raid on a
+  flank. The all-rounder.
+- **Blitz** - tanks massed on the weakest front, fast and deep, little
+  patience; it pushes on to your base or swings into your flank.
+- **Broad front** - pressure on every front at once, artillery duels, a slow
+  grinding advance.
+- **Raider** - many small raids and feints after your supply lines and your
+  base, raids by infantry too; it avoids fair fights.
+- **Defence in depth** - digs in and lets you break on its lines, then
+  counter-attacks with a big armour reserve.
+- **Artillery** - guns before everything; every push goes in behind a long
+  barrage.
+- **Infantry** - masses of cheap infantry, ambushes (men lying low in the
+  woods hold their fire until you are close), attacks on many fronts.
+- **Air power** - wins through call-ins: a liaison post early, strikes
+  before every assault.
+
+A **scout car** watches the fronts in turn (so a raid coming down one is
+seen), falling back when the enemy comes close; what it sees, the guns can
+shell. A **home guard** mans the base's trenches and bunkers, and damaged
+vehicles go home for repairs. Its units are bound too - squads and platoons
+of men, platoons of tanks - so most of its army carries the firepower bonus
+of a unit, but never men and machines in one.
 
 **With several enemies** (every side for itself) it takes the **nearest as its
-main enemy** and keeps the main force on that one until it is beaten, then
+main enemy** and keeps its fronts on that one until it is beaten, then
 turns on the next nearest. Meanwhile its **raiding parties take the other
 sides in turn**, a different one each time they set out, so nobody is left in
 peace. It keeps **expanding**: post offices, warehouses and a fuel
@@ -123,8 +160,9 @@ free logistics point** (and an MG nest beside each office it wins), lost
 supply trucks replaced, and later a second Construction Yard on a quieter
 part of the map, which lets it build more of each. When money piles up
 faster than it can spend it, it puts up more Tank Works and Barracks to speed
-its lines. **Easy** thinks slowly and attacks with small
-forces; **hard** thinks fast, fortifies more and attacks sooner and harder.
+its lines. **Easy** thinks slowly, fights on one front and attacks with small
+forces without waiting for its guns; **hard** thinks fast, fortifies more,
+times its assaults with its guns and strikes, and attacks sooner and harder.
 You can hand any side to the computer in the editor's Sides tab, even
 mid-battle.
 
@@ -550,10 +588,15 @@ cottages, inns, manors, windmills and town halls in the west; log houses,
 grain silos and onion-domed churches in the snow; mud-brick houses, market
 stalls and courtyard villas in the desert; terraces, corner shops, apartment
 blocks and factories in towns; stilt houses in the jungle. Every one can be
-held by infantry. Where a road crosses a river there is a **bridge** (stone,
-or timber in the snow and the jungle) beside the old ford. Anything can cross
-a bridge; it is never shot at unless you order it (force-fire), and when a
-span falls whatever is on it goes into the river.
+held by infantry. Where a road crosses a river it does so on a **bridge**
+(stone, or timber in the snow and the jungle) **or** at a **ford** - never
+both side by side (9.20). On a river two or more roads cross, about every
+other crossing is a bridge; a river crossed only once keeps its ford, so it
+can always be crossed. Bridges are two lanes wide, on the road's own line,
+their ends set into banks built up to the deck and the road eased down from
+them. Anything can cross a bridge; it is never shot at unless you order it
+(force-fire), and when a span falls whatever is on it goes into the river -
+the water under a bridge is deep, so a blown bridge closes that crossing.
 
 ### What you can't see: chips
 
@@ -1164,7 +1207,10 @@ open), `--open path\to\map.lmap` (start on a saved map), `--menu` (the main
 menu; the default when started with no options), `--ai-battle` (watch two
 computer players; add `--side 1` to watch from the Soviet side, `--sides 3` for every side for itself, `--sides 4`
 for two against two, and `--factions gbr,rus` (or `ger,gbr,rus,gbr` with four
-sides) to choose who plays each side), `--gallery` (every unit and building lined up, for looking
+sides) to choose who plays each side, `--personalities blitz,raider` to choose how -
+`combined`, `blitz`, `broad_front`, `raider`, `defence`, `artillery`, `infantry`, `air_power`;
+with `--bench 30` it plays the battle without drawing and prints each side's fronts, groups
+and a `RESULT` line), `--gallery` (every unit and building lined up, for looking
 at the art; with `--factions gbr` one army only), `--works-demo` (trenches and sandbag walls
 manned by every kind of infantry), `--town-demo` (every civilian building), `--village-demo` (the camera on the biggest village or town), `--bridge-demo`
 (with `--ai-battle --layout 0`: a column crossing a bridge), `--org-demo` (a platoon, an armoured platoon, a held building and

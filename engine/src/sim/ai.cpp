@@ -30,9 +30,23 @@ const Tuning kTuning[3] = {
     {10, 48, 12, 15 * 180, 3, 2, 2, 5, 2, 2, 300, 2, 12, 3, 9},  // hard
 };
 
-// How each side fights: its doctrine comes from factions.json (9.16).
-const AiDoctrine& doctrineFor(const Simulation& sim, const std::string& faction) {
-  return sim.types().factions().doctrineOf(faction);
+}  // namespace
+// Personality knobs (ai_commander.cpp).
+int aiTraitProduction(AiPersonality p, int what);
+int aiKindOf(const UnitTypeDef& d, const WeaponRegistry& weapons);
+namespace {
+// How each side fights: its doctrine comes from factions.json (9.16), and the
+// commander's personality shifts it (9.20): how much it digs in, how keen it
+// is on call-ins, how big its raids and how many guns it keeps at home.
+AiDoctrine doctrineFor(const Simulation& sim, const std::string& faction, AiPersonality personality = AiPersonality::Combined) {
+  AiDoctrine d = sim.types().factions().doctrineOf(faction);
+  d.fortify = std::clamp(d.fortify + aiTraitProduction(personality, 7), 0, 3);
+  d.callIns = std::clamp(d.callIns + aiTraitProduction(personality, 6), 0, 3);
+  d.raidSize = std::max(2, d.raidSize + aiTraitProduction(personality, 8));
+  d.infantryShare = std::clamp(d.infantryShare + aiTraitProduction(personality, 5), 10, 90);
+  if (personality == AiPersonality::Artillery) d.guns += 2;
+  if (personality == AiPersonality::Defence) d.guns += 1;
+  return d;
 }
 bool fast(const std::string& model) { return model == "scoutcar" || model == "halftrack" || model == "light_tank"; }
 // Raiders: the fast models above, and any scout vehicle of an army's own design (9.17).
@@ -42,10 +56,16 @@ int32_t dist(Vec2i a, Vec2i b) { return static_cast<int32_t>(distance(a.x - b.x,
 constexpr int32_t T = LEPTONS_PER_TILE;
 }  // namespace
 
-void SkirmishAi::setPlayer(uint8_t p, bool enabled, AiDifficulty d) {
+void SkirmishAi::setPlayer(uint8_t p, bool enabled, AiDifficulty d, uint8_t personality) {
   if (p >= 8) return;
   players_[p].enabled = enabled;
   players_[p].difficulty = d;
+  // A new personality only when one is asked for (a script handing a side to
+  // the computer keeps the one it has).
+  if (personality < static_cast<uint8_t>(AiPersonality::Count)) {
+    players_[p].personalityWanted = personality;
+    players_[p].personality = static_cast<AiPersonality>(personality);
+  }
 }
 
 bool SkirmishAi::any() const {
@@ -87,6 +107,15 @@ void SkirmishAi::think(Simulation& sim, uint8_t p) {
       }
   if (base.x < 0) return;
   ai.base = base;
+  if (ai.personalityWanted >= static_cast<uint8_t>(AiPersonality::Count)) {
+    std::string faction;
+    for (uint32_t e : reg.pool<CUnit>().entities())
+      if (reg.pool<CUnit>().get(e).owner == p) {
+        faction = sim.types_.get(reg.pool<CUnit>().get(e).type).faction;
+        break;
+      }
+    choosePersonality(sim, p, faction);
+  }
   // Who is the enemy? Each hostile side stands where its buildings are (its
   // units, if it has none). The nearest is the main enemy, and stays so until
   // it is beaten: the main force goes for that one, the raiders for the rest.
@@ -328,7 +357,7 @@ void SkirmishAi::useSupport(Simulation& sim, uint8_t p) {
       faction = sim.types_.get(reg.pool<CUnit>().get(e).type).faction;
       break;
     }
-  const int keen = doctrineFor(sim, faction).callIns;
+  const int keen = doctrineFor(sim, faction, ai.personality).callIns;
   const int32_t keep = 600 - 150 * (keen - 1);
   auto need = [&](int n) { return std::max(3, n - 2 * (keen - 1)); };
   // Enemies it can see and its own men, in bins of 6 x 6 tiles.
@@ -359,12 +388,28 @@ void SkirmishAi::useSupport(Simulation& sim, uint8_t p) {
     b.x += static_cast<int64_t>(c.x) * w;
     b.y += static_cast<int64_t>(c.y) * w;
   }
+  // Where the commander wants support (9.20): the enemy in front of an
+  // assault about to go in, else in front of a stuck or losing front.
+  Vec2i focus{-1, -1};
+  for (int pass = 0; pass < 2 && focus.x < 0; ++pass)
+    for (const AiFront& f : ai.fronts) {
+      if (f.enemyLine == 0xFFFF || f.route.empty()) continue;
+      const bool assault = f.role == FrontRole::Main && f.assaultTick != 0 && sim.tick_ < f.assaultTick + TICKS_PER_SECOND * 20;
+      if ((pass == 0 && assault) || (pass == 1 && (f.status == 2 || f.status == 4))) {
+        focus = f.route[std::min<size_t>(f.enemyLine, f.route.size() - 1)];
+        break;
+      }
+    }
   // The best bin for a strike, and the point in it to hit.
   auto bestStrike = [&](bool vehicles, int need, Vec2i& at) {
     int32_t best = 0;
     for (const Bin& b : bins) {
       if (b.foe < need || b.friends > b.foe / 3) continue;  // not on our own men
-      const int32_t score = (vehicles ? b.vehicles * 4 : 0) + b.foe - b.friends * 2;
+      int32_t score = (vehicles ? b.vehicles * 4 : 0) + b.foe - b.friends * 2;
+      // Where the commander wants it, a smaller target will do and counts double.
+      if (focus.x >= 0 && b.foe > 0 && std::abs(static_cast<int32_t>(b.x / b.foe) - focus.x) < 9 * T &&
+          std::abs(static_cast<int32_t>(b.y / b.foe) - focus.y) < 9 * T)
+        score = score * 2 + 4;
       if (score > best) {
         best = score;
         at = {static_cast<int32_t>(b.x / b.foe), static_cast<int32_t>(b.y / b.foe)};
@@ -407,8 +452,8 @@ void SkirmishAi::useSupport(Simulation& sim, uint8_t p) {
         break;
       case SupportKind::Paradrop:
         // Ahead of the main force while it attacks: a little short of what it is going for.
-        if (ai.phase == 1 && ai.waveTarget.x >= 0 && minutes >= 8) {
-          at = {ai.waveTarget.x - ai.toward.x * 5, ai.waveTarget.y - ai.toward.y * 5};
+        if (focus.x >= 0 && minutes >= 8) {
+          at = {focus.x - ai.toward.x * 5, focus.y - ai.toward.y * 5};
           if (call(power, at)) return;
         }
         break;
@@ -499,6 +544,7 @@ bool SkirmishAi::placeStructure(Simulation& sim, uint8_t p, int type, bool defen
 }
 
 bool SkirmishAi::manageEconomy(Simulation& sim, uint8_t p) {
+  bool saveForAirPost = false;
   AiPlayer& ai = players_[p];
   const Tuning& tune = kTuning[static_cast<int>(ai.difficulty)];
   Registry& reg = sim.reg_;
@@ -653,9 +699,13 @@ bool SkirmishAi::manageEconomy(Simulation& sim, uint8_t p) {
     if (fuels < 1 && ps.credits > 800) wants.push_back(fuel);
     // A liaison post for call-ins once the base is up (9.14). Armies keen on
     // support (the doctrine's callIns) want it sooner, and before more income.
-    const int keen = doctrineFor(sim, faction).callIns;
-    const bool wantsAirPost = airPosts < 1 && roleCount[4] > 0 && ps.credits > 1800 - 200 * keen &&
-                              minutes >= (ai.difficulty == AiDifficulty::Easy ? 14 : 8) - 2 * std::max(0, keen - 1);
+    const int keen = doctrineFor(sim, faction, ai.personality).callIns;
+    // (Keen armies put it up as soon as the money is there: since 9.20 a busy
+    // commander seldom lets supplies pile up to the old mark.)
+    const bool airPostDue = airPosts < 1 && roleCount[4] > 0 && minutes >= (ai.difficulty == AiDifficulty::Easy ? 14 : 8) - 2 * std::max(0, keen - 1);
+    const bool wantsAirPost = airPostDue && ps.credits > (keen >= 2 ? 700 : 1800 - 200 * keen);
+    // Keen armies hold back the army's orders until the money for it is there.
+    if (airPostDue && keen >= 2 && !wantsAirPost) saveForAirPost = true;
     if (wantsAirPost && keen >= 2) wants.push_back(typeByRole("airpost"));
     if (grow) {
       // The best earner there is room for.
@@ -718,7 +768,7 @@ bool SkirmishAi::manageEconomy(Simulation& sim, uint8_t p) {
     if (best.x >= 0 && produce(mcvType)) ai.expandTo = best;
   }
   const ProductionQueue& dq = ps.queues[static_cast<size_t>(Queue::Defenses)];
-  const AiDoctrine& doc = doctrineFor(sim, faction);
+  const AiDoctrine doc = doctrineFor(sim, faction, ai.personality);
   // A watchtower unlocks the heavy kit (guns, snipers, heavy tanks): a side
   // that lives by its guns puts one up as soon as it has a barracks.
   if (dq.items.empty() && towers == 0 && roleCount[3] > 0 && ps.credits > 300 && (doc.guns > 0 || minutes >= 8))
@@ -736,7 +786,7 @@ bool SkirmishAi::manageEconomy(Simulation& sim, uint8_t p) {
   }
   // Expansion comes first: while a building, a yard or power is on order, the
   // army holds back new orders so the work isn't starved of supplies.
-  return (!bq.items.empty() && !bq.ready) || mcvQueued;
+  return (!bq.items.empty() && !bq.ready) || mcvQueued || saveForAirPost;
 }
 
 // Field works across the approach: a trench line for the home guard, wire in
@@ -759,7 +809,7 @@ void SkirmishAi::fortify(Simulation& sim, uint8_t p) {
     traps += d.model == "traps";
     mines += d.isMine();
   }
-  const AiDoctrine& doc = doctrineFor(sim, faction);
+  const AiDoctrine doc = doctrineFor(sim, faction, ai.personality);
   if (doc.fortify == 0 || tune.trenchPieces == 0 || sim.players_[p].credits < 60) return;  // field works are cheap
   auto typeOf = [&](const char* model) {
     for (int t = 0; t < static_cast<int>(types.size()); ++t)
@@ -831,22 +881,13 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
     if (d.isStructure() || d.capacity > 0 || d.deploysTo >= 0 || d.weapons.empty()) continue;
     army.push_back(reg.handle(e));
   }
-  const AiDoctrine& doc = doctrineFor(sim, faction);
+  const AiDoctrine doc = doctrineFor(sim, faction, ai.personality);
   auto modelOf = [&](Entity e) -> const std::string& { return types.get(reg.get<CUnit>(e).type).model; };
   auto isInfantry = [&](Entity e) { return types.get(reg.get<CUnit>(e).type).infantry(); };
   auto strength = [&](const std::vector<Entity>& units) {
     int32_t s = 0;
     for (Entity e : units) s += isInfantry(e) ? 1 : 4;
     return s;
-  };
-  auto centreOf = [&](const std::vector<Entity>& units) {
-    int64_t x = 0, y = 0;
-    for (Entity e : units) {
-      x += reg.get<CPosition>(e).x;
-      y += reg.get<CPosition>(e).y;
-    }
-    const int64_t n = std::max<int64_t>(1, static_cast<int64_t>(units.size()));
-    return Vec2i{static_cast<int32_t>(x / n), static_cast<int32_t>(y / n)};
   };
   auto order = [&](CommandType type, const std::vector<Entity>& units, Vec2i target, Formation f = Formation::Box) {
     if (units.empty()) return;
@@ -916,61 +957,6 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
                        (vehicles > 0 && vehicles + (men + 3) / 4 >= Simulation::echelonSize(true, Echelon::Platoon));
     if (worth) bindGroups(set);
   };
-  // Orders a force unit by unit: every bound unit marches as its own body,
-  // side by side on a front across the way to the target.
-  auto orderUnits = [&](CommandType type, const std::vector<Entity>& units, Vec2i target, Formation f) {
-    std::vector<Entity> keys;
-    std::vector<std::vector<Entity>> bodies;
-    for (Entity e : units) {
-      const CGroupMember* gm = reg.pool<CGroupMember>().tryGet(e.index);
-      const Entity g = gm && reg.alive(gm->group) ? gm->group : kNullEntity;
-      size_t i = 0;
-      while (i < keys.size() && !(keys[i] == g)) ++i;
-      if (i == keys.size()) {
-        keys.push_back(g);
-        bodies.emplace_back();
-      }
-      bodies[i].push_back(e);
-    }
-    if (bodies.size() <= 1) {
-      order(type, units, target, f);
-      return;
-    }
-    const Vec2i c = centreOf(units);
-    const int32_t dx = target.x - c.x, dy = target.y - c.y;
-    const int32_t len = static_cast<int32_t>(std::max<uint32_t>(1, distance(dx, dy)));
-    const Vec2i right{static_cast<int32_t>(-static_cast<int64_t>(dy) * 256 / len), static_cast<int32_t>(static_cast<int64_t>(dx) * 256 / len)};
-    std::vector<std::pair<int64_t, size_t>> rank;  // from the left flank to the right, as they stand now
-    for (size_t i = 0; i < bodies.size(); ++i) {
-      const Vec2i bc = centreOf(bodies[i]);
-      rank.push_back({static_cast<int64_t>(bc.x - c.x) * right.x + static_cast<int64_t>(bc.y - c.y) * right.y, i});
-    }
-    std::sort(rank.begin(), rank.end());
-    const int32_t n = static_cast<int32_t>(bodies.size());
-    const int32_t gap = std::min(8, 40 / n);  // tiles between neighbours: a front of at most forty tiles
-    for (int32_t k = 0; k < n; ++k) {
-      const int32_t off = (2 * k - (n - 1)) * gap / 2;
-      Vec2i t{target.x + right.x * off, target.y + right.y * off};
-      t.x = std::clamp(t.x, 2 * T, sim.map_.widthLeptons() - 2 * T);
-      t.y = std::clamp(t.y, 2 * T, sim.map_.heightLeptons() - 2 * T);
-      order(type, bodies[rank[static_cast<size_t>(k)].second], t, f);
-    }
-  };
-  // Where a force's front is: the middle of the half of it nearest the enemy
-  // (reinforcements still on their way up don't drag the point back).
-  auto frontOf = [&](const std::vector<Entity>& units) {
-    if (units.size() < 8 || ai.enemyAt.x < 0) return centreOf(units);
-    std::vector<std::pair<int32_t, Entity>> byRange;
-    for (Entity e : units) {
-      const CPosition& c = reg.get<CPosition>(e);
-      byRange.push_back({dist({c.x, c.y}, ai.enemyAt), e});
-    }
-    std::sort(byRange.begin(), byRange.end(), [](const auto& a, const auto& b) { return a.first != b.first ? a.first < b.first : a.second.index < b.second.index; });
-    std::vector<Entity> front;
-    for (size_t i = 0; i < byRange.size() / 2; ++i) front.push_back(byRange[i].second);
-    return centreOf(front);
-  };
-
   // --- Production, to the side's doctrine --------------------------------------
   if (ps.credits > tune.reserve && allowed(p, kAiTrain)) {
     std::vector<int> infantry, vehicles;
@@ -985,9 +971,26 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
     int fastCount = 0;
     for (Entity e : army) fastCount += fast(types.get(reg.get<CUnit>(e).type));
     const int fastBoost = fastCount < doc.raidSize ? 3 : 1;
+    // The personality's taste (9.20): more tanks for a blitz, guns for the
+    // artillery school, cheap men for the infantry school, boats where the
+    // way to the enemy is over water.
+    bool amphibious = false;
+    for (const AiFront& f : ai.fronts) amphibious = amphibious || f.amphibious;
     auto weightOf = [&](int t) {
       const UnitTypeDef& d = types.get(t);
-      return std::max(0, d.aiWeight) * doctrineFor(sim, faction).weightFor(d.id, d.model) * (fast(d) ? fastBoost : 1);
+      int32_t w = std::max(0, d.aiWeight) * doc.weightFor(d.id, d.model) * (fast(d) ? fastBoost : 1) * 100;
+      switch (aiKindOf(d, sim.weapons_)) {
+        case 0: w = w * aiTraitProduction(ai.personality, 0) / 100; break;
+        case 1: w = w * aiTraitProduction(ai.personality, 1) / 100; break;
+        case 2: w = w * aiTraitProduction(ai.personality, 2) / 100; break;
+        case 3: w = w * aiTraitProduction(ai.personality, 3) / 100; break;
+        case 4: w = w * aiTraitProduction(ai.personality, 4) / 100; break;
+        case 5: w = amphibious ? w * 4 : w / 4; break;
+        default: break;
+      }
+      // The infantry school likes them cheap.
+      if (ai.personality == AiPersonality::Infantry && d.infantry() && d.cost > 0) w = w * 3 / 2 * 200 / std::max(100, d.cost);
+      return w;
     };
     auto weighted = [&](const std::vector<int>& list, uint32_t salt) {
       int32_t total = 0;
@@ -1066,6 +1069,7 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
     if (u.health * 100 < types.get(u.type).maxHealth * 35 && dist({reg.get<CPosition>(e).x, reg.get<CPosition>(e).y}, ai.base) > 10 * T) {
       limping.push_back(e);
       std::erase(ai.wave, e);
+      for (AiTaskGroup& g : ai.groups) std::erase(g.units, e);
       std::erase(ai.raiders, e);
       std::erase(ai.capture, e);
     }
@@ -1136,14 +1140,9 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
     std::vector<Entity> responders;
     for (Entity e : home)
       if (reg.get<COrder>(e).type == OrderType::Idle || reg.get<COrder>(e).type == OrderType::Move) responders.push_back(e);
-    // A real attack on the base brings the main force home if it isn't committed.
-    if (threatSize > strength(home) && ai.phase != 1)
-      for (Entity e : ai.wave) responders.push_back(e);
+    // (A real attack on the base brings the reserve and the holding fronts'
+    // armour home: the commander sees to that.)
     order(CommandType::AttackMove, responders, threat);
-    if (threatSize > strength(home) && ai.phase != 1) {
-      ai.wave.clear();
-      ai.phase = 0;
-    }
   }
 
   // --- The scout: one reconnaissance vehicle out in front, from watch point to watch point
@@ -1182,6 +1181,11 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
         } else if (ai.scoutPost >= 2) {
           const int sgn = ai.scoutPost == 2 ? 1 : -1;
           post = {half.x + side.x * sgn * 18, half.y + side.y * sgn * 18};
+        }
+        // With fronts (9.20): out along each in turn, to see what comes down it.
+        if (!ai.fronts.empty() && ai.scoutPost != 1) {
+          const AiFront& f = ai.fronts[(ai.scoutPost + sim.tick_ / (TICKS_PER_SECOND * 75)) % ai.fronts.size()];
+          if (!f.route.empty()) post = f.route[f.route.size() * (ai.scoutPost == 0 ? 45 : 55) / 100];
         }
         post.x = std::clamp(post.x, 3 * T, sim.map_.widthLeptons() - 3 * T);
         post.y = std::clamp(post.y, 3 * T, sim.map_.heightLeptons() - 3 * T);
@@ -1257,325 +1261,26 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
     }
   }
 
-  // --- Raiders: fast vehicles hunting offices, convoys and stragglers -------------------
-  // With more than one enemy the raiders leave the main enemy to the main
-  // force and take the others in turn, a different one each time they set out.
-  std::vector<uint8_t> foes;  // every hostile side still standing
-  for (uint32_t e : reg.pool<CUnit>().entities()) {
-    const CUnit& u = reg.pool<CUnit>().get(e);
-    if (u.owner >= MAX_PLAYERS || sim.allied(u.owner, p) || types.get(u.type).category == UnitCategory::Fortification) continue;
-    if (std::find(foes.begin(), foes.end(), u.owner) == foes.end()) foes.push_back(u.owner);
-  }
-  std::sort(foes.begin(), foes.end());
-  auto pickRaidEnemy = [&] {
+  // --- The rest: the theatre commander (9.20) -------------------------------------------
+  // With more than one enemy the raiders leave the main enemy to the fronts
+  // and take the others in turn, a different one each time they set out.
+  {
+    std::vector<uint8_t> foes;  // every hostile side still standing
+    for (uint32_t e : reg.pool<CUnit>().entities()) {
+      const CUnit& u = reg.pool<CUnit>().get(e);
+      if (u.owner >= MAX_PLAYERS || sim.allied(u.owner, p) || types.get(u.type).category == UnitCategory::Fortification) continue;
+      if (std::find(foes.begin(), foes.end(), u.owner) == foes.end()) foes.push_back(u.owner);
+    }
+    std::sort(foes.begin(), foes.end());
     std::vector<uint8_t> others;
     for (uint8_t q : foes)
       if (q != ai.mainEnemy) others.push_back(q);
-    ai.raidEnemy = others.empty() ? ai.mainEnemy : others[ai.raids % others.size()];
-  };
-  if (ai.raiders.empty() && sim.tick_ >= ai.raidReady && threat.x < 0 && allowed(p, kAiRaid)) {
-    std::vector<Entity> pick;
-    for (Entity e : home)
-      if (!isInfantry(e) && fast(types.get(reg.get<CUnit>(e).type)) && static_cast<int>(pick.size()) < doc.raidSize) pick.push_back(e);
-    // Enough to bind into an armoured platoon (easy sends what it has).
-    if (static_cast<int>(pick.size()) >= (ai.difficulty == AiDifficulty::Easy ? 3 : std::min(doc.raidSize, 5))) {
-      ai.raiders = pick;
-      ai.raidTarget = {-1, -1};
-      pickRaidEnemy();
-      ++ai.raids;
-      bind(pick);
-      std::erase_if(home, [&](Entity e) { return in(ai.raiders, e); });
-    }
+    bool raiding = false;
+    for (const AiTaskGroup& g : ai.groups) raiding = raiding || g.kind == TaskKind::Raid;
+    if (!raiding || std::find(foes.begin(), foes.end(), ai.raidEnemy) == foes.end())
+      ai.raidEnemy = others.empty() ? ai.mainEnemy : others[ai.raids % others.size()];
   }
-  if (!ai.raiders.empty()) {
-    if (std::find(foes.begin(), foes.end(), ai.raidEnemy) == foes.end()) pickRaidEnemy();  // that one is beaten: the next
-    const Vec2i rc = centreOf(ai.raiders);
-    // Target: what its income hangs on - a logistics office above all, then
-    // the post offices, warehouses and fuel depots, then anything - where the
-    // fewest defenders stand.
-    Vec2i best{-1, -1};
-    int32_t bestScore = INT32_MAX;
-    for (int pass = 0; pass < 2 && best.x < 0; ++pass)  // the raid enemy's; failing that, anyone's
-      for (uint32_t e : reg.pool<CStructure>().entities()) {
-        const CUnit& u = reg.pool<CUnit>().get(e);
-        if (u.owner >= MAX_PLAYERS || sim.allied(u.owner, p) || u.health <= 0) continue;
-        if (pass == 0 && u.owner != ai.raidEnemy) continue;
-        const UnitTypeDef& d = types.get(u.type);
-        if (d.category == UnitCategory::Fortification) continue;
-        const CPosition& c = reg.pool<CPosition>().get(e);
-        int defenders = 0;
-        for (uint32_t o : reg.pool<CUnit>().entities()) {
-          const CUnit& ou = reg.pool<CUnit>().get(o);
-          if (ou.owner != u.owner || types.get(ou.type).weapons.empty()) continue;
-          const CPosition& oc = reg.pool<CPosition>().get(o);
-          if (std::abs(oc.x - c.x) < 9 * T && std::abs(oc.y - c.y) < 9 * T) defenders += types.get(ou.type).isStructure() ? 6 : types.get(ou.type).infantry() ? 1 : 4;
-        }
-        const int32_t worth = d.role == "office" ? 30 * T : (d.role == "post" || d.role == "warehouse" || d.role == "fuel") ? 10 * T : 0;
-        const int32_t score = defenders * 8 * T + dist({c.x, c.y}, rc) / 2 - worth;
-        if (score < bestScore) {
-          bestScore = score;
-          best = {c.x, c.y};
-        }
-      }
-    // A supply truck in sight nearby is better still: no convoy, no money.
-    Entity truck;
-    int32_t truckD = 12 * T;
-    for (uint32_t e : reg.pool<CHarvester>().entities()) {
-      const CUnit& u = reg.pool<CUnit>().get(e);
-      if (u.owner >= MAX_PLAYERS || sim.allied(u.owner, p) || u.health <= 0) continue;
-      const CPosition& c = reg.pool<CPosition>().get(e);
-      const int32_t d = dist({c.x, c.y}, rc);
-      if (d < truckD && sim.unitVisibleTo(p, e)) {
-        truckD = d;
-        truck = reg.handle(e);
-      }
-    }
-    const bool spent = strength(ai.raiders) * 2 < static_cast<int32_t>(ai.difficulty == AiDifficulty::Easy ? 3 : std::min(doc.raidSize, 5)) * 4;  // half gone: home
-    if (best.x < 0 || spent) {
-      order(CommandType::Move, ai.raiders, ai.staging);
-      ai.raiders.clear();
-      ai.raidReady = sim.tick_ + TICKS_PER_SECOND * 50;
-    } else if (truck.valid()) {
-      if (sim.tick_ % (TICKS_PER_SECOND * 3) < tune.thinkTicks) {
-        Command atk;
-        atk.type = CommandType::Attack;
-        atk.player = p;
-        atk.units = ai.raiders;
-        atk.targetUnit = truck;
-        sim.queueInternal(std::move(atk));
-        ai.raidTarget = {-1, -1};  // back to the buildings afterwards
-      }
-    } else {
-      bool idle = false;
-      for (Entity e : ai.raiders) idle = idle || reg.get<COrder>(e).type == OrderType::Idle;
-      if (dist(best, ai.raidTarget) > 3 * T || idle) {
-        order(CommandType::AttackMove, ai.raiders, best, Formation::Column);
-        ai.raidTarget = best;
-      }
-    }
-  }
-
-  // --- The main force ----------------------------------------------------------------
-  int32_t needed = (tune.waveSize + tune.waveGrowth * static_cast<int>(std::min<uint32_t>(ai.waves, 8))) * doc.waveScale / 100;
-  if (ai.waveScale > 0) needed = std::max<int32_t>(1, needed * ai.waveScale / 100);
-  // Armies that work at night (the doctrine's night, 9.17) go in with less once the dark hides them.
-  if (doc.night > 0 && sim.visionRules_.weatherSight() && sim.weatherSightPercent() <= 75)
-    needed = std::max<int32_t>(1, needed * (100 - 12 * doc.night) / 100);
-  // A script may hold it back (no attacks, or a place to defend), or send it at a place.
-  const bool mayAttack = allowed(p, kAiAttack) && ai.order != 2;
-  if (!mayAttack && ai.phase != 0 && !ai.wave.empty()) {
-    orderUnits(CommandType::Move, ai.wave, ai.staging, Formation::Box);
-    ai.wave.clear();
-    ai.phase = 0;
-  }
-  // Fast vehicles stay back for raiding.
-  std::erase_if(home, [&](Entity e) { return fast(types.get(reg.get<CUnit>(e).type)); });
-  // Whatever stands at the staging point is a unit already while it gathers,
-  // so it fights as one if the enemy comes to it.
-  keepBound(home, 25, true);
-  if (ai.order == 2 && sim.tick_ % (TICKS_PER_SECOND * 5) < tune.thinkTicks) {
-    // Defending a place: whoever wandered off (after a fight) goes back to it.
-    std::vector<Entity> away;
-    for (Entity e : home) {
-      const CPosition& c = reg.get<CPosition>(e);
-      if (reg.get<COrder>(e).type == OrderType::Idle && !reg.has<CGarrisoned>(e) && dist({c.x, c.y}, ai.orderAt) > 9 * T) away.push_back(e);
-    }
-    orderUnits(CommandType::Move, away, ai.orderAt, Formation::Line);
-  }
-  if (ai.phase == 0) {
-    // Gathering. Attack once strong enough (or it's been long enough, or a script says go).
-    const bool due = sim.tick_ > ai.lastWaveTick + tune.waveTimeout && strength(home) >= needed / 2;
-    const bool told = ai.order == 1 && ai.orderFresh;
-    if (mayAttack && (strength(home) >= needed || due || told) && (threat.x < 0 || told) && !home.empty()) {
-      ai.orderFresh = 0;
-      ai.wave = home;
-      home.clear();
-      ++ai.waves;
-      ai.lastWaveTick = sim.tick_;
-      ai.phaseTick = sim.tick_;
-      ai.phase = 1;
-      ai.launchStrength = strength(ai.wave);
-      ai.waveTarget = {-1, -1};
-      ai.waveTargetUnit = kNullEntity;
-      bindGroups(ai.wave);  // into battle groups
-      // Every other attack goes in by a flank.
-      const Vec2i c = centreOf(ai.wave);
-      const Vec2i side{-ai.toward.y, ai.toward.x};
-      const int s = (ai.waves % 2 == 0) ? 1 : -1;
-      ai.flank = (ai.waves % 3 != 1 && ai.order != 1) ? Vec2i{c.x + ai.toward.x * 16 + side.x * s * 14, c.y + ai.toward.y * 16 + side.y * s * 14}
-                                     : Vec2i{-1, -1};
-      if (ai.flank.x >= 0) {
-        ai.flank.x = std::clamp(ai.flank.x, 3 * T, sim.map_.widthLeptons() - 3 * T);
-        ai.flank.y = std::clamp(ai.flank.y, 3 * T, sim.map_.heightLeptons() - 3 * T);
-      }
-      return;  // its orders go out the next time round, to the units it has just bound
-    }
-  }
-  if (ai.phase != 0 && ai.wave.empty()) ai.phase = 0;
-  if (ai.phase == 1 || ai.phase == 2) {
-    // Fresh troops: the Soviets feed them into the attack as they arrive; the
-    // Germans send them on to the regrouping point, or forward as a bound
-    // second echelon once there are enough of them.
-    // (Never in dribs and drabs: a batch is at least a strong platoon, so it
-    // arrives as a unit that can fight its way in.)
-    const int32_t echelon = ai.phase == 2 ? 5 : doc.stream ? std::max(10, needed / 5) : std::max(12, needed / 3);
-    if (!home.empty() && strength(home) >= echelon) {
-      std::vector<Entity> fresh;
-      for (Entity e : home)
-        if (reg.get<COrder>(e).type == OrderType::Idle) fresh.push_back(e);
-      if (!fresh.empty()) {
-        bindGroups(fresh);  // a unit of their own from the start
-        order(CommandType::AttackMove, fresh, ai.phase == 2 && ai.forward.x >= 0 ? ai.forward : frontOf(ai.wave), Formation::Wedge);
-        for (Entity e : fresh) ai.wave.push_back(e);
-      }
-    }
-  }
-  // The main force stays one battle group: bound again when enough of it is
-  // new, or the old unit has been shot to pieces.
-  if (ai.phase != 0) keepBound(ai.wave, 15, false);
-  if (ai.phase == 1 && !ai.wave.empty()) {
-    const Vec2i centre = frontOf(ai.wave);
-    // Badly hurt: fall back a little, dig in and regroup - don't run home.
-    if (strength(ai.wave) * 100 < ai.launchStrength * doc.regroupLoss) {
-      ai.phase = 2;
-      ai.phaseTick = sim.tick_;
-      ai.forward = {centre.x - ai.toward.x * 7, centre.y - ai.toward.y * 7};
-      ai.forward.x = std::clamp(ai.forward.x, 2 * T, sim.map_.widthLeptons() - 2 * T);
-      ai.forward.y = std::clamp(ai.forward.y, 2 * T, sim.map_.heightLeptons() - 2 * T);
-      orderUnits(CommandType::Move, ai.wave, ai.forward, Formation::Line);
-      return;
-    }
-    // A flanking approach first.
-    if (ai.flank.x >= 0) {
-      if (dist(centre, ai.flank) < 5 * T || sim.tick_ > ai.phaseTick + TICKS_PER_SECOND * 50) {
-        ai.flank = {-1, -1};
-        ai.waveTarget = {-1, -1};
-      } else {
-        if (ai.waveTarget != ai.flank) {
-          orderUnits(CommandType::AttackMove, ai.wave, ai.flank, Formation::Wedge);
-          ai.waveTarget = ai.flank;
-          ai.waveTargetUnit = kNullEntity;
-        }
-        return;
-      }
-    }
-    // Target: the main enemy's nearest building to the force; failing that,
-    // its nearest unit; with the main enemy gone from the map, anyone's.
-    Vec2i target{-1, -1};
-    Entity targetUnit;
-    int32_t best = INT32_MAX;
-    // It finishes what it started: the building it is going for stays the
-    // target until it is down (a force that changed its mind with every step
-    // would form up again and again and never arrive).
-    if (ai.order == 1 && ai.orderAt.x >= 0) {
-      target = ai.orderAt;  // where the script sent it; it fights whatever it meets on the way
-    } else if (ai.waveTarget.x >= 0 && reg.alive(ai.waveTargetUnit) && reg.has<CStructure>(ai.waveTargetUnit)) {
-      const CUnit& u = reg.get<CUnit>(ai.waveTargetUnit);
-      if (u.owner < MAX_PLAYERS && !sim.allied(u.owner, p) && u.health > 0) {
-        const CPosition& c = reg.get<CPosition>(ai.waveTargetUnit);
-        target = {c.x, c.y};
-        targetUnit = ai.waveTargetUnit;
-      }
-    }
-    for (int pass = 0; pass < 4 && target.x < 0; ++pass)
-      for (uint32_t e : reg.pool<CUnit>().entities()) {
-        const CUnit& u = reg.pool<CUnit>().get(e);
-        if (u.owner >= MAX_PLAYERS || sim.allied(u.owner, p)) continue;
-        if (pass < 2 && u.owner != ai.mainEnemy) continue;
-        const UnitTypeDef& d = types.get(u.type);
-        if (d.category == UnitCategory::Fortification || (pass % 2 == 0) != d.isStructure()) continue;
-        const CPosition& c = reg.pool<CPosition>().get(e);
-        const int32_t dd = dist({c.x, c.y}, centre);
-        if (dd < best) {
-          best = dd;
-          target = {c.x, c.y};
-          targetUnit = reg.handle(e);
-        }
-      }
-    if (target.x < 0) {
-      ai.wave.clear();  // nothing left to attack
-      ai.phase = 0;
-      return;
-    }
-    std::vector<Entity> idle;
-    for (Entity e : ai.wave)
-      if (reg.get<COrder>(e).type == OrderType::Idle) idle.push_back(e);
-    const bool newTarget = dist(target, ai.waveTarget) > 3 * T;
-    if (newTarget || !idle.empty()) {
-      std::vector<Entity> movers = newTarget ? ai.wave : idle;
-      if (!newTarget && reg.alive(targetUnit)) {
-        // Units idle near the target attack it directly if they can hurt it.
-        const CUnit& tu = reg.get<CUnit>(targetUnit);
-        Command atk;
-        atk.type = CommandType::Attack;
-        atk.player = p;
-        atk.targetUnit = targetUnit;
-        std::vector<Entity> rest;
-        for (Entity e : movers) {
-          const UnitTypeDef& d = types.get(reg.get<CUnit>(e).type);
-          bool useful = false;
-          for (int w : d.weapons)
-            useful = useful || sim.weapons_.damageCenti(sim.weapons_.forTarget(w, types.get(tu.type).armor), types.get(tu.type).armor) > 100;
-          const CPosition& ep = reg.get<CPosition>(e);
-          if (useful && dist({ep.x, ep.y}, target) < 14 * T) atk.units.push_back(e);
-          else rest.push_back(e);
-        }
-        if (!atk.units.empty()) sim.queueInternal(std::move(atk));
-        movers = std::move(rest);
-      }
-      if (newTarget) orderUnits(CommandType::AttackMove, movers, target, Formation::Wedge);
-      else order(CommandType::AttackMove, movers, target, Formation::Wedge);  // stragglers come up to it
-      ai.waveTarget = target;
-      ai.waveTargetUnit = targetUnit;
-    }
-  } else if (ai.phase == 2 && !ai.wave.empty()) {
-    // Regrouping: infantry take cover in buildings or trenches nearby; go
-    // again once strong enough, or after a minute.
-    if (sim.tick_ % (TICKS_PER_SECOND * 10) < tune.thinkTicks) {
-      std::vector<Entity> men;
-      for (Entity e : ai.wave)
-        if (isInfantry(e) && !reg.has<CGarrisoned>(e) && reg.get<COrder>(e).type == OrderType::Idle) men.push_back(e);
-      if (!men.empty()) {
-        Entity best;
-        int32_t bestD = 8 * T;
-        for (uint32_t s : reg.pool<CStructure>().entities()) {
-          const CUnit& su = reg.pool<CUnit>().get(s);
-          const UnitTypeDef& sd = types.get(su.type);
-          if (sd.garrison <= 0 || (su.owner < MAX_PLAYERS && su.owner != p)) continue;
-          const CPosition& sp = reg.pool<CPosition>().get(s);
-          const int32_t d = dist({sp.x, sp.y}, ai.forward);
-          if (d < bestD) {
-            bestD = d;
-            best = reg.handle(s);
-          }
-        }
-        if (best.valid()) {
-          Command c;
-          c.type = CommandType::Occupy;
-          c.player = p;
-          c.units = men;
-          c.targetUnit = best;
-          sim.queueInternal(std::move(c));
-        }
-      }
-    }
-    const uint32_t waited = sim.tick_ - ai.phaseTick;
-    if ((waited > TICKS_PER_SECOND * 20 && strength(ai.wave) >= needed * 7 / 10) || waited > TICKS_PER_SECOND * 60) {
-      // Out of cover and on again.
-      Command out;
-      out.type = CommandType::Unload;
-      out.player = p;
-      out.units = ai.wave;
-      sim.queueInternal(std::move(out));
-      ai.phase = 1;
-      ai.phaseTick = sim.tick_;
-      ai.launchStrength = strength(ai.wave);
-      ai.waveTarget = {-1, -1};
-      ai.waveTargetUnit = kNullEntity;
-      ai.flank = {-1, -1};
-      bindGroups(ai.wave);
-    }
-  }
+  command(sim, p, home, threat, threatSize);
 }
 
 void SkirmishAi::setOrder(uint8_t p, uint8_t order, Vec2i at) {

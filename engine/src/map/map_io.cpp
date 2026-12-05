@@ -1,4 +1,5 @@
 #include "pioneer/map/map_io.hpp"
+#include "pioneer/sim/ai.hpp"
 
 #include <cstdio>
 #include <cstring>
@@ -61,10 +62,13 @@ std::vector<uint8_t> encodeMap(const Map& map, const std::vector<UnitPlacement>&
     us.push_back(std::move(uj));
   }
   auto& ps = j["players"] = nlohmann::json::array();
-  for (const PlayerSetup& p : players)
-    ps.push_back({{"name", p.name}, {"faction", p.faction}, {"color", p.color}, {"team", p.team},
-                  {"active", p.active}, {"human", p.human}, {"startX", p.startX}, {"startY", p.startY},
-                  {"credits", p.credits}, {"difficulty", p.difficulty}});
+  for (const PlayerSetup& p : players) {
+    nlohmann::json pj{{"name", p.name}, {"faction", p.faction}, {"color", p.color}, {"team", p.team},
+                      {"active", p.active}, {"human", p.human}, {"startX", p.startX}, {"startY", p.startY},
+                      {"credits", p.credits}, {"difficulty", p.difficulty}};
+    if (p.personality < static_cast<uint8_t>(AiPersonality::Count)) pj["personality"] = aiPersonalityId(static_cast<AiPersonality>(p.personality));
+    ps.push_back(std::move(pj));
+  }
   if (!scriptJson.empty()) {
     nlohmann::json sj = nlohmann::json::parse(scriptJson, nullptr, false);
     if (!sj.is_discarded()) j["script"] = std::move(sj);
@@ -196,6 +200,8 @@ bool decodeMap(const std::vector<uint8_t>& bytes, MapFile& out, std::string& err
       p.startY = pj.value("startY", -1);
       p.credits = pj.value("credits", 5000);
       p.difficulty = static_cast<uint8_t>(std::clamp(pj.value("difficulty", 1), 0, 2));
+      AiPersonality per;
+      if (parseAiPersonality(pj.value("personality", std::string()), per)) p.personality = static_cast<uint8_t>(per);
       out.players.push_back(std::move(p));
     }
     out.scriptJson = j.contains("script") ? j["script"].dump() : std::string();

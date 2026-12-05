@@ -45,7 +45,9 @@ int avgHeight(const Map& m, int tx, int ty) {
 }  // namespace
 
 TEST_CASE("bridges run straight between high banks, their ends level with the deck") {
-  int spans = 0;
+  // (9.20) Two tiles wide, on the road's own line; never beside a ford; the
+  // banks built up into level abutments with the road eased down from them.
+  int spans = 0, fordsElsewhere = 0;
   for (Biome b : {Biome::Temperate, Biome::Desert, Biome::Winter})
     for (uint64_t seed : {11u, 1940u, 77u})
       for (int size : {128, 160, 256}) {
@@ -55,7 +57,7 @@ TEST_CASE("bridges run straight between high banks, their ends level with the de
       std::set<std::pair<int, int>> tiles;
       for (const Map::Lot& l : m.lots)
         if (l.kind == Map::kBridgeLot || l.kind == Map::kWoodBridgeLot) tiles.insert({l.tx, l.ty});
-      // Walk each span: straight runs along x or y.
+      // Walk each bridge: a straight run along x or y, two pieces wide.
       std::set<std::pair<int, int>> seen;
       for (const auto& t : tiles) {
         if (seen.count(t)) continue;
@@ -77,21 +79,40 @@ TEST_CASE("bridges run straight between high banks, their ends level with the de
           y1 = std::max(y1, s.second);
         }
         ++spans;
-        INFO("span at " << x0 << "," << y0 << " to " << x1 << "," << y1);
-        CHECK((x0 == x1 || y0 == y1));  // straight, square to the grid
-        CHECK(static_cast<int>(span.size()) == std::max(x1 - x0, y1 - y0) + 1);
-        // Both end tiles are dry, high and level with each other.
-        const int ea = avgHeight(m, x0, y0), eb = avgHeight(m, x1, y1);
-        CHECK(ea >= m.waterLevel() + 12);
-        CHECK(eb >= m.waterLevel() + 12);
-        CHECK(ea == eb);
-        // ... and something between them is water.
+        INFO("bridge at " << x0 << "," << y0 << " to " << x1 << "," << y1 << " (seed " << seed << ", size " << size << ")");
+        const bool alongX = x1 - x0 > y1 - y0;
+        const int len = (alongX ? x1 - x0 : y1 - y0) + 1, wide = (alongX ? y1 - y0 : x1 - x0) + 1;
+        CHECK(wide == 2);  // two lanes
+        CHECK(static_cast<int>(span.size()) == len * 2);
+        // All four end tiles are dry, high and level with each other.
+        const int ends[4][2] = {{x0, y0}, {alongX ? x0 : x1, alongX ? y1 : y0}, {x1, y1}, {alongX ? x1 : x0, alongX ? y0 : y1}};
+        const int deck = avgHeight(m, ends[0][0], ends[0][1]);
+        CHECK(deck >= m.waterLevel() + 16);
+        for (const auto& e : ends) CHECK(avgHeight(m, e[0], e[1]) == deck);
+        // Something between them is water (deep: the ford under it was dug out).
         bool wet = false;
-        for (const auto& s : span) wet = wet || m.info(s.first, s.second).waterDepth > 0;
+        for (const auto& s : span) wet = wet || m.info(s.first, s.second).waterDepth > 8;
         CHECK(wet);
+        // The road off each end: dry, and no steeper than a lorry can climb.
+        for (int side : {-1, 1})
+          for (int k = 1; k <= 3; ++k)
+            for (int row = 0; row < 2; ++row) {
+              const int tx = alongX ? (side < 0 ? x0 - k : x1 + k) : x0 + row;
+              const int ty = alongX ? y0 + row : (side < 0 ? y0 - k : y1 + k);
+              if (!m.inBounds(tx, ty)) continue;
+              CHECK(m.info(tx, ty).waterDepth < 0);
+              CHECK(m.info(tx, ty).slope <= 24);
+            }
+        // No ford beside it: a crossing is a bridge or a ford, never both.
+        for (int y = y0 - 7; y <= y1 + 7; ++y)
+          for (int x = x0 - 7; x <= x1 + 7; ++x)
+            if (m.inBounds(x, y)) CHECK_FALSE(m.info(x, y).ford);
       }
+      for (int y = 0; y < m.height(); ++y)
+        for (int x = 0; x < m.width(); ++x) fordsElsewhere += m.info(x, y).ford;
       }
   CHECK(spans > 0);
+  CHECK(fordsElsewhere > 0);  // the other crossings are still fords
 }
 
 TEST_CASE("ground sets the pace: slopes, mud and fords slow units; roads and bridges don't") {

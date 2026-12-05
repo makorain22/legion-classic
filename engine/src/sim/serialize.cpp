@@ -156,7 +156,7 @@ constexpr uint32_t Head = fourcc("HEAD"), Cmds = fourcc("CMDS"), Ecs = fourcc("E
                    Vision_ = fourcc("VISN"), Script = fourcc("SCRP"), Ai = fourcc("AI  "), Tutorial = fourcc("TUTR"),
                    Formations = fourcc("FORM"), Logistics = fourcc("LOGI"), Mission = fourcc("MISN"),
                    Vision2 = fourcc("VIS2"), Mission2 = fourcc("MIS2"), Lua = fourcc("LUA "), Environment = fourcc("ENV "),
-                   Support = fourcc("SUPP");
+                   Support = fourcc("SUPP"), Commander = fourcc("AIC ");
 }
 
 const std::vector<Simulation::SectionInfo>& Simulation::stateSections() {
@@ -183,6 +183,7 @@ const std::vector<Simulation::SectionInfo>& Simulation::stateSections() {
       {sect::Lua, "LUA", "the mission's Lua script: its `state` table and timers", false, 9},
       {sect::Environment, "ENV", "the time of day, the clock and the weather", false, 9},
       {sect::Support, "SUPP", "call-ins: charges, planes and ships on their way, crates, downed planes", false, 9},
+      {sect::Commander, "AIC", "the computer players' commanders: personality, fronts, task groups", false, 9},
   };
   return list;
 }
@@ -300,6 +301,9 @@ void Simulation::saveSection(uint32_t tag, ByteWriter& w) const {
       break;
     case sect::Ai:
       ai_.save(w);
+      break;
+    case sect::Commander:
+      ai_.saveCommand(w);
       break;
     case sect::Tutorial:
       for (uint8_t p = 0; p < MAX_PLAYERS; ++p) {
@@ -594,6 +598,8 @@ bool Simulation::loadSection(uint32_t tag, ByteReader& r, int version, std::stri
     }
     case sect::Ai:
       return (ai_.load(r, std::min(version, 8)) && r.ok()) || damaged("computer players");
+    case sect::Commander:
+      return ai_.loadCommand(r) || damaged("computer commanders");
     case sect::Tutorial: {
       for (uint8_t p = 0; p < MAX_PLAYERS; ++p) {
         hints_[p] = r.str();

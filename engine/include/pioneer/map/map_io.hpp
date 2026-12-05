@@ -41,6 +41,7 @@ struct PlayerSetup {
   uint8_t difficulty = 1;       // computer: 0 easy, 1 normal, 2 hard
   int32_t startX = -1, startY = -1;  // where this side's camera starts, leptons (-1 = map centre)
   int32_t credits = 5000;            // supplies at the start
+  uint8_t personality = 0xFF;        // computer (9.20): AiPersonality, 0xFF = chosen at random for its army
 };
 
 struct MapFile {

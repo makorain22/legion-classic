@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.9.9 – in progress (Milestone 9.20: AI gameplay and unit balance)
+
+- **The computer fights on several fronts** (user, 5 Dec: "the AI always
+  attacks like this - very monotonous"). It reads the map for the ways to
+  your base - each crossing, pass or lane a front of its own (two to four by
+  map size; one on easy) - and gives each a role: a main effort, a holding
+  front where the two sides grind at each other with their guns, a raid down
+  a flank that can reach your base if nobody scouts it. A front that breaks
+  through pushes on or swings into the flank of a stuck neighbour; a losing
+  front pulls back and is fed first; a spent offensive goes back to holding
+  while the next is built up.
+- **Infantry and armour are never bound together any more**: the army is
+  dealt out as task groups of one kind each - infantry lines that advance in
+  bounds and hold what they take, armour that moves at its own pace (waiting
+  while the guns prepare an assault, then going in from the side), batteries
+  that shell what the front sees, raiding parties, an armour reserve at home.
+  Call-ins go where an assault is about to go in, or where a front is stuck.
+  On amphibious maps the infantry board amtracs and are put ashore.
+- **Personalities**: Combined arms, Blitz, Broad front, Raider, Defence in
+  depth, Artillery, Infantry and Air power, each keeping to its own way of
+  war (what it builds, which fronts get what, how patient it is). Chosen per
+  computer side in the skirmish menu (and the network lobby), or *Random* -
+  drawn by the army's own weights (`doctrine.personalities` in
+  `factions.json`). `--personalities blitz,raider` for computer battles.
+- **Difficulty that feels different**: easy fights on one front and attacks
+  without waiting for its guns; hard times its assaults with guns and strikes.
+- **Bridges** (user, 5 Dec): a road crosses a river on a bridge *or* at a
+  ford, never both side by side; rivers crossed by several roads get a bridge
+  at about every other crossing, a river crossed once keeps its ford. Bridges
+  are two lanes wide on the road's own line, the banks built up to the deck
+  and the road eased down from it; the water under a bridge is deep, so a
+  blown bridge closes the crossing. (New random maps at once; the shipped
+  skirmish maps keep their old bridges until they are made again.)
+- The bench (`--bench`) prints each computer's personality, fronts and
+  groups and a `RESULT` line per side; saves keep the commanders' fronts and
+  groups (section AIC).
+- The roadmap is renumbered (user, 2 Dec): AI gameplay and unit balance are
+  one milestone, 9.20; the Mission Maker is 9.21 ... tuning 9.27.
+
 ## 0.9.8 – in progress (Milestone 9.19: sound, air formations and unit scale)
 
 - **Fix: the game would not start** (2 Dec): with the Pacific armies the art

@@ -302,7 +302,7 @@ VoxelModel makeRowTimber(const FactionLook&);
 VoxelModel makeRowAdobe(const FactionLook&);
 VoxelModel makeRowAdobeTall(const FactionLook&);
 // A bridge piece by neighbour mask (24 voxels a tile), stone or timber.
-VoxelModel makeBridgeSpan(int mask, bool wood);
+VoxelModel makeBridgeSpan(int mask, bool wood, int axis = -1);
 
 // The detailed vehicles and soldiers (unit_models.cpp).
 void addUnitModels(BakeQueue& q, SpriteCatalog& cat);

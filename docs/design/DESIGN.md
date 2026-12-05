@@ -607,7 +607,7 @@ recognition flash on vehicles and a roundel in the interface.
      Japanese, Commonwealth). Not all as full as Germany, Russia and
      Britain (15-16 units each): each gets what makes it itself, a base,
      a computer doctrine, its look, voice set and encyclopedia, and a
-     first balance against the others (the full pass is 9.21).
+     first balance against the others (the full pass is 9.20).
      - **9.16 Armies as data, and the United States** - **done 30 Nov**
        in two parts (`55ccdb7` armies as data, then the United States);
        see docs/ENGINE.md "armies as data" and MODDING.md "Armies". Both a
@@ -681,22 +681,35 @@ recognition flash on vehicles and a roundel in the interface.
      close together and pile up - proper spacing and formations. **Unit
      scale:** the sizes of men, vehicles, guns and buildings against each
      other and the terrain are a bit off - one consistent scale.
-   - **9.20 AI gameplay** (user, 30 Nov: its own milestone): how the
-     computer player plays - scouting, choosing and keeping targets, using
-     its armies together (infantry with armour, artillery before an
-     attack), defending, retreating and regrouping, using each army's
-     strengths, difficulty levels that feel different. Placed before the
-     balance pass because balance is measured with computer-against-
-     computer games.
-   - **9.21 Unit balance** (all seven armies and the Marines; after air,
-     combat, the new armies and the AI, which all move it): **faster
-     movement for some units** (user, 30 Nov); AI-against-AI batches for
-     every pair with `--bench`; costs, health, armour, ranges and rates of
-     fire of every unit and building; the call-ins' and abilities'
-     prices; each army's strengths written down in the docs; tests that
-     hold the win rates in a band so later changes can't quietly tip it.
-     Mission balance stays with the last milestone.
-   - **9.22 Mission Maker foundation** - **simple and intuitive first** (user,
+   - **9.20 AI gameplay and unit balance** (user, 2 Dec: the two were one
+     milestone, 9.20 and 9.21, "these two will play hand to hand" - balance
+     is measured with computer-against-computer games, and every change to
+     how the computer plays moves the numbers; everything after moved up
+     one). **In progress, 5 Dec.** The user's brief (5 Dec, with drawings):
+     no more one blob down one route and one bound wedge of infantry and
+     vehicles; **attacks on several fronts at once** - a full assault on one,
+     a battle of attrition with artillery on both sides on another, a raid
+     on a third that can reach the base if nobody scouts it; **infantry and
+     vehicles never bound together** (vehicles are faster and do most of the
+     hard work, the infantry is the backbone: "decentralisation is key");
+     support used realistically; **personalities** that each keep to one way
+     of war (Blitz, Broad front, Raider, Defence in depth, Artillery,
+     Infantry, Air power, Combined arms), picked in the skirmish lobby or at
+     random weighted by army; strategies that work on every kind of map.
+     Built so far: the **theatre commander** (docs/ENGINE.md "AI gameplay";
+     routes found on the map as fronts, roles, task groups of one kind each,
+     preparation fire and strikes before assaults, breakthroughs that push
+     on or swing into a neighbour's flank, raids, a reserve, amphibious
+     fronts by amtrac), personalities with production and doctrine of their
+     own, a lobby choice, the bench's fronts report. Also (user, 5 Dec):
+     **bridges** - a crossing is a bridge or a ford, never both side by side;
+     bridges two lanes wide on the road's line, banks built up to the deck.
+     Still to come: the **balance pass** (faster movement for some units,
+     user 30 Nov; every army pair benched; costs, health, armour, ranges and
+     rates of fire; call-in and ability prices; each army's strengths in the
+     docs; tests holding win rates in a band). Mission balance stays with
+     the last milestone.
+   - **9.21 Mission Maker foundation** - **simple and intuitive first** (user,
      25 Nov: it is what the campaigns will be made with, so it comes first
      among the mission tools): a **new-mission wizard** (map, sides, the
      kind of mission, objectives) and **templates** (attack, defend, hold
@@ -712,15 +725,15 @@ recognition flash on vehicles and a roundel in the interface.
      tutorial for the Mission Maker itself. **Campaign editor:** missions
      in order (or branching), briefings with a live preview, carried flags
      shown as links between missions, one-click pack export (handoff 7d).
-   - **9.23 Cutscenes and event sequences**, **9.24 Set pieces**, **9.25
+   - **9.22 Cutscenes and event sequences**, **9.23 Set pieces**, **9.24
      Map, assets and terrain**, (campaign finalisation when the user's packs
-     arrive), **9.26 Big scenarios** – large stand-alone battles inspired by
+     arrive), **9.25 Big scenarios** – large stand-alone battles inspired by
      great battles and long operations, with many units.
-   - **9.27 In-game interface revamp** (asked for "later" on 13 Nov; placed
+   - **9.26 In-game interface revamp** (asked for "later" on 13 Nov; placed
      here because seven armies, call-ins and abilities outgrow the sidebar):
      the battle sidebar, unit cards, menus and the encyclopedia rebuilt on
      the part 5 framework (fonts, interface size, string tables).
-   - **9.28 Tuning and debugging** – always last: playtest, missions'
+   - **9.27 Tuning and debugging** – always last: playtest, missions'
      difficulty, performance, bugs, documentation, unit balance checked
      again.
    - Not planned: air units and controllable warships (25 Nov: call-ins and

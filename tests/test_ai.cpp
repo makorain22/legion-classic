@@ -1,6 +1,8 @@
-// The computer player in 9.7: a main enemy and raids on the others in a
+// The computer player: a main enemy and raids on the others in a
 // free-for-all, armies kept in bound units, a scout on watch, and money
-// turned into production (further works and barracks speed their line).
+// turned into production (further works and barracks speed their line) (9.7);
+// the theatre commander - fronts found on the map, task groups of one kind
+// each, personalities (9.20).
 #include <doctest/doctest.h>
 
 #include <algorithm>
@@ -65,11 +67,12 @@ void base(Simulation& sim, const Rules& R, uint8_t owner, const char* f, Vec2i a
   sim.queue(c);
 }
 
-void computer(Simulation& sim, uint8_t p, int difficulty = 2) {
+void computer(Simulation& sim, uint8_t p, int difficulty = 2, AiPersonality personality = AiPersonality::Combined) {
   Command c;
   c.type = CommandType::SetController;
   c.player = p;
   c.amount = difficulty;
+  c.radius = static_cast<int32_t>(personality) + 1;
   sim.queue(c);
 }
 
@@ -109,7 +112,7 @@ TEST_CASE("with several enemies the computer goes for the nearest and raids the 
       if (sim.registry().pool<CUnit>().get(e).owner == p) return true;
     return false;
   };
-  bool raidedFar = false, raidersNearFar = false, waveAtNear = false, waveAtFarFirst = false, turnedOnFar = false;
+  bool raidedFar = false, raidersNearFar = false, frontsAtNear = false, frontsAtFar = false, turnedOnFar = false;
   int farLosses = 0;
   for (int i = 0; i < 15 * 60 * 16; ++i) {
     sim.tick();
@@ -128,13 +131,16 @@ TEST_CASE("with several enemies the computer goes for the nearest and raids the 
           raidersNearFar |= gap({c.x, c.y}, far) < 20 * T;
         }
     }
-    if (nearStands && ai.phase == 1 && ai.flank.x < 0 && ai.waveTarget.x >= 0) {
-      waveAtNear |= gap(ai.waveTarget, near) < 24 * T;
-      waveAtFarFirst |= gap(ai.waveTarget, far) < 24 * T;
+    if (nearStands && !ai.fronts.empty()) {
+      // Every front leads to the nearest enemy, none to the far one.
+      for (const AiFront& f : ai.fronts) {
+        frontsAtNear |= gap(f.route.back(), near) < 14 * T;
+        frontsAtFar |= gap(f.route.back(), far) < 24 * T;
+      }
     }
   }
-  CHECK(waveAtNear);             // the main force went for the nearest enemy
-  CHECK_FALSE(waveAtFarFirst);   // and not for the far one while the near one stood
+  CHECK(frontsAtNear);           // the fronts led to the nearest enemy
+  CHECK_FALSE(frontsAtFar);      // and not to the far one while the near one stood
   CHECK(raidedFar);              // which the raiders were sent against meanwhile
   CHECK(raidersNearFar);         // and reached
   CHECK(farLosses > 0);          // and hurt
@@ -290,10 +296,201 @@ TEST_CASE("a free-for-all saved in mid-game continues exactly (the computer's ma
     CHECK(loaded.ai().player(p).raidEnemy == sim.ai().player(p).raidEnemy);
     CHECK(loaded.ai().player(p).raids == sim.ai().player(p).raids);
     CHECK(loaded.ai().player(p).scout == sim.ai().player(p).scout);
+    // The commander (9.20): personality, fronts and task groups come back as they were.
+    CHECK(loaded.ai().player(p).personality == sim.ai().player(p).personality);
+    REQUIRE(loaded.ai().player(p).fronts.size() == sim.ai().player(p).fronts.size());
+    for (size_t f = 0; f < sim.ai().player(p).fronts.size(); ++f) {
+      CHECK(loaded.ai().player(p).fronts[f].route == sim.ai().player(p).fronts[f].route);
+      CHECK(loaded.ai().player(p).fronts[f].role == sim.ai().player(p).fronts[f].role);
+    }
+    REQUIRE(loaded.ai().player(p).groups.size() == sim.ai().player(p).groups.size());
+    for (size_t g = 0; g < sim.ai().player(p).groups.size(); ++g) CHECK(loaded.ai().player(p).groups[g].units == sim.ai().player(p).groups[g].units);
   }
   for (int i = 0; i < 15 * 60 * 2; ++i) {
     sim.tick();
     loaded.tick();
   }
   CHECK(loaded.stateHash() == sim.stateHash());
+}
+
+// --- The theatre commander (9.20) -----------------------------------------------
+
+namespace {
+// Which way a front crosses the river: the first wet or bridged tile on its route.
+Vec2i crossingOf(const Map& map, const AiFront& f) {
+  for (size_t k = 1; k < f.route.size(); ++k)
+    for (int s = 0; s < 6; ++s) {
+      const Vec2i a = f.route[k - 1], b = f.route[k];
+      const Vec2i w{a.x + (b.x - a.x) * s / 6, a.y + (b.y - a.y) * s / 6};
+      const int tx = w.x / T, ty = w.y / T;
+      if (map.info(tx, ty).waterDepth > -2 || map.info(tx, ty).ford) return w;
+    }
+  return {-1, -1};
+}
+}  // namespace
+
+TEST_CASE("the computer finds a front through each crossing of a river and sorts them left to right") {
+  Rules R;
+  Map map(128, 128);
+  map.generate(Biome::Temperate, 4242, static_cast<int>(MapLayout::FrontLine));  // a river between the sides, fords across it
+  Simulation sim(map, R.types, R.weapons, 7);
+  base(sim, R, 0, "ger", {22 * T, 64 * T});
+  base(sim, R, 1, "rus", {106 * T, 64 * T});
+  computer(sim, 0, 2);
+  sim.tick();
+  for (int i = 0; i < 15 * 20; ++i) sim.tick();
+  const AiPlayer& ai = sim.ai().player(0);
+  REQUIRE(ai.fronts.size() >= 2);
+  std::vector<Vec2i> crossings;
+  for (const AiFront& f : ai.fronts) {
+    REQUIRE(f.route.size() > 10);
+    CHECK(gap(f.route.back(), ai.enemyAt) < 14 * T);  // each leads to the enemy
+    const Vec2i c = crossingOf(map, f);
+    if (c.x >= 0) crossings.push_back(c);
+  }
+  // At different places along the river (not one ford shared by all).
+  REQUIRE(crossings.size() >= 2);
+  int32_t widest = 0;
+  for (size_t a = 0; a < crossings.size(); ++a)
+    for (size_t b = a + 1; b < crossings.size(); ++b) widest = std::max(widest, gap(crossings[a], crossings[b]));
+  CHECK(widest > 12 * T);
+  // Sorted left to right as seen from home (facing east: left is north, smaller y).
+  for (size_t f = 1; f < ai.fronts.size(); ++f) CHECK(ai.fronts[f - 1].side <= ai.fronts[f].side);
+}
+
+TEST_CASE("easy fights on one front; normal and hard spread over several") {
+  Rules R;
+  for (int difficulty : {0, 2}) {
+    Map map(128, 128);
+    map.generate(Biome::Temperate, 4242, static_cast<int>(MapLayout::FrontLine));
+    Simulation sim(map, R.types, R.weapons, 7);
+    base(sim, R, 0, "ger", {22 * T, 64 * T});
+    base(sim, R, 1, "rus", {106 * T, 64 * T});
+    computer(sim, 0, difficulty);
+    sim.tick();
+    for (int i = 0; i < 15 * 20; ++i) sim.tick();
+    if (difficulty == 0) CHECK(sim.ai().player(0).fronts.size() == 1);
+    else CHECK(sim.ai().player(0).fronts.size() >= 2);
+  }
+}
+
+TEST_CASE("the computer's infantry and armour fight as separate groups on several fronts at once") {
+  Rules R;
+  Map map(128, 128);
+  map.generateCountryside(1951);
+  Simulation sim(map, R.types, R.weapons, 11);
+  base(sim, R, 0, "ger", {22 * T, 64 * T}, 9000);
+  base(sim, R, 1, "rus", {106 * T, 64 * T}, 9000);
+  place(sim, R.t("ger_factory"), 0, {16 * T, 72 * T});
+  place(sim, R.t("rus_factory"), 1, {112 * T, 72 * T});
+  for (uint8_t p : {uint8_t{0}, uint8_t{1}}) computer(sim, p, 2, AiPersonality::BroadFront);
+  sim.tick();
+  Registry& reg = sim.registry();
+  bool mixed = false, armourAlone = false, severalFronts = false, linesAndArmour = false;
+  for (int i = 0; i < 15 * 60 * 14; ++i) {
+    sim.tick();
+    if (i % 75) continue;
+    // No unit of the computer's binds men and machines together.
+    for (uint32_t e : reg.pool<CGroup>().entities()) {
+      const CGroup& g = reg.pool<CGroup>().get(e);
+      if (g.owner <= 1 && g.combined) mixed = true;
+    }
+    for (uint8_t p = 0; p < 2; ++p) {
+      const AiPlayer& ai = sim.ai().player(p);
+      std::vector<int> fronts;
+      bool line = false, armour = false;
+      for (const AiTaskGroup& g : ai.groups) {
+        bool men = false, machines = false;
+        for (Entity u : g.units) {
+          if (!reg.alive(u)) continue;
+          (sim.types().get(reg.get<CUnit>(u).type).infantry() ? men : machines) = true;
+        }
+        if (g.kind == TaskKind::Armour && machines && !men) armourAlone = true;
+        if (g.kind == TaskKind::Armour) CHECK_FALSE(men);  // armour groups are armour only
+        line |= g.kind == TaskKind::Line;
+        armour |= g.kind == TaskKind::Armour;
+        if ((g.kind == TaskKind::Line || g.kind == TaskKind::Armour) && std::find(fronts.begin(), fronts.end(), g.front) == fronts.end())
+          fronts.push_back(g.front);
+      }
+      severalFronts |= fronts.size() >= 2;
+      linesAndArmour |= line && armour;
+    }
+  }
+  CHECK_FALSE(mixed);
+  CHECK(armourAlone);
+  CHECK(linesAndArmour);
+  CHECK(severalFronts);
+}
+
+TEST_CASE("a personality is kept as asked for, and drawn by the army's weights when left to chance") {
+  Rules R;
+  Map map(96, 96);
+  map.generateCountryside(77);
+  {
+    Simulation sim(map, R.types, R.weapons, 3);
+    base(sim, R, 0, "ger", {20 * T, 48 * T});
+    base(sim, R, 1, "rus", {76 * T, 48 * T});
+    computer(sim, 0, 1, AiPersonality::Artillery);
+    sim.tick();
+    for (int i = 0; i < 60; ++i) sim.tick();
+    CHECK(sim.ai().player(0).personality == AiPersonality::Artillery);
+  }
+  // Random: the same game draws the same; the draw is one the army may have.
+  for (int run = 0; run < 2; ++run) {
+    AiPersonality first = AiPersonality::Count;
+    for (int again = 0; again < 2; ++again) {
+      Map m = map;
+      Simulation sim(m, R.types, R.weapons, 3);
+      base(sim, R, 0, run ? "gbr" : "ger", {20 * T, 48 * T});
+      base(sim, R, 1, "rus", {76 * T, 48 * T});
+      Command c;
+      c.type = CommandType::SetController;
+      c.player = 0;
+      c.amount = 1;  // radius 0: random
+      sim.queue(c);
+      sim.tick();
+      for (int i = 0; i < 60; ++i) sim.tick();
+      const AiPersonality got = sim.ai().player(0).personality;
+      CHECK(got < AiPersonality::Count);
+      if (again == 0) first = got;
+      else CHECK(got == first);
+      // Never one the army's doctrine weighs at 0.
+      for (const auto& [id, w] : R.types.factions().doctrineOf(run ? "gbr" : "ger").personalities)
+        if (w == 0) CHECK(std::string(aiPersonalityId(got)) != id);
+    }
+  }
+  AiPersonality p;
+  CHECK(parseAiPersonality("broad_front", p));
+  CHECK(p == AiPersonality::BroadFront);
+  CHECK_FALSE(parseAiPersonality("napoleon", p));
+}
+
+TEST_CASE("the guns of the computer's main front fire before its assault goes in") {
+  Rules R;
+  Map map(128, 128);
+  map.generateCountryside(1951);
+  Simulation sim(map, R.types, R.weapons, 11);
+  base(sim, R, 0, "ger", {22 * T, 64 * T}, 12000);
+  base(sim, R, 1, "rus", {106 * T, 64 * T}, 12000);
+  place(sim, R.t("ger_factory"), 0, {16 * T, 72 * T});
+  place(sim, R.t("rus_factory"), 1, {112 * T, 72 * T});
+  computer(sim, 0, 2, AiPersonality::Artillery);
+  computer(sim, 1, 2, AiPersonality::Defence);
+  sim.tick();
+  Registry& reg = sim.registry();
+  bool prepared = false, gunsFired = false;
+  for (int i = 0; i < 15 * 60 * 20 && !prepared; ++i) {
+    sim.tick();
+    const AiPlayer& ai = sim.ai().player(0);
+    for (const AiFront& f : ai.fronts)
+      if (f.role == FrontRole::Main && f.assaultTick > sim.tickCount()) {
+        // Preparing: are its batteries firing on the ground in front?
+        for (const AiTaskGroup& g : ai.groups)
+          if (g.kind == TaskKind::Battery)
+            for (Entity u : g.units)
+              if (reg.alive(u) && reg.get<COrder>(u).type == OrderType::AttackGround) gunsFired = true;
+        if (gunsFired) prepared = true;
+      }
+  }
+  CHECK(prepared);
 }

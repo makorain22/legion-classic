@@ -42,6 +42,9 @@ struct AiDoctrine {
   // Preferences within the roster on top of each unit's aiWeight, by unit id
   // or by model name (the id wins). Unlisted: 1.
   std::vector<std::pair<std::string, int>> weights;
+  // The computer player's personalities (9.20) and how often each is drawn
+  // for this army when left to chance, by id ("blitz": 3). Unlisted: 1.
+  std::vector<std::pair<std::string, int>> personalities;
   int weightFor(const std::string& unitId, const std::string& model) const;
 };
 

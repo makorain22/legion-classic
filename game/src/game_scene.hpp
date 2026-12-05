@@ -70,6 +70,7 @@ struct SkirmishSetup {
     int difficulty = 1;  // 0 easy, 1 normal, 2 hard
     int team = 0;
     uint32_t color = 0xFF2C3AC4;
+    int personality = -1;  // computer (9.20): AiPersonality, -1 = chosen at random for its army
   };
   std::array<Side, 4> sides;
 };
@@ -111,6 +112,7 @@ struct SceneOptions {
   bool forceSound = false;      // --sound: sound even with --offscreen (testing)
   float uiScale = 0;            // --ui-scale: interface size for this run (0: the setting)
   std::string factions;         // --ai-battle: "ger,gbr,..." per side (default Germany v Russia)
+  std::string personalities;    // --ai-battle: "blitz,raider,..." per side (default: random for each army)
   int monkey = 0;
   std::string showcase;         // record a video of an AI battle to this .mp4, camera following the fighting
   int showcaseWarm = 15 * 60 * 5;  // ticks to fast-forward first
@@ -729,6 +731,7 @@ class GameScene final : public pioneer::Scene {
   std::vector<pioneer::Entity> cardGroupsAt(pioneer::Vec2f screenPx) const;
   std::vector<bool> bridgeTypes_;         // bridge pieces: drawn at the water line, men cross on the deck
   std::vector<float> bridgeLevel_;        // per tile: the height a bridge there is laid at (0: none)
+  std::vector<uint8_t> bridgeAxis_;       // per tile: 1 a bridge running along x, 2 along y (0: none)
   uint64_t bridgeSig_ = ~0ull;
   std::vector<bool> trenchTypes_;         // drawn as ground decals that join up
   BattleFx fx_;

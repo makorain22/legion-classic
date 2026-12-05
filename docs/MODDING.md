@@ -149,7 +149,7 @@ survive, escort, protect), **waves** (reinforcements with counts for each
 difficulty and orders on arrival) and **paths** (routes units follow), and a
 **Lua script** for whatever triggers can't say. They are described in the
 "mission model" and "Lua" chapters of the reference. Until the Mission Maker
-(Milestone 9.22) brings screens for them, they are written in the map file's
+(Milestone 9.21) brings screens for them, they are written in the map file's
 script JSON (`phases`, `goals`, `waves`, `paths`, `lua`).
 
 ### Conditions
@@ -333,7 +333,7 @@ one by id like any rule:
 | `insignia` | The interface emblem: `cross`, `star`, `roundel`, `white_star`, `maple`, `lorraine` (9.17), `sun`, `anchor` (9.18). |
 | `voices` | A voice set of `audio/audio.json`. |
 | `music` | Battle tracks it favours (titles or file names). |
-| `doctrine` | How the computer fights with it: `infantryShare`, `waveScale`, `stream`, `fortify` (0-3), `raidSize`, `regroupLoss`, `guns`, `callIns` (0-3, 1 ordinary), `night` (0-3, 9.17: how much sooner it attacks once night or bad weather hides it - where the skirmish's *night and weather* option is on) and `weights` - preferences by unit id or model name, on top of each unit's `aiWeight`. |
+| `doctrine` | How the computer fights with it: `infantryShare`, `waveScale`, `stream`, `fortify` (0-3), `raidSize`, `regroupLoss`, `guns`, `callIns` (0-3, 1 ordinary), `night` (0-3, 9.17: how much sooner it attacks once night or bad weather hides it - where the skirmish's *night and weather* option is on), `weights` - preferences by unit id or model name, on top of each unit's `aiWeight` - and `personalities` (9.20): how often each of the computer's personalities is drawn for this army when the skirmish leaves it to chance, e.g. `{"blitz": 4, "combined": 3, "artillery": 1}` (ids `combined`, `blitz`, `broad_front`, `raider`, `defence`, `artillery`, `infantry`, `air_power`; unlisted ones weigh 1, 0 never). A personality shifts the doctrine a little (Defence in depth digs in more, Air power is keener on call-ins, Raider sends bigger raids, Artillery keeps more guns at home) and decides what it builds and how it fights. |
 | `theme` | Interface colours, `[r, g, b]` or `[r, g, b, a]`: `plate`, `plateDark`, `plateLight`, `inset`, `brass`, `brassDim`, `stencil`, `stencilDim`, `stripe`, `stripeLight`. |
 | `look` | The voxel art (below). |
 | `biomeLooks` | Looks for one kind of country (9.18), by biome id (`temperate`, `winter`, `desert`, `tropical`, `urban`): each gives only what differs from `look` there. `{"tropical": {"uniform": [...], "helmetCover": [...]}}` is the US Army's Pacific look. Baked as `<model>@<faction>~<biome>` for the models the army fields, and used on maps of that biome. An army `"base"`d on another inherits them; `"biomeLooks": {"_remove": true}` drops them. |

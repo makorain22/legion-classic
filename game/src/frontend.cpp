@@ -160,6 +160,7 @@ void GameScene::startSkirmish(const SkirmishSetup& s) {
     p.active = side.open;
     p.human = side.human;
     p.difficulty = static_cast<uint8_t>(side.difficulty);
+    p.personality = side.personality >= 0 && side.personality < static_cast<int>(AiPersonality::Count) ? static_cast<uint8_t>(side.personality) : 0xFF;
     p.credits = s.credits;
     static const char* aiNames[3] = {"easy", "normal", "hard"};
     p.name = types_.factions().nameOf(side.faction) +

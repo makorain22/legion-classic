@@ -13,6 +13,7 @@
       "doctrine": {
         "_comment": "Quality, combined arms, fortification.",
         "infantryShare": 50, "waveScale": 130, "stream": false, "fortify": 3, "raidSize": 5, "regroupLoss": 30, "guns": 0, "callIns": 1,
+        "personalities": {"combined": 3, "blitz": 4, "defence": 2, "broad_front": 1, "raider": 1, "artillery": 1, "infantry": 1, "air_power": 1},
         "weights": {"tank": 2, "heavy_tank": 2, "tank_destroyer": 2, "mg_team": 2, "at_team": 2, "halftrack": 2}
       },
       "theme": {
@@ -42,6 +43,7 @@
       "doctrine": {
         "_comment": "Mass, momentum, artillery.",
         "infantryShare": 65, "waveScale": 120, "stream": true, "fortify": 1, "raidSize": 6, "regroupLoss": 30, "guns": 0, "callIns": 1,
+        "personalities": {"combined": 2, "blitz": 1, "defence": 1, "broad_front": 4, "raider": 1, "artillery": 3, "infantry": 3, "air_power": 1},
         "weights": {"rifleman": 3, "levy": 4, "tank": 3, "artillery": 2}
       },
       "theme": {
@@ -71,6 +73,7 @@
       "doctrine": {
         "_comment": "Methodical: big set-piece attacks, guns, spare lives.",
         "infantryShare": 50, "waveScale": 140, "stream": false, "fortify": 2, "raidSize": 5, "regroupLoss": 40, "guns": 1, "callIns": 1,
+        "personalities": {"combined": 3, "blitz": 1, "defence": 2, "broad_front": 2, "raider": 1, "artillery": 4, "infantry": 1, "air_power": 2},
         "weights": {"artillery": 3, "tank": 2, "heavy_tank": 2, "tank_destroyer": 2, "mg_team": 2, "halftrack": 2}
       },
       "theme": {
@@ -100,6 +103,7 @@
       "doctrine": {
         "_comment": "Firepower: artillery and rockets in every attack, air support early and often, armour in mass; few field works.",
         "infantryShare": 40, "waveScale": 135, "stream": false, "fortify": 1, "raidSize": 6, "regroupLoss": 40, "guns": 2, "callIns": 2,
+        "personalities": {"combined": 3, "blitz": 2, "defence": 1, "broad_front": 2, "raider": 1, "artillery": 3, "infantry": 1, "air_power": 4},
         "weights": {"artillery": 3, "calliope": 2, "long_tom": 2, "tank": 3, "sherman_76": 2, "tank_destroyer": 2, "m36": 2,
                     "mg_team": 2, "bar_team": 2, "halftrack": 2}
       },
@@ -134,6 +138,7 @@
       "doctrine": {
         "_comment": "Infantry and night work: big infantry waves with carriers beside them, attacks in the dark, Gurkhas and Wasps for the close fighting.",
         "infantryShare": 60, "waveScale": 125, "stream": false, "fortify": 2, "raidSize": 4, "regroupLoss": 40, "guns": 1, "callIns": 1, "night": 3,
+        "personalities": {"combined": 3, "blitz": 1, "defence": 2, "broad_front": 2, "raider": 2, "artillery": 2, "infantry": 3, "air_power": 1},
         "weights": {"cw_gurkha": 3, "cw_digger": 2, "kangaroo": 3, "wasp": 2, "artillery": 2, "tank": 2, "ram": 2, "mg_team": 2}
       },
       "theme": {
@@ -163,6 +168,7 @@
       "doctrine": {
         "_comment": "Mobile columns: half-tracks, armoured cars and Shermans together, reinforcements fed into an attack under way, wide raids; little digging.",
         "infantryShare": 50, "waveScale": 115, "stream": true, "fortify": 1, "raidSize": 5, "regroupLoss": 35, "guns": 0, "callIns": 1, "night": 1,
+        "personalities": {"combined": 2, "blitz": 3, "defence": 1, "broad_front": 1, "raider": 4, "artillery": 1, "infantry": 1, "air_power": 1},
         "weights": {"halftrack": 2, "scoutcar": 2, "tank": 3, "m10": 2, "fra_legionnaire": 2, "fra_goumier": 2, "artillery": 2}
       },
       "theme": {
@@ -192,6 +198,7 @@
       "doctrine": {
         "_comment": "Infantry, the night and the attack (9.18): big infantry waves fed in as they come, night attacks, banzai charges, every position dug in and hidden; light armour in support.",
         "infantryShare": 70, "waveScale": 115, "stream": true, "fortify": 3, "raidSize": 4, "regroupLoss": 20, "guns": 0, "callIns": 1, "night": 3,
+        "personalities": {"combined": 1, "blitz": 0, "defence": 3, "broad_front": 1, "raider": 2, "artillery": 1, "infantry": 5, "air_power": 1},
         "weights": {"jpn_rifleman": 3, "jpn_snlf": 2, "jpn_lunge": 3, "jpn_knee_mortar": 2, "jpn_mg_team": 2, "levy": 2, "light_tank": 2, "tank": 2}
       },
       "theme": {
@@ -222,6 +229,7 @@
       "doctrine": {
         "_comment": "Amphibious assault (9.18): the navy's guns and the air wing first, then infantry with flamethrowers and demolitions and tanks together; amtracs from the sea.",
         "infantryShare": 50, "waveScale": 130, "stream": false, "fortify": 1, "raidSize": 5, "regroupLoss": 40, "guns": 1, "callIns": 2, "night": 1,
+        "personalities": {"combined": 3, "blitz": 1, "defence": 1, "broad_front": 2, "raider": 1, "artillery": 2, "infantry": 2, "air_power": 3},
         "weights": {"usmc_rifleman": 3, "usmc_flamethrower": 2, "usmc_bar_team": 2, "usmc_mg_team": 2, "usmc_amtank": 2, "usmc_zippo": 2, "usmc_gmc": 2, "tank": 3, "artillery": 2}
       },
       "theme": {

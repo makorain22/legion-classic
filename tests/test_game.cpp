@@ -88,6 +88,7 @@ void skirmishSetup(Simulation& sim, const Rules& R, bool ai) {
       c.type = CommandType::SetController;
       c.player = p;
       c.amount = 2;
+      c.radius = 1;  // combined arms: the army's own doctrine, nothing more (9.20)
       sim.queue(c);
     }
   sim.tick();
@@ -439,6 +440,7 @@ TEST_CASE("each side's computer player fights to its own doctrine") {
     c.type = CommandType::SetController;
     c.player = p;
     c.amount = 2;
+    c.radius = 1;  // combined arms: the army's own doctrine, nothing more (9.20)
     sim.queue(c);
   }
   sim.tick();
@@ -511,6 +513,7 @@ TEST_CASE("the British computer player digs in, brings up the guns and attacks")
     c.type = CommandType::SetController;
     c.player = p;
     c.amount = 2;
+    c.radius = 1;  // combined arms: the army's own doctrine, nothing more (9.20)
     sim.queue(c);
   }
   sim.tick();
@@ -559,6 +562,7 @@ TEST_CASE("the American computer player builds American kit, calls in support an
     c.type = CommandType::SetController;
     c.player = p;
     c.amount = 2;
+    c.radius = 1;  // combined arms: the army's own doctrine, nothing more (9.20)
     sim.queue(c);
   }
   sim.tick();
@@ -606,6 +610,7 @@ TEST_CASE("the Commonwealth and French computer players field their own armies: 
     c.type = CommandType::SetController;
     c.player = p;
     c.amount = 2;
+    c.radius = 1;  // combined arms: the army's own doctrine, nothing more (9.20)
     sim.queue(c);
   }
   sim.tick();

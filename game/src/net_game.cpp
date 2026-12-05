@@ -315,7 +315,7 @@ nlohmann::json setupToJson(const SkirmishSetup& s) {
   auto& sides = j["sides"] = nlohmann::json::array();
   for (const auto& d : s.sides)
     sides.push_back({{"open", d.open}, {"faction", d.faction}, {"human", d.human}, {"difficulty", d.difficulty},
-                     {"team", d.team}, {"color", d.color}});
+                     {"team", d.team}, {"color", d.color}, {"personality", d.personality}});
   return j;
 }
 
@@ -343,6 +343,7 @@ SkirmishSetup setupFromJson(const nlohmann::json& j) {
       side.difficulty = std::clamp(d.value("difficulty", side.difficulty), 0, 2);
       side.team = std::clamp(d.value("team", side.team), 0, 7);
       side.color = d.value("color", side.color);
+      side.personality = std::clamp(d.value("personality", side.personality), -1, static_cast<int>(AiPersonality::Count) - 1);
     }
   return s;
 }

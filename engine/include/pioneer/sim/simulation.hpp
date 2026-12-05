@@ -64,7 +64,8 @@ enum class CommandType : uint8_t {
   Harvest,        // supply trucks in `units` go to work (for the logistics office `targetUnit`, if given and it has room)
   SetRally,       // producing structures in `units` send new units to `target`
   SetCredits,     // player's supplies become `amount`
-  SetController,  // player is played by the computer at difficulty `amount` (0..2), or by a human (-1)
+  SetController,  // player is played by the computer at difficulty `amount` (0..2), or by a human (-1); `radius` 1..8:
+                  // its personality + 1 (AiPersonality; 0: as it was, or chosen at random)
   Repair,         // engineers in `units` mend `targetEntity` (a friendly structure or vehicle)
   // --- Organisation and shelter -------------------------------------------------
   BindGroup,      // `units` become one fighting unit (fireteam ... company / platoon ... battalion)

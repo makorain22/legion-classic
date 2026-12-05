@@ -23,6 +23,22 @@ using namespace pioneer;
 namespace legion {
 
 namespace {
+// The computer's personalities (9.20) for the skirmish combos: "Random" first.
+constexpr const char* kPersonalityItems =
+    "Random\0Combined arms\0Blitz\0Broad front\0Raider\0Defence in depth\0Artillery\0Infantry\0Air power\0";
+const char* personalityHelp(int p) {
+  switch (p) {
+    case 0: return "Combined arms: one main effort, the other fronts held, a raid on a flank. The all-rounder.";
+    case 1: return "Blitz: tanks massed on the weakest front, fast and deep; pushes for your base or swings into your flank.";
+    case 2: return "Broad front: pressure on every front at once, artillery duels, a slow grinding advance.";
+    case 3: return "Raider: many small raids and feints after your supply lines and your base; avoids fair fights.";
+    case 4: return "Defence in depth: fortifies and lets you break on its lines, then counter-attacks with its armour reserve.";
+    case 5: return "Artillery: guns before everything; every push goes in behind a barrage, and it hunts your batteries.";
+    case 6: return "Infantry: masses of cheap infantry, ambushes in the woods, surprise attacks on many fronts.";
+    case 7: return "Air power: wins through call-ins - recon flights, strikes before every assault, flak everywhere.";
+    default: return "Random: a personality its army favours, drawn when the battle starts.";
+  }
+}
 const uint32_t kSideColors[4] = {rgba8(196, 58, 44), rgba8(52, 96, 196), rgba8(66, 160, 72), rgba8(214, 184, 62)};
 const ImVec4 kGold(0.93f, 0.78f, 0.38f, 1);
 
@@ -454,6 +470,14 @@ void Menus::drawSkirmish() {
     ImGui::SetNextItemWidth(120);
     ImGui::BeginDisabled(!s.open);
     if (ImGui::Combo("##faction", &f, armies.comboItems())) s.faction = armies.playableId(f);
+    if (s.open && !s.human) {
+      // How the computer makes war (9.20); random draws one its army favours.
+      ImGui::SameLine();
+      int per = s.personality + 1;
+      ImGui::SetNextItemWidth(150);
+      if (ImGui::Combo("##personality", &per, kPersonalityItems)) s.personality = per - 1;
+      if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", personalityHelp(s.personality));
+    }
     ImGui::SameLine();
     int team = s.team + 1;
     ImGui::SetNextItemWidth(100);
@@ -1242,6 +1266,14 @@ void Menus::drawLobby() {
         side.faction = armies.playableId(f);
         changed = true;
       }
+      ImGui::SameLine();
+      int per = side.personality + 1;
+      ImGui::SetNextItemWidth(150);
+      if (ImGui::Combo("##personality", &per, kPersonalityItems)) {
+        side.personality = per - 1;
+        changed = true;
+      }
+      if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", personalityHelp(side.personality));
     }
     if (side.open) {
       ImGui::SameLine();

@@ -27,6 +27,7 @@ void usage() {
            "         --tool rules[:unit_id]|mods --mods-selftest --tools-selftest\n"
            "         --menu --ai-battle --side N --biome temperate|winter|desert|tropical|urban --gallery --works-demo --formation-demo --town-demo --village-demo --bridge-demo --logistics-demo\n"
            "         --showcase out.mp4 [--showcase-warm SECONDS --showcase-seconds N --cinematic --fps 30]\n"
+           "         --factions ger,rus[,..] --personalities blitz,raider[,..] (who plays each side of an --ai-battle, and how)\n"
            "         --ffa (every side for itself) --bench MINUTES (an --ai-battle played without drawing; prints what each side did)\n"
            "         --threads N (job system: 0 = one per core, 1 = no extra threads) --exec \"console commands\"\n"
            "         --profile (measure from the start) --trace out.json [--trace-frames N] (Chrome trace of the first frames, or of a --bench)\n"
@@ -136,6 +137,7 @@ int main(int argc, char** argv) {
     else if (a == "--monkey") opt.monkey = std::atoi(next());
     else if (a == "--sides") opt.sides = std::atoi(next());
     else if (a == "--factions") opt.factions = next();
+    else if (a == "--personalities") opt.personalities = next();
     else if (a == "--no-sound") opt.noSound = true;
     else if (a == "--sound") opt.forceSound = true;
     else if (a == "--layout") opt.layout = std::atoi(next());

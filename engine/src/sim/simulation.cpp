@@ -238,6 +238,7 @@ void Simulation::tick() {
   stats_.projectiles = static_cast<uint32_t>(reg_.pool<CProjectile>().size());
   PNR_COUNTER("Units", reg_.pool<CUnit>().size());
   if (lua_) lua_->deliver(events_);
+  if (ai_.any()) ai_.noteLosses(*this);  // the computer players count what the enemy lost on each front
   ++tick_;
   if (recording_ && tick_ % TICKS_PER_SECOND == 0) hashLog_.push_back({tick_, 0, stateHash()});
 }
@@ -500,7 +501,10 @@ void Simulation::applyCommandBody(const Command& cmd) {
       break;
     case CommandType::SetController:
       if (cmd.player < MAX_PLAYERS)
-        ai_.setPlayer(cmd.player, cmd.amount >= 0, static_cast<AiDifficulty>(std::clamp(cmd.amount, 0, 2)));
+        // `radius` 1..8: the personality + 1 (9.20); 0 leaves it (random until it is chosen).
+        ai_.setPlayer(cmd.player, cmd.amount >= 0, static_cast<AiDifficulty>(std::clamp(cmd.amount, 0, 2)),
+                      cmd.radius >= 1 && cmd.radius <= static_cast<int32_t>(AiPersonality::Count) ? static_cast<uint8_t>(cmd.radius - 1)
+                                                                                                    : kAiRandomPersonality);
       break;
     case CommandType::SetTeam:
       if (cmd.player < MAX_PLAYERS) team_[cmd.player] = static_cast<uint8_t>(cmd.count);

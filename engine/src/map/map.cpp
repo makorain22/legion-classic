@@ -1177,7 +1177,7 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
   // blocks; elsewhere a few hamlets sit along the roads.
   // On the way out, whichever way the plots were laid: dress the plain house
   // kinds as their local variants (by place, not by the random stream, so
-  // the rest of the map is unchanged), and bridge the rivers where roads ford.
+  // the rest of the map is unchanged), and bridge some of the rivers' road crossings.
   struct AtEnd {
     std::function<void()> f;
     ~AtEnd() { f(); }
@@ -1197,10 +1197,16 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
         default: break;
       }
     }
-    // Bridges (9.2): beside each ford, a straight span from one high bank to
-    // the other, square to the map's grid, its deck at the height of the
-    // banks and its ends set into them; where the banks are low there is
-    // only the ford.
+    // Bridges (9.2, reworked in 9.20). Where a road meets a river it crosses
+    // either on a bridge or at a ford, never both side by side. A bridge
+    // takes the road's own line, square to the map's grid and two tiles
+    // wide. The ford under it is dug out again, so the river runs deep
+    // there and a blown bridge closes the crossing. Both banks are built up
+    // into level abutments at the deck's height, with embankments easing
+    // the road down to the land (or cuttings through a high bank) and the
+    // ground beside them graded in. On a river with two or more roads over
+    // it every other crossing is a bridge; a river with only one keeps its
+    // ford, so it can always be crossed.
     const bool wood = winter || tropical;
     auto avgHeight = [&](int tx, int ty) {
       return (corner(tx, ty) + corner(tx + 1, ty) + corner(tx, ty + 1) + corner(tx + 1, ty + 1)) / 4;
@@ -1211,82 +1217,346 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
     };
     auto taken = [&](int tx, int ty) {
       for (const Lot& l : lots)
-        if (std::abs(l.tx - tx) <= 1 && std::abs(l.ty - ty) <= 1) return true;
+        if ((l.kind == kBridgeLot || l.kind == kWoodBridgeLot) && std::abs(l.tx - tx) <= 2 && std::abs(l.ty - ty) <= 2) return true;
       return false;
     };
+    const int CXn = W + 1, CYn = H + 1;
+    auto cornerIn = [&](int x, int y) { return x >= 0 && y >= 0 && x < CXn && y < CYn; };
+    // Every place a road meets a river: the middle of each wet stretch.
+    struct Crossing {
+      Vec2f at, dir;
+      int river = 0;
+    };
+    std::vector<Crossing> crossings;
     for (const Curve& road : plan.roads) {
-      // Where the road meets each river: the middle of each wet stretch.
-      std::vector<std::pair<Vec2f, Vec2f>> crossings;  // point, road direction
       bool inWet = false;
       float wetStart = 0;
+      int wetRiver = -1;
       for (int i = 0; i <= 2000; ++i) {
         const float u = i / 2000.0f;
         const Vec2f p = curvePoint(road, u);
-        bool w = false;
-        for (const Curve& r : plan.rivers) w = w || curveDistance(r, p) < r.halfWidth;
-        if (w && !inWet) wetStart = u;
+        int river = -1;
+        for (size_t r = 0; r < plan.rivers.size() && river < 0; ++r)
+          if (curveDistance(plan.rivers[r], p) < plan.rivers[r].halfWidth) river = static_cast<int>(r);
+        const bool w = river >= 0;
+        if (w && !inWet) {
+          wetStart = u;
+          wetRiver = river;
+        }
         if (!w && inWet) {
           const float mid = (wetStart + u) * 0.5f;
           const Vec2f a = curvePoint(road, std::max(0.0f, mid - 0.01f)), b = curvePoint(road, std::min(1.0f, mid + 0.01f));
-          crossings.push_back({curvePoint(road, mid), b - a});
+          const Vec2f at = curvePoint(road, mid);
+          // Two roads meeting at the water make one crossing.
+          bool dup = false;
+          for (const Crossing& c : crossings) dup = dup || (c.river == wetRiver && std::hypot(c.at.x - at.x, c.at.y - at.y) < 6.0f);
+          if (!dup) crossings.push_back({at, b - a, wetRiver});
         }
         inWet = w;
       }
-      for (const auto& [at, dir] : crossings) {
-        const int cx = static_cast<int>(std::floor(at.x)), cy = static_cast<int>(std::floor(at.y));
-        // Try both axes and a few places beside the ford; keep the shortest good span.
-        std::vector<Vec2i> best;
-        for (int axis = 0; axis < 2; ++axis)
-          for (int off : {4, -4, 5, -5, 6, -6}) {
-            const int ax = axis == 0 ? 1 : 0, ay = axis == 0 ? 0 : 1;   // along the bridge
-            const int sx = cx + (axis == 0 ? 0 : off), sy = cy + (axis == 0 ? off : 0);  // beside the ford
-            if (!inBounds(sx, sy) || !wetTile(sx, sy)) continue;
-            int a = 0, b = 0;
-            while (a < 16 && inBounds(sx - ax * (a + 1), sy - ay * (a + 1)) && wetTile(sx - ax * (a + 1), sy - ay * (a + 1))) ++a;
-            while (b < 16 && inBounds(sx + ax * (b + 1), sy + ay * (b + 1)) && wetTile(sx + ax * (b + 1), sy + ay * (b + 1))) ++b;
-            const Vec2i endA{sx - ax * (a + 1), sy - ay * (a + 1)}, endB{sx + ax * (b + 1), sy + ay * (b + 1)};
-            if (a >= 16 || b >= 16 || !inBounds(endA.x, endA.y) || !inBounds(endB.x, endB.y)) continue;
-            if (endA.x < 2 || endA.y < 2 || endB.x >= W - 2 || endB.y >= H - 2) continue;
-            // Both banks must stand well above the water.
-            if (avgHeight(endA.x, endA.y) < static_cast<int>(wl) + 12 || avgHeight(endB.x, endB.y) < static_cast<int>(wl) + 12) continue;
-            std::vector<Vec2i> span;
-            bool clear = true;
-            for (int k = -a - 1; k <= b + 1 && clear; ++k) {
-              const Vec2i t{sx + ax * k, sy + ay * k};
-              clear = !taken(t.x, t.y);
-              span.push_back(t);
-            }
-            if (clear && (best.empty() || span.size() < best.size())) best = std::move(span);
+    }
+    auto tryBridge = [&](size_t ci) -> bool {
+      const Vec2f at = crossings[ci].at, dir = crossings[ci].dir;
+      const int cx = static_cast<int>(std::floor(at.x)), cy = static_cast<int>(std::floor(at.y));
+      const int prefAxis = std::abs(dir.x) >= std::abs(dir.y) ? 0 : 1;  // 0: the bridge runs along x
+      // Two rows side by side, on the road's line; keep the shortest good
+      // span, preferring the axis the road runs along.
+      struct Span {
+        int axis = 0, sx = 0, sy = 0, a = 0, b = 0, score = 1 << 30;
+      } best;
+      for (int axis : {prefAxis, 1 - prefAxis})
+        for (int off : {0, -1, 1, -2}) {
+          const int ax = axis == 0 ? 1 : 0, ay = 1 - ax;  // along the bridge
+          const int px = ay, py = ax;                     // across it: the second row
+          const int sx = cx + px * off, sy = cy + py * off;
+          int a = 0, b = 0;
+          bool ok = inBounds(sx, sy) && inBounds(sx + px, sy + py) && (wetTile(sx, sy) || wetTile(sx + px, sy + py));
+          for (int row = 0; row < 2 && ok; ++row) {
+            const int rx = sx + px * row, ry = sy + py * row;
+            int ra = 0, rb = 0;
+            while (ra < 16 && inBounds(rx - ax * (ra + 1), ry - ay * (ra + 1)) && wetTile(rx - ax * (ra + 1), ry - ay * (ra + 1))) ++ra;
+            while (rb < 16 && inBounds(rx + ax * (rb + 1), ry + ay * (rb + 1)) && wetTile(rx + ax * (rb + 1), ry + ay * (rb + 1))) ++rb;
+            a = std::max(a, ra);
+            b = std::max(b, rb);
           }
-        if (best.size() < 3) continue;
-        const Vec2i endA = best.front(), endB = best.back();
-        // The deck sits at the higher bank; both ends are set level with it
-        // and the ground round them eased in, with a stretch of road on.
-        const int deck = std::max(avgHeight(endA.x, endA.y), avgHeight(endB.x, endB.y));
-        const int ax = endB.x != endA.x ? 1 : 0, ay = 1 - ax;
-        for (const Vec2i& e : {endA, endB}) {
-          const int out = (e.x == endA.x && e.y == endA.y) ? -1 : 1;
-          for (int cy2 = e.y - 2; cy2 <= e.y + 3; ++cy2)
-            for (int cx2 = e.x - 2; cx2 <= e.x + 3; ++cx2) {
-              if (cx2 < 0 || cy2 < 0 || cx2 > W || cy2 > H) continue;
-              const int d = std::max({e.x - cx2, cx2 - (e.x + 1), e.y - cy2, cy2 - (e.y + 1), 0});
-              const int h = corner(cx2, cy2);
-              // On the river side only the abutment's own corners move.
-              const int along = (cx2 - e.x) * ax + (cy2 - e.y) * ay;
-              if (d > 0 && along * out < 0) continue;
-              setCorner(cx2, cy2, static_cast<uint16_t>(std::clamp(h, deck - 16 * d, deck + 16 * d)));
-            }
-          for (int k = 0; k <= 2; ++k) {  // road onto the bridge
-            const int tx = e.x + ax * out * k, ty = e.y + ay * out * k;
+          if (!ok || a >= 16 || b >= 16) continue;
+          // The ends stand a tile back from the water's edge: the span takes the
+          // banks' lip too, so the abutments are set into solid bank.
+          for (int row = 0; row < 2 && ok; ++row) {
+            const int rx = sx + px * row, ry = sy + py * row;
+            const Vec2i lipA{rx - ax * (a + 1), ry - ay * (a + 1)}, lipB{rx + ax * (b + 1), ry + ay * (b + 1)};
+            const Vec2i endA{rx - ax * (a + 2), ry - ay * (a + 2)}, endB{rx + ax * (b + 2), ry + ay * (b + 2)};
+            ok = inBounds(endA.x, endA.y) && inBounds(endB.x, endB.y) && endA.x >= 4 && endA.y >= 4 && endB.x < W - 4 &&
+                 endB.y < H - 4 && !wetTile(endA.x, endA.y) && !wetTile(endB.x, endB.y) && !wetTile(lipA.x, lipA.y) &&
+                 !wetTile(lipB.x, lipB.y);
+            for (int k = -a - 2; k <= b + 2 && ok; ++k) ok = !taken(rx + ax * k, ry + ay * k);
+            // Not where the works would tip a logistics compound onto an embankment.
+            for (const Vec2i& sp : supplyPoints)
+              ok = ok && std::max(std::abs(sp.x - endA.x), std::abs(sp.y - endA.y)) > 18 &&
+                   std::max(std::abs(sp.x - endB.x), std::abs(sp.y - endB.y)) > 18;
+          }
+          if (!ok) continue;
+          const int score = (a + b + 5) * 4 + (axis == prefAxis ? 0 : 6) + std::abs(off) * 2;
+          if (score < best.score) best = {axis, sx, sy, a, b, score};
+        }
+      if (best.score == (1 << 30)) return false;  // no room for a bridge: the ford stays
+      const int ax = best.axis == 0 ? 1 : 0, ay = 1 - ax, px = ay, py = ax;
+      const int sx = best.sx, sy = best.sy, a = best.a, b = best.b;
+      // Corner coordinates along / across the bridge: along k from the first
+      // row's start tile, across q from its near side (q 0..2 are the deck's
+      // corners, its middle line at q = 1).
+      auto cornerAt = [&](int k, int q, int& x, int& y) {
+        x = sx + ax * k + px * q;
+        y = sy + ay * k + py * q;
+        return cornerIn(x, y);
+      };
+      const std::vector<uint16_t> orig = heights_;
+      auto origAt = [&](int k, int q) {
+        int x, y;
+        if (!cornerAt(k, q, x, y)) return static_cast<float>(wl);
+        return static_cast<float>(orig[static_cast<size_t>(y) * CXn + x]);
+      };
+      auto put = [&](int k, int q, float h) {
+        int x, y;
+        if (cornerAt(k, q, x, y)) setCorner(x, y, static_cast<uint16_t>(std::clamp(static_cast<int>(h + 0.5f), 0, 65535)));
+      };
+      // The deck: as high as the lower of the two banks stands away from the
+      // road's cutting (a few tiles up and down stream of each end), but
+      // always well clear of the water and never absurdly high.
+      const int kA = -a - 2, kB = b + 2;  // the end tiles (abutments)
+      // The deck: a little above the bank right beside each abutment (the
+      // lower end decides), so the abutment sits in the bank instead of on a
+      // mound above the water; always well clear of the water and never
+      // absurdly high. The road eases from it to the land further back.
+      auto bankHeight = [&](int kE, int out) {
+        std::vector<float> h;
+        for (int d : {0, 1, 2})
+          for (int q : {-2, -1, 2, 3}) {
+            const float v = origAt(kE + out * d, q);
+            if (v >= static_cast<float>(wl) + 2) h.push_back(v);
+          }
+        if (h.empty()) return static_cast<float>(wl);
+        std::sort(h.begin(), h.end());
+        return h[h.size() / 2];
+      };
+      const float deck = std::clamp(std::min(bankHeight(kA, -1), bankHeight(kB, 1)) + 8.0f, static_cast<float>(wl) + 20.0f,
+                                    static_cast<float>(wl) + 44.0f);
+      // Dig the ford out from under the bridge: the river bed as it lies a
+      // little up and down stream.
+      for (int k = kA + 1; k <= kB; ++k) {
+        float bed = 1e9f;
+        for (int q : {-6, -5, 7, 8}) {
+          const float h = origAt(k, q);
+          if (h < static_cast<float>(wl)) bed = std::min(bed, h);
+        }
+        if (bed > 1e8f) bed = static_cast<float>(wl) - plan.riverDepth * 0.6f;
+        bed = std::clamp(bed, static_cast<float>(wl) - 60.0f, static_cast<float>(wl) - 6.0f);
+        for (int q = -3; q <= 5; ++q) {
+          const float cur = origAt(k, q);
+          if (cur > static_cast<float>(wl) + 6) continue;  // dry bank: left alone
+          const float wq = 1.0f - smoothstep(2.0f, 4.0f, std::abs(static_cast<float>(q) - 1.0f));
+          put(k, q, cur + (std::min(cur, bed) - cur) * wq);
+        }
+        // No road in the river any more: the ground there looks like the river bed beside it.
+        for (int q = -2; q <= 3; ++q) {
+          const int tx = sx + ax * k + px * q, ty = sy + ay * k + py * q;
+          const int fx = sx + ax * k + px * (q < 1 ? -6 : 7), fy = sy + ay * k + py * (q < 1 ? -6 : 7);
+          if (!inBounds(tx, ty) || !inBounds(fx, fy) || !wetTile(tx, ty)) continue;
+          for (int qq = 0; qq < 4; ++qq) {
+            uint8_t* w = splat(tx * SPLAT_PER_TILE + (qq & 1), ty * SPLAT_PER_TILE + (qq >> 1));
+            const uint8_t* f = splat(fx * SPLAT_PER_TILE + (qq & 1), fy * SPLAT_PER_TILE + (qq >> 1));
+            if (f[int(Layer::Road)] > 64) continue;
+            for (int l = 0; l < LAYER_COUNT; ++l) w[l] = f[l];
+          }
+        }
+      }
+      // The abutments and their embankments, out from each end. The deck's
+      // corners and the road's middle are fixed (`locked`); the ground round
+      // them is eased in afterwards so no slope is left steep enough to show
+      // as a rock face.
+      std::vector<uint8_t> locked(static_cast<size_t>(CXn) * CYn, 0);
+      auto lock = [&](int k, int q) {
+        int x, y;
+        if (cornerAt(k, q, x, y)) locked[static_cast<size_t>(y) * CXn + x] = 1;
+      };
+      for (int end = 0; end < 2; ++end) {
+        const int out = end == 0 ? -1 : 1;
+        const int kE = end == 0 ? kA : kB;          // the end tile
+        const int co = end == 0 ? kE : kE + 1;      // its outer corner line
+        const int ci = co - out;                    // its inner (river side) corner line
+        // How far the road needs to ease from the deck to the land: about
+        // one tile for every 9 height units, between 3 and 12 tiles.
+        const float nFar = origAt(co + out * 6, 1);
+        const int L = std::clamp(static_cast<int>(std::abs(deck - nFar) / 9.0f) + 2, 3, 12);
+        for (int d = -1; d <= L + 6; ++d) {
+          const int k = d < 0 ? ci : co + out * d;
+          const float n = origAt(k, 1);
+          const float road = d <= 0 ? deck : deck + (n - deck) * smoothstep(0.0f, static_cast<float>(L), static_cast<float>(d));
+          for (int q = -14; q <= 16; ++q) {
+            const float o = origAt(k, q);
+            const float dl = std::abs(static_cast<float>(q) - 1.0f);  // tiles from the middle line
+            if (d < 0 && dl > 1.5f) continue;                         // on the river side only the abutment itself
+            if (o < static_cast<float>(wl) + 4 && dl > 1.5f) continue;  // the river (and its edge) beside it stays as it is
+            const float hw = 1.5f, sw = std::clamp(std::abs(road - o) / 12.0f, 2.0f, 12.0f);
+            const float wq = 1.0f - smoothstep(hw, hw + sw, dl);
+            if (wq <= 0) continue;
+            put(k, q, o + (road - o) * wq);
+            if (dl <= 1.0f && d <= L) lock(k, q);
+          }
+        }
+        // The road onto the bridge, both lanes, until it meets the old road.
+        for (int d = 0; d <= std::min(L, 6); ++d) {
+          const int k = kE + out * d;
+          for (int q = 0; q < 2; ++q) {
+            const int tx = sx + ax * k + px * q, ty = sy + ay * k + py * q;
             if (!inBounds(tx, ty)) continue;
-            for (int q = 0; q < 4; ++q) {
-              uint8_t* w = splat(tx * SPLAT_PER_TILE + (q & 1), ty * SPLAT_PER_TILE + (q >> 1));
+            for (int qq = 0; qq < 4; ++qq) {
+              uint8_t* w = splat(tx * SPLAT_PER_TILE + (qq & 1), ty * SPLAT_PER_TILE + (qq >> 1));
               for (int l = 0; l < LAYER_COUNT; ++l) w[l] = l == int(Layer::Road) ? 255 : 0;
             }
           }
         }
-        for (const Vec2i& t : best) lots.push_back({t.x, t.y, wood ? kWoodBridgeLot : kBridgeLot});
+        // Nothing standing or growing on the new road and its banks.
+        const int kLo = std::min(kE, kE + out * (L + 2)), kHi = std::max(kE, kE + out * (L + 2));
+        auto inBank = [&](int tx, int ty, int margin) {
+          const int rk = (tx - sx) * ax + (ty - sy) * ay, rq = (tx - sx) * px + (ty - sy) * py;
+          return rk >= kLo && rk <= kHi && rq >= -margin && rq <= 1 + margin;
+        };
+        std::erase_if(props_, [&](const Prop& pr) { return inBank(pr.x >> LEPTON_SHIFT, pr.y >> LEPTON_SHIFT, 2); });
+        std::erase_if(lots, [&](const Lot& l) { return l.kind != kBridgeLot && l.kind != kWoodBridgeLot && inBank(l.tx, l.ty, 2); });
       }
+      // Easing in: no two neighbouring corners more than 18 apart round the
+      // bridge (a tile's slope stays below a rock face), working from the
+      // fixed road outwards; the river keeps its water.
+      {
+        int k0 = INT32_MAX, k1 = INT32_MIN;
+        for (int k : {kA - 20, kB + 20}) k0 = std::min(k0, k), k1 = std::max(k1, k);
+        for (int pass = 0; pass < 14; ++pass)
+          for (int k = k0; k <= k1; ++k)
+            for (int q = -20; q <= 22; ++q) {
+              int x, y;
+              if (!cornerAt(k, q, x, y) || x == 0 || y == 0 || x == CXn - 1 || y == CYn - 1) continue;
+              const size_t ci2 = static_cast<size_t>(y) * CXn + x;
+              const int h = corner(x, y);
+              if (locked[ci2] || h < static_cast<int>(wl)) continue;
+              int lo = INT32_MIN, hi = INT32_MAX;
+              for (int nb = 0; nb < 4; ++nb) {
+                const int nx = x + (nb == 0) - (nb == 1), ny = y + (nb == 2) - (nb == 3);
+                const int nh = corner(nx, ny);
+                lo = std::max(lo, nh - 18);
+                hi = std::min(hi, nh + 18);
+              }
+              // Pinned between a steep pair: halfway, so the step is shared out.
+              const int nh = lo > hi ? (lo + hi) / 2 : std::clamp(h, lo, hi);
+              // Dry ground may not sink under the water here (no new pools beside the road).
+              if (nh != h) setCorner(x, y, static_cast<uint16_t>(std::max(nh, static_cast<int>(wl) + 1)));
+            }
+      }
+      // Walls, trees and the like on ground the works moved go with it.
+      std::erase_if(props_, [&](const Prop& pr) {
+        const int tx = pr.x >> LEPTON_SHIFT, ty = pr.y >> LEPTON_SHIFT;
+        if (!inBounds(tx, ty)) return false;
+        int moved = 0;
+        for (int c = 0; c < 4; ++c) {
+          const int x = tx + (c & 1), y = ty + (c >> 1);
+          moved = std::max(moved, std::abs(static_cast<int>(corner(x, y)) - static_cast<int>(orig[static_cast<size_t>(y) * CXn + x])));
+        }
+        return moved > 6;
+      });
+      // Houses on ground the works moved go too (a house stands level).
+      std::erase_if(lots, [&](const Lot& l) {
+        if (l.kind == kBridgeLot || l.kind == kWoodBridgeLot) return false;
+        const Vec2i sz = lotFootprint(l.kind);
+        const int x0 = l.tx - sz.x / 2 - 1, y0 = l.ty - sz.y / 2 - 1;  // (a tile round it too)
+        for (int y = y0; y <= y0 + sz.y + 2; ++y)
+          for (int x = x0; x <= x0 + sz.x + 2; ++x)
+            if (cornerIn(x, y) && corner(x, y) != orig[static_cast<size_t>(y) * CXn + x]) return true;
+        return false;
+      });
+      // Trees and reeds in the river under the deck go too.
+      std::erase_if(props_, [&](const Prop& pr) {
+        const int tx = pr.x >> LEPTON_SHIFT, ty = pr.y >> LEPTON_SHIFT;
+        const int rk = (tx - sx) * ax + (ty - sy) * ay, rq = (tx - sx) * px + (ty - sy) * py;
+        return rk >= kA && rk <= kB && rq >= -1 && rq <= 2;
+      });
+      for (int row = 0; row < 2; ++row)
+        for (int k = kA; k <= kB; ++k)
+          lots.push_back({sx + ax * k + px * row, sy + ay * k + py * row, wood ? kWoodBridgeLot : kBridgeLot});
+      return true;
+    };
+    // Which crossings are bridged: on each river crossed by two roads or
+    // more, about every other one (the first chosen by the map's seed; where
+    // a bridge won't fit, the next crossing takes it), always leaving at
+    // least one ford; a river with only one crossing keeps its ford.
+    for (size_t r = 0; r < plan.rivers.size(); ++r) {
+      std::vector<size_t> on;
+      for (size_t i = 0; i < crossings.size(); ++i)
+        if (crossings[i].river == static_cast<int>(r)) on.push_back(i);
+      if (on.size() < 2) continue;
+      std::sort(on.begin(), on.end(), [&](size_t x, size_t y) {
+        float ax = 0, ay = 0;
+        curveDistance(plan.rivers[r], crossings[x].at, &ax);
+        curveDistance(plan.rivers[r], crossings[y].at, &ay);
+        return ax < ay;
+      });
+      const size_t first = hash32(s ^ (static_cast<uint32_t>(r) * 2246822519u)) & 1u;
+      std::vector<size_t> order;
+      for (size_t k = 0; k < on.size(); ++k)
+        if (k % 2 == first) order.push_back(on[k]);
+      for (size_t k = 0; k < on.size(); ++k)
+        if (k % 2 != first) order.push_back(on[k]);
+      const size_t want = std::max<size_t>(1, on.size() / 2);
+      size_t made = 0;
+      for (size_t i : order) {
+        if (made >= want || made + 1 >= on.size()) break;
+        // A bridge whose works would pull down more than a couple of houses
+        // (a mill town on the bank) is not built: that crossing stays a ford.
+        const std::vector<uint16_t> keepHeights = heights_;
+        const std::vector<uint8_t> keepSplat = splat_;
+        const std::vector<Prop> keepProps = props_;
+        const std::vector<Lot> keepLots = lots;
+        auto houses = [&] {
+          size_t n = 0;
+          for (const Lot& l : lots) n += l.kind != kBridgeLot && l.kind != kWoodBridgeLot;
+          return n;
+        };
+        const size_t before = houses();
+        if (!tryBridge(i)) continue;
+        if (before - houses() > 2) {
+          heights_ = keepHeights;
+          splat_ = keepSplat;
+          props_ = keepProps;
+          lots = keepLots;
+          continue;
+        }
+        ++made;
+      }
+    }
+    // Old ford road left beside a bridge (the road's own bend down to where
+    // the ford was, or a second road meeting the river close by): it stops at
+    // the bank, so there is no ford next to the bridge.
+    {
+      const Layer bank = desert || tropical ? Layer::Sand : Layer::Mud;
+      std::vector<uint8_t> nearBridge(static_cast<size_t>(W) * H, 0);
+      for (const Lot& l : lots)
+        if (l.kind == kBridgeLot || l.kind == kWoodBridgeLot)
+          for (int y = l.ty - 7; y <= l.ty + 7; ++y)
+            for (int x = l.tx - 7; x <= l.tx + 7; ++x)
+              if (inBounds(x, y)) nearBridge[static_cast<size_t>(y) * W + x] = 1;
+      for (int y = 0; y < H; ++y)
+        for (int x = 0; x < W; ++x) {
+          if (!nearBridge[static_cast<size_t>(y) * W + x] || avgHeight(x, y) >= static_cast<int>(wl) + 12) continue;
+          bool wetBeside = false;
+          for (int oy = -1; oy <= 1; ++oy)
+            for (int ox = -1; ox <= 1; ++ox)
+              if (inBounds(x + ox, y + oy) && wetTile(x + ox, y + oy)) wetBeside = true;
+          if (!wetBeside) continue;
+          for (int q = 0; q < 4; ++q) {
+            uint8_t* w = splat(x * SPLAT_PER_TILE + (q & 1), y * SPLAT_PER_TILE + (q >> 1));
+            if (w[int(Layer::Road)] == 0) continue;
+            for (int l = 0; l < LAYER_COUNT; ++l) w[l] = l == int(bank) ? 255 : 0;
+          }
+        }
     }
   }};
   const int homes[4][2] = {{W * 17 / 100, H / 2}, {W * 83 / 100, H / 2}, {W / 2, H * 17 / 100}, {W / 2, H * 83 / 100}};

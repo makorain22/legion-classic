@@ -1110,13 +1110,17 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
   {
     // Sandbag walls and wire entanglements join up with their neighbours.
     const VoxelPalette fpal = makePalette(firstLook());
-    for (const std::string model : {"sandbags", "wire", "fence", "bridge", "bridge_wood"}) {
+    // Bridges also come as "<model>#x" and "<model>#y" (9.20): pieces of a
+    // bridge running along that axis, widened toward a neighbour beside them.
+    for (const std::string model : {"sandbags", "wire", "fence", "bridge", "bridge_wood", "bridge#x", "bridge#y",
+                                    "bridge_wood#x", "bridge_wood#y"}) {
       std::array<int, 16>& frames = cat.joined[model];
+      const int axis = model.size() > 2 && model[model.size() - 2] == '#' ? (model.back() == 'x' ? 0 : 1) : -1;
       for (int mask = 0; mask < 16; ++mask) {
         const VoxelModel vm = model == "sandbags" ? makeSandbagLine(mask)
                               : model == "wire"   ? makeWireLine(mask)
                               : model == "fence"  ? makeFenceLine(mask)
-                                                  : makeBridgeSpan(mask, model == "bridge_wood");
+                                                  : makeBridgeSpan(mask, model.rfind("bridge_wood", 0) == 0, axis);
         BakeOptions o = unitBake(kFineStructureVoxel);
         o.pivotX = 12;
         o.pivotY = 12;

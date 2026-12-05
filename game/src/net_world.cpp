@@ -167,6 +167,7 @@ bool NetWorld::loadMapFile(const MapFile& file, std::string& error) {
       c.type = CommandType::SetController;
       c.player = i;
       c.amount = file_.players[i].difficulty;
+      if (file_.players[i].personality < static_cast<uint8_t>(AiPersonality::Count)) c.radius = file_.players[i].personality + 1;
       sim_->queue(c);
     }
     Command c;

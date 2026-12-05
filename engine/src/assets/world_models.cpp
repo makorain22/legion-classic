@@ -1337,31 +1337,53 @@ VoxelModel makeRowAdobeTall(const FactionLook&) { return makeRowHouse(4, 0); }
 // foot, piers and arches (or timber trestles) reaching kBridgePierDepth below
 // the deck line, down into the water or the bank. Pieces join with their
 // neighbours; an end piece runs a ramp down to the bank.
-VoxelModel makeBridgeSpan(int mask, bool wood) {
+//
+// `axis` (9.20): -1 for a lone line of pieces (every neighbour is an arm of
+// the deck, as before); 0 for a bridge running along x, 1 along y. Then only
+// the neighbours on that axis are arms, and a neighbour beside the piece
+// makes the bridge wider: the deck runs on to that side's edge with no
+// parapet or cutwater there, so two rows of pieces make one wide bridge.
+VoxelModel makeBridgeSpan(int mask, bool wood, int axis) {
   constexpr int D = kBridgePierDepth, TOP = kBridgeDeckZ;
   VoxelModel m(24, 24, TOP + 4);
   static constexpr int kDir[4][2] = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
-  int arms = 0;
-  for (int a = 0; a < 4; ++a) arms += (mask >> a) & 1;
-  if (mask == 0) mask = 5;
+  // The arms of the deck, and the sides it is widened to.
+  int arms = mask, sideNeg = 0, sidePos = 0;
+  if (axis == 0) {
+    arms = mask & 5;  // east, west
+    sideNeg = (mask >> 3) & 1;  // north
+    sidePos = (mask >> 1) & 1;  // south
+  } else if (axis == 1) {
+    arms = mask & 10;  // south, north
+    sideNeg = (mask >> 2) & 1;  // west
+    sidePos = mask & 1;         // east
+  }
+  int count = 0;
+  for (int a = 0; a < 4; ++a) count += (arms >> a) & 1;
+  if (count == 0) arms = axis == 1 ? 10 : 5;
   int ramp = -1;  // a lone end: the far side ramps down to the bank
-  if (arms == 1)
+  if (count == 1)
     for (int a = 0; a < 4; ++a)
-      if (mask & (1 << a)) ramp = (a + 2) % 4;
+      if (arms & (1 << a)) ramp = (a + 2) % 4;
   const uint8_t deck = wood ? WOOD : CONCRETE, deckDark = wood ? WOOD_DARK : CONCRETE_DARK;
   auto put = [&](int x, int y, int z, uint8_t c) {
     if (x >= 0 && y >= 0 && x < 24 && y < 24 && z >= 0 && z < TOP + 4) m.set(x, y, z, c);
   };
   for (int a = 0; a < 4; ++a) {
     const bool isRamp = a == ramp;
-    if (!(mask & (1 << a)) && !isRamp) continue;
+    if (!(arms & (1 << a)) && !isRamp) continue;
     const int dx = kDir[a][0], dy = kDir[a][1];
+    // Across the arm (in the piece's own x or y): the deck's two edges.
+    const bool alongX = dx != 0;
+    const int lo = (axis >= 0 && sideNeg) ? 0 : 5, hi = (axis >= 0 && sidePos) ? 23 : 18;
     for (int u = 0; u <= 12; ++u)
-      for (int v = -7; v < 7; ++v) {
+      for (int v = -12; v < 12; ++v) {
         const int x = 12 + dx * u - dy * v - (dx < 0 ? 1 : 0);
         const int y = 12 + dy * u + dx * v - (dy < 0 ? 1 : 0);
+        const int lat = alongX ? y : x;
+        if (lat < lo || lat > hi) continue;
         const int top = isRamp ? TOP - u / 2 : TOP;
-        const bool edge = v == -7 || v == 6;
+        const bool edge = (lat == lo && lo > 0) || (lat == hi && hi < 23);
         const uint8_t dc = wood ? (((dx ? x : y) / 2) % 2 ? deck : deckDark) : (((x * 3 + y) % 7) ? deck : deckDark);
         put(x, y, top - 1, dc);
         put(x, y, top - 2, wood ? WOOD_DARK : ROCK);
@@ -1374,19 +1396,20 @@ VoxelModel makeBridgeSpan(int mask, bool wood) {
             put(x, y, top + 1, (u % 3) ? ROCK : ROCK_DARK);
           }
         }
+        const bool post = lat == lo + 1 || lat == hi - 1 || (lat - 1) % 5 == 0;
         if (isRamp) {
           // The approach: solid masonry, or timber cribbing, down into the bank.
           if (!wood) for (int z = 0; z < top - 2; ++z) put(x, y, z, z % 4 == 3 ? ROCK : ROCK_DARK);
-          else if (u % 4 == 1 && (v == -6 || v == 5)) for (int z = 0; z < top - 2; ++z) put(x, y, z, WOOD_DARK);
+          else if (u % 4 == 1 && post) for (int z = 0; z < top - 2; ++z) put(x, y, z, WOOD_DARK);
           continue;
         }
         if (wood) {
           // Trestles: posts at each end of the piece, braced.
-          if ((u == 2 || u == 11) && (v == -6 || v == -1 || v == 4))
+          if ((u == 2 || u == 11) && post)
             for (int z = 0; z < TOP - 2; ++z) put(x, y, z, WOOD_DARK);
-          if ((u == 2 || u == 11) && v > -7 && v < 6)
+          if ((u == 2 || u == 11) && lat > lo && lat < hi)
             for (int z : {TOP - 3, TOP - 9, TOP - 15}) put(x, y, z, WOOD_DARK);
-          if ((u == 2 || u == 11) && v > -7 && v < 6) put(x, y, std::abs((v + 7) % 8 - 4) * 3 + 2, WOOD_DARK);  // X braces
+          if ((u == 2 || u == 11) && lat > lo && lat < hi) put(x, y, std::abs(lat % 8 - 4) * 3 + 2, WOOD_DARK);  // X braces
         } else {
           // A pier under the middle, arches springing from it to the next.
           const float t = std::clamp((u - 3) / 9.0f, 0.0f, 1.0f);
@@ -1397,14 +1420,22 @@ VoxelModel makeBridgeSpan(int mask, bool wood) {
       }
   }
   if (!wood) {
-    // The pier's cutwaters, pointed up and down stream.
-    const bool alongX = (mask & 5) != 0;
+    // The pier's cutwaters, pointed up and down stream (not on a side
+    // joined to the next row of a wide bridge).
+    const bool alongX = (arms & 5) != 0;
+    const bool cutNeg = !(axis >= 0 && sideNeg), cutPos = !(axis >= 0 && sidePos);
     for (int k = 0; k < 3; ++k)
       for (int z = 0; z < TOP - 4; ++z) {
         if (alongX) {
-          for (int x = 11 - k; x < 13 + k; ++x) put(x, 4 + k, z, ROCK_DARK), put(x, 19 - k, z, ROCK_DARK);
+          for (int x = 11 - k; x < 13 + k; ++x) {
+            if (cutNeg) put(x, 4 + k, z, ROCK_DARK);
+            if (cutPos) put(x, 19 - k, z, ROCK_DARK);
+          }
         } else {
-          for (int y = 11 - k; y < 13 + k; ++y) put(4 + k, y, z, ROCK_DARK), put(19 - k, y, z, ROCK_DARK);
+          for (int y = 11 - k; y < 13 + k; ++y) {
+            if (cutNeg) put(4 + k, y, z, ROCK_DARK);
+            if (cutPos) put(19 - k, y, z, ROCK_DARK);
+          }
         }
       }
     speckle(m, ROCK, ROCK_DARK, ROCK_LIGHT, 251u + static_cast<uint32_t>(mask), 18, 8);
