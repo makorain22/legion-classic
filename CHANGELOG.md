@@ -27,6 +27,10 @@
 - **Spider holes used as they were meant to be**: men in a hole about to be
   overrun go underground to a quiet one, and an empty hole the enemy walks
   past fills with men from another (not on easy).
+- **The personalities balanced against each other** (Germany against
+  Germany, every pair): from 0.41-0.62 to 0.44-0.56 - the Artillery school
+  builds fewer guns and waits less, Blitz keeps its tanks closer and attacks
+  in strength, Broad front brings more guns.
 - **Difficulty that feels different**: easy fights on one front and attacks
   without waiting for its guns; hard times its assaults with guns and strikes.
 - **Bridges** (user, 5 Dec): a road crosses a river on a bridge *or* at a

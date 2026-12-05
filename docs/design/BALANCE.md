@@ -104,10 +104,33 @@ much.
   than numbers - how its infantry army fights armour-heavy enemies (banzai
   charges into machine guns, lunge men who must reach a tank) - and is the
   first thing for the next session.
-- Personalities against each other (Germany against Germany, every pair of
-  personalities): not benched yet.
 - Call-ins: the supply drop and the strafing run repriced (round 4); the
   others and the abilities' costs untouched so far.
+
+## The personalities against each other
+
+Germany against Germany, every pair of personalities both ways round, 30
+minutes; round 1 on one seed, round 2 on two (112 games). Mean score against
+the seven others:
+
+| Personality | Round 1 | Round 2 (shipped) |
+| --- | --- | --- |
+| Defence in depth | 0.56 | 0.56 |
+| Broad front | 0.46 | 0.55 |
+| Artillery | 0.62 | 0.52 |
+| Air power | 0.50 | 0.51 |
+| Blitz | 0.41 | 0.48 |
+| Infantry | 0.52 | 0.47 |
+| Combined arms | 0.49 | 0.47 |
+| Raider | 0.45 | 0.44 |
+
+Between the rounds (`kTraits` in `engine/src/sim/ai_commander.cpp`): the
+Artillery school built far too many guns and waited too long (guns ×3.6 →
+×2.5, preparation 25 → 18 s); Blitz ran its tanks too far ahead and attacked
+too thin (lead 16 → 10 waypoints, offensive at the usual strength, more
+guns); Broad front got more guns (×0.7 → ×1.0); the Raider builds fewer raiders
+(×3 → ×2.2) in smaller parties; Defence in depth fewer support guns (×2 →
+×1.5). Raider and Defence in depth are the ones to watch.
 
 ## Each army's strengths (as the computer plays them)
 
