@@ -39,7 +39,7 @@ struct Bot {
   Battle& b;
   int steps = 0;
   // The player's side can't be beaten: this tests the story, not the balance.
-  // (Every second, so units the story gives the player - refugees, relief -
+  // (Every tick, so units the story gives the player - refugees, relief -
   // are covered before the enemy can reach them: since 9.20 it can be quick.)
   void protect() {
     Simulation& sim = *b.sim;
@@ -204,7 +204,7 @@ inline void playThrough(const std::string& dir) {
     Bot bot{b};
     const bool won = b.runUntil([&] { return b.won() || b.sim->playerState(0).defeated; }, 150 * 60, [&] {
       if (b.sim->tickCount() % (10 * TICKS_PER_SECOND) < 30) bot.step();
-      else if (b.sim->tickCount() % TICKS_PER_SECOND == 0) bot.protect();
+      else bot.protect();
     });
     MESSAGE(f << ": " << std::string(b.won() ? "won" : "NOT won") << " after " << b.sim->tickCount() / TICKS_PER_SECOND / 60 << " min\n"
               << describe(*b.sim));
