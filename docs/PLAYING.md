@@ -81,10 +81,9 @@ keeps running.
 The computer plays by the same rules you do: it pays for everything and only
 gives ordinary orders. Each side fights to **its own doctrine**:
 
-- **Germany** builds fewer, better units, binds them into battle groups of
-  tanks and infantry, fortifies in depth (a trench line, wire and tank traps
-  across the approach, more guns) and sends reinforcements forward as a bound
-  second echelon.
+- **Germany** builds fewer, better units (its tanks and tank destroyers
+  first), digs a trench line and wires the approach, and sends
+  reinforcements forward as bound units.
 - **Russia** masses riflemen and T-34s, leans on artillery, attacks with bigger
   forces and feeds new troops into an attack as they arrive.
 - **Britain** is methodical: an observation post goes up early to bring on the
@@ -226,15 +225,15 @@ differences follow it.
 | Unit | Built at | Cost | Notes |
 | --- | --- | --- | --- |
 | Rifleman / Grenadier | Barracks | 8 / 10 | Cheap, hit 7 shots in 10. Only scratch armour: it takes about thirty of them to wear down a heavy tank. |
-| MG Team | Barracks | 40 | A heavy machine gun: shreds infantry at 6.5 tiles. |
+| MG Team | Barracks | 40 / 36 | A heavy machine gun: shreds infantry at 6.5 tiles. |
 | AT Team | Barracks | 50 | Panzerschreck (Germany: big hit, short range) or anti-tank rifle (Russia: longer range, small hits that only bite on light armour and flanks). Hunts tanks from cover. |
 | Engineer (Pioneer / Sapper) | Barracks | 30 | Unarmed. Repairs friendly vehicles and buildings: right-click them; idle engineers repair anything damaged nearby. In a bunker, tower, trench or wall of sandbags they keep it, and the field works right round it, in repair. |
 | Sniper | Barracks (needs a Watchtower) | 80 | Sees 11 tiles, kills a man with almost every shot at 9.5 tiles. |
 | Scout Car | Tank Works | 400 | Fast, sees far: spots for the guns. Thin-skinned (80 hit points). |
 | Half-track | Tank Works | 450 | Quick, machine gun on a pivot; proof against rifles for a while, not against any gun. |
 | Light Tank | Tank Works | 550 | 37 / 45 mm gun. Fast and cheap, a quarter of a heavy tank's health; its gun does little to a medium tank's front and next to nothing to a heavy's. |
-| Medium Tank | Tank Works (needs a Logistics Warehouse) | 850 / 900 | The backbone: 75 / 76 mm gun, HE against infantry. Half a heavy tank's health; needs numbers or a flank against a heavy. |
-| Tank Destroyer | Tank Works (needs a Logistics Warehouse) | 1100 | No turret, heavy armour, a long gun that goes through a heavy tank's front. Must turn to fire. Two of them beat a heavy tank. |
+| Medium Tank | Tank Works (needs a Logistics Warehouse) | 850 / 800 | The backbone: 75 / 76 mm gun, HE against infantry. Half a heavy tank's health; needs numbers or a flank against a heavy. |
+| Tank Destroyer | Tank Works (needs a Logistics Warehouse) | 1100 / 1000 | No turret, heavy armour, a long gun that goes through a heavy tank's front. Must turn to fire. Two of them beat a heavy tank. |
 | Artillery | Tank Works (needs a Watchtower) | 1200 | Germany: 105 mm howitzer (28 tiles). Russia: rocket truck firing salvoes of 8 rockets (24 tiles) that blanket an area. Needs spotters; dies to anything that reaches it. |
 | Heavy Tank | Tank Works (needs a Strategic Fuel Depot and a Watchtower) | 2000 | 88 / 122 mm gun at 10.5–11.5 tiles, armour that shrugs off light guns and blunts medium ones: it falls to numbers, to tank destroyers, or to a shot from behind. |
 | Construction Truck | Tank Works | 3000 | Unfolds into a new Construction Yard. |
@@ -273,7 +272,7 @@ field works.
 
 | Unit | Slot | Cost | Notes |
 | --- | --- | --- | --- |
-| GI Rifleman | Rifleman | 11 | The semi-automatic M1 Garand: a little less per round, many more rounds. |
+| GI Rifleman | Rifleman | 12 | The semi-automatic M1 Garand: a little less per round, many more rounds. |
 | BAR Team | Infantry | 35 | A Browning Automatic Rifle that keeps up with the riflemen: the squad's base of fire. |
 | .30 cal Team | MG Team | 40 | A tripod machine gun: holds a line against infantry. |
 | Bazooka Team | AT Team | 45 | Light and quick to reload, deadly from the side. |
@@ -282,11 +281,11 @@ field works.
 | M3 Half-track | Half-track | 450 | A .50 calibre on a ring mount: murder on men and lorries. |
 | M5 Stuart | Light Tank | 550 | Fast and reliable, 37 mm. |
 | M4 Sherman | Medium Tank | 850 | Reliable, good HE; needs numbers or a flank against heavy armour. |
-| Sherman (76 mm) | Tanks (needs a Fuel Dump) | 1050 | The longer gun in a bigger turret. |
-| M18 Hellcat | Tank Destroyer | 950 | The fastest tracked vehicle on the field, 76 mm in an open turret; can't take a hit. |
-| M36 Jackson | Support (needs a Fuel Dump and an Observation Post) | 1350 | A 90 mm in an open turret: deals with any tank at range. |
+| Sherman (76 mm) | Tanks (needs a Fuel Dump) | 1100 | The longer gun in a bigger turret. |
+| M18 Hellcat | Tank Destroyer | 1000 | The fastest tracked vehicle on the field, 76 mm in an open turret; can't take a hit. |
+| M36 Jackson | Support (needs a Fuel Dump and an Observation Post) | 1400 | A 90 mm in an open turret: deals with any tank at range. |
 | M7 Priest | Artillery | 1150 | A 105 mm howitzer that keeps up with the armour. |
-| Calliope | Support (needs a Fuel Dump and an Observation Post) | 1400 | A Sherman with sixty rocket tubes: twelve rockets at once over 22 tiles, then a long reload. |
+| Calliope | Support (needs a Fuel Dump and an Observation Post) | 1550 | A Sherman with sixty rocket tubes: twelve rockets at once over 22 tiles, then a long reload. |
 | M26 Pershing | Heavy Tank | 2000 | A 90 mm gun, thick front, a medium's speed. |
 | Long Tom | Support (needs a Fuel Dump and an Observation Post) | 1800 | The 155 mm gun behind its tractor: 42 tiles, the longest reach on the field; slow and blind. |
 | Replacements | Post Office | 4 | Levy infantry. |
@@ -365,9 +364,9 @@ and hides everywhere it holds.
 
 | Unit | Slot | Cost | Notes |
 | --- | --- | --- | --- |
-| Infantryman | Rifleman | 9 | The Arisaka; night-trained, and the **banzai charge**: seventy per cent faster for eight seconds, deaf to fire, half as hard again at close quarters. |
+| Infantryman | Rifleman | 8 | The Arisaka; tough (115 health), night-trained, and the **banzai charge**: seventy per cent faster for eight seconds, deaf to fire, half as hard again at close quarters. |
 | Naval Landing Force | Infantry (needs a Lookout Tower) | 15 | Picked men with submachine guns; banzai. |
-| Type 92 Machine-Gun Team | MG Team | 42 | Slow-firing, steady and accurate, seven tiles. |
+| Type 92 Machine-Gun Team | MG Team | 38 | Slow-firing, steady and accurate, seven tiles. |
 | Grenade Discharger Team | Infantry | 35 | The "knee mortar": lobs grenades nine tiles over cover and into foxholes. |
 | Lunge Mine Man | AT Team | 20 | A shaped charge on a pole: goes through any armour - and **the man dies with it**. |
 | Satchel Charge Team | Infantry (needs a Lookout Tower) | 30 | Leaves a charge on a tank, a bunker or a gun that lets him close. |
@@ -375,9 +374,9 @@ and hides everywhere it holds.
 | Tree Sniper | Sniper (needs a Lookout Tower) | 80 | In woods and jungle **he stays hidden when he fires**: only men within three tiles, or scouts, find him. Night-trained. |
 | Type 97 Te-Ke | Scout Car | 380 | A tracked tankette with a 37 mm. |
 | Type 1 Ho-Ha | Half-track | 420 | A machine gun and thin plates. |
-| Type 95 Ha-Go | Light Tank | 480 | Quick and reliable, 37 mm; nothing against a Sherman's front. |
-| Type 97 Chi-Ha | Medium Tank | 720 | The Shinhoto with the 47 mm: hurts a Sherman from the side. |
-| Type 1 Ho-Ni I | Tank Destroyer | 950 | A 75 mm in an open casemate: keep infantry away from it. |
+| Type 95 Ha-Go | Light Tank | 450 | Quick and reliable, 37 mm; nothing against a Sherman's front. |
+| Type 97 Chi-Ha | Medium Tank | 660 | The Shinhoto with the 47 mm: hurts a Sherman from the side. |
+| Type 1 Ho-Ni I | Tank Destroyer | 880 | A 75 mm in an open casemate: keep infantry away from it. |
 | Type 92 10 cm Gun | Artillery | 1100 | 32 tiles behind its tractor. |
 | Reservists | Post Office | 4 | Levy infantry, night-trained, banzai. |
 | **Spider Hole** | Field works (needs a Barracks) | 25 | A covered hole for two men (70 % cover). **The enemy sees neither it nor the men in it** until he comes within two tiles, a scout looks at it, or they open fire. Holes within 14 tiles of each other are **joined by tunnels**: men in one ordered into another (right-click it) go underground and come up there, unseen; they can't fire until they have crawled the distance. |
@@ -395,13 +394,13 @@ first, then infantry with flamethrowers and demolitions alongside the tanks.
 
 | Unit | Slot | Cost | Notes |
 | --- | --- | --- | --- |
-| Marine Rifleman | Rifleman | 11 | The Garand; a little tougher than a GI. |
+| Marine Rifleman | Rifleman | 10 | The Garand; a little tougher than a GI. |
 | BAR Team, .30 cal Team, Bazooka Team | Infantry | 35-45 | As the Army's. |
 | Flamethrower Team | Infantry | 40 | An M2 flamethrower: three tiles, and no cover helps against it - spider holes, bunkers and caves included. |
 | Demolition Team | Infantry (needs an Observation Post) | 35 | Satchel and pole charges for bunkers and tanks. |
 | Pioneer, Scout-Sniper | Specialists | 30, 80 | As the others. |
 | **LVT-4 Amtrac** | Recon & transport (needs a Shore Party Dump) | 520 | **Swims**: crosses the sea, lagoons and rivers of any depth. **Carries six men** - right-click it with infantry selected to board; *E* (evacuate) puts them out, but only where there is dry ground beside it. Men beside it take a quarter less damage. Sunk at sea, it takes its men with it; knocked out ashore, they bail out hurt. |
-| LVT(A)-4 Amtank | Tanks (needs a Shore Party Dump) | 680 | An amtrac with a 75 mm howitzer in an open turret: swims in with the first wave. |
+| LVT(A)-4 Amtank | Tanks (needs a Shore Party Dump) | 620 | An amtrac with a 75 mm howitzer in an open turret: swims in with the first wave. |
 | M4A2 Sherman | Medium Tank | 800 | Planks on the sides against hand-placed charges, wading trunks. |
 | M4A3R3 Zippo | Tanks (needs an Observation Post) | 880 | A flame gun in place of the 75: five tiles of burning fuel. |
 | M3 75 mm GMC | Support | 700 | A field gun on a half-track: the Marines' tank destroyer. |

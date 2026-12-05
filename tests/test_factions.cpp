@@ -59,7 +59,7 @@ TEST_CASE("factions: the armies, their order, doctrines and names come from fact
   CHECK(rus.weightFor("rus_medium_tank", "tank") == 3);
   CHECK(rus.weightFor("rus_sniper", "sniper") == 1);  // unlisted
   CHECK(f.doctrineOf("gbr").guns == 1);
-  CHECK(f.doctrineOf("ger").fortify == 3);
+  CHECK(f.doctrineOf("ger").fortify == 2);
   // An army the file doesn't list plays with the default doctrine.
   const AiDoctrine& none = f.doctrineOf("martians");
   CHECK(none.infantryShare == AiDoctrine{}.infantryShare);
@@ -219,7 +219,7 @@ TEST_CASE("factions: the United States - its roster, base and call-ins are compl
   REQUIRE(usa != nullptr);
   CHECK(usa->playable);
   CHECK(usa->doctrine.callIns >= 2);
-  CHECK(usa->doctrine.guns == 2);
+  CHECK(usa->doctrine.guns == 1);  // (9.20 balance: one extra gun pit at home)
   CHECK(usa->voices == "en_us");
   int combat = 0, buildings = 0;
   for (const UnitTypeDef& d : r.types.all()) {

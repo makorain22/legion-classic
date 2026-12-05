@@ -48,7 +48,7 @@
       "weapons": [
         "mg_heavy"
       ],
-      "cost": 40,
+      "cost": 36,
       "buildTime": 3,
       "builtAt": "barracks",
       "requires": [],
@@ -242,7 +242,7 @@
       "faction": "ger",
       "model": "tank",
       "locomotor": "tracked",
-      "speed": 18,
+      "speed": 22,
       "turnTicks": 2,
       "radius": 100,
       "animTicks": 2,
@@ -256,7 +256,7 @@
       "turret": {
         "turnTicks": 2
       },
-      "cost": 900,
+      "cost": 800,
       "buildTime": 20,
       "builtAt": "factory",
       "requires": [
@@ -298,7 +298,7 @@
       "faction": "ger",
       "model": "tank_destroyer",
       "locomotor": "tracked",
-      "speed": 18,
+      "speed": 22,
       "turnTicks": 2,
       "radius": 104,
       "animTicks": 2,
@@ -308,7 +308,7 @@
       "weapons": [
         "cannon_75l70"
       ],
-      "cost": 1100,
+      "cost": 1000,
       "buildTime": 20,
       "builtAt": "factory",
       "requires": [
@@ -355,7 +355,7 @@
       "faction": "ger",
       "model": "heavy_tank",
       "locomotor": "tracked",
-      "speed": 13,
+      "speed": 16,
       "turnTicks": 3,
       "radius": 118,
       "animTicks": 2,
@@ -622,7 +622,7 @@
       "faction": "rus",
       "model": "tank",
       "locomotor": "tracked",
-      "speed": 19,
+      "speed": 23,
       "turnTicks": 2,
       "radius": 100,
       "animTicks": 2,
@@ -678,7 +678,7 @@
       "faction": "rus",
       "model": "tank_destroyer",
       "locomotor": "tracked",
-      "speed": 18,
+      "speed": 22,
       "turnTicks": 2,
       "radius": 104,
       "animTicks": 2,
@@ -735,7 +735,7 @@
       "faction": "rus",
       "model": "heavy_tank",
       "locomotor": "tracked",
-      "speed": 14,
+      "speed": 17,
       "turnTicks": 3,
       "radius": 118,
       "animTicks": 2,
@@ -1002,7 +1002,7 @@
       "faction": "gbr",
       "model": "tank",
       "locomotor": "tracked",
-      "speed": 21,
+      "speed": 25,
       "turnTicks": 2,
       "radius": 100,
       "animTicks": 2,
@@ -1058,7 +1058,7 @@
       "faction": "gbr",
       "model": "tank_destroyer",
       "locomotor": "tracked",
-      "speed": 20,
+      "speed": 24,
       "turnTicks": 2,
       "radius": 104,
       "animTicks": 2,
@@ -1115,7 +1115,7 @@
       "faction": "gbr",
       "model": "firefly",
       "locomotor": "tracked",
-      "speed": 17,
+      "speed": 20,
       "turnTicks": 2,
       "radius": 100,
       "animTicks": 2,
@@ -1147,7 +1147,7 @@
       "faction": "gbr",
       "model": "heavy_tank",
       "locomotor": "tracked",
-      "speed": 11,
+      "speed": 13,
       "turnTicks": 3,
       "radius": 118,
       "animTicks": 2,
@@ -1338,7 +1338,7 @@
       "weapons": [
         "m1_garand"
       ],
-      "cost": 11,
+      "cost": 12,
       "description": "A rifleman with the semi-automatic M1 Garand: more lead in the air than any bolt-action squad, and plenty of grenades to go with it."
     },
     {
@@ -1460,7 +1460,7 @@
         "cannon_75m3",
         "mg_light"
       ],
-      "speed": 20,
+      "speed": 24,
       "health": 380,
       "cost": 850,
       "description": "The arsenal of democracy's tank: reliable, quick to repair and built in tens of thousands. Its 75 mm throws good HE; heavy armour needs flanking or numbers."
@@ -1475,7 +1475,7 @@
         "cannon_76m1",
         "mg_light"
       ],
-      "cost": 1050,
+      "cost": 1100,
       "buildTime": 22,
       "aiWeight": 3,
       "requires": [
@@ -1500,7 +1500,7 @@
       "turret": {
         "turnTicks": 1
       },
-      "cost": 950,
+      "cost": 1000,
       "description": "The fastest tracked vehicle of the war, with a 76 mm gun in an open turret. Strike, then move: it cannot take a hit."
     },
     {
@@ -1512,12 +1512,12 @@
       "weapons": [
         "cannon_90"
       ],
-      "speed": 18,
+      "speed": 22,
       "health": 260,
       "turret": {
         "turnTicks": 2
       },
-      "cost": 1350,
+      "cost": 1400,
       "buildTime": 24,
       "requires": [
         "usa_depot",
@@ -1551,7 +1551,7 @@
       ],
       "nato": "artillery",
       "group": "Support",
-      "cost": 1400,
+      "cost": 1550,
       "buildTime": 24,
       "aiWeight": 2,
       "turret": {
@@ -1576,7 +1576,7 @@
         "cannon_90",
         "mg_light"
       ],
-      "speed": 16,
+      "speed": 19,
       "health": 640,
       "turret": {
         "turnTicks": 2
@@ -1752,7 +1752,7 @@
       "weapons": [
         "mg_light"
       ],
-      "speed": 22,
+      "speed": 26,
       "health": 260,
       "armor": "medium",
       "radius": 100,
@@ -1779,7 +1779,7 @@
         "cannon_6pdr",
         "mg_light"
       ],
-      "speed": 20,
+      "speed": 24,
       "health": 330,
       "cost": 700,
       "buildTime": 16,
@@ -1798,7 +1798,7 @@
         "cannon_75m3",
         "mg_light"
       ],
-      "speed": 20,
+      "speed": 24,
       "health": 380,
       "cost": 850,
       "requires": [
@@ -1967,7 +1967,7 @@
         "cannon_47",
         "mg_light"
       ],
-      "speed": 18,
+      "speed": 22,
       "health": 300,
       "cost": 650,
       "buildTime": 14,
@@ -1996,7 +1996,7 @@
       "weapons": [
         "cannon_3in"
       ],
-      "speed": 19,
+      "speed": 23,
       "health": 240,
       "cost": 950,
       "requires": [
@@ -2014,7 +2014,7 @@
         "cannon_47",
         "howitzer_75_hull"
       ],
-      "speed": 9,
+      "speed": 11,
       "health": 640,
       "cost": 1500,
       "buildTime": 28,
@@ -2070,7 +2070,8 @@
       "weapons": [
         "rifle_arisaka"
       ],
-      "cost": 9,
+      "cost": 8,
+      "health": 115,
       "nightSight": 40,
       "abilities": [
         "grenade",
@@ -2091,7 +2092,7 @@
       "weapons": [
         "smg_type100"
       ],
-      "health": 110,
+      "health": 120,
       "cost": 15,
       "buildTime": 2,
       "nightSight": 40,
@@ -2115,7 +2116,7 @@
       ],
       "speed": 8,
       "health": 115,
-      "cost": 42,
+      "cost": 38,
       "name": "Type 92 Machine-Gun Team",
       "description": "The heavy Type 92 on its tripod - slow-firing, steady and accurate, with a range that reaches across a jungle clearing."
     },
@@ -2239,7 +2240,7 @@
       ],
       "speed": 32,
       "health": 160,
-      "cost": 480,
+      "cost": 450,
       "buildTime": 11,
       "aiWeight": 3,
       "name": "Type 95 Ha-Go",
@@ -2253,9 +2254,9 @@
         "cannon_47_type1",
         "mg_light"
       ],
-      "speed": 20,
-      "health": 300,
-      "cost": 720,
+      "speed": 24,
+      "health": 330,
+      "cost": 660,
       "buildTime": 17,
       "name": "Type 97 Chi-Ha",
       "description": "The Shinhoto Chi-Ha with the high-velocity 47 mm: the army's main tank, riveted and thinly armoured but able to hurt a Stuart or a Sherman from the side."
@@ -2269,7 +2270,7 @@
       ],
       "armor": "light",
       "health": 220,
-      "cost": 950,
+      "cost": 880,
       "name": "Type 1 Ho-Ni I",
       "description": "A 75 mm field gun in an open casemate on a Chi-Ha hull: a tank killer and a self-propelled gun in one. Its back and top are open: keep it out of reach of infantry."
     },
@@ -2327,7 +2328,7 @@
       "faction": "usmc",
       "requires": [],
       "health": 110,
-      "cost": 11,
+      "cost": 10,
       "name": "Marine Rifleman",
       "description": "A Marine with the Garand, his helmet in its camouflage cover: trained for the beach and the jungle, and for going forward under fire."
     },
@@ -2467,7 +2468,7 @@
       "speed": 20,
       "health": 230,
       "radius": 100,
-      "cost": 680,
+      "cost": 620,
       "buildTime": 15,
       "aiWeight": 2,
       "requires": [

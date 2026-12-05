@@ -33,6 +33,15 @@
   and the road eased down from it; the water under a bridge is deep, so a
   blown bridge closes the crossing. (New random maps at once; the shipped
   skirmish maps keep their old bridges until they are made again.)
+- **Balance, first pass** (docs/design/BALANCE.md: every army pair benched
+  both ways round on three maps, 168 games a round): medium and heavy tanks
+  and tank destroyers **20 % faster** (user, 30 Nov); the Panzer IV cheaper
+  (900 → 800: it was dearer and frailer than a Sherman), the German tank
+  destroyer 1000; Germany and Japan dig in a little less; cheaper and
+  tougher Japanese infantry and armour; a few US items dearer, a few Marine
+  ones cheaper. The spread of the armies' mean scores went from 0.43-0.55 to
+  0.42-0.55, Germany from 0.43 to 0.47; Japan (0.42) and the US (0.55) are
+  the next targets. A test holds the strongest and weakest pairs in a band.
 - The bench (`--bench`) prints each computer's personality, fronts and
   groups and a `RESULT` line per side; saves keep the commanders' fronts and
   groups (section AIC).

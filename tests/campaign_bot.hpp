@@ -203,7 +203,8 @@ inline void playThrough(const std::string& dir) {
     REQUIRE(b.load(dir + f));
     Bot bot{b};
     const bool won = b.runUntil([&] { return b.won() || b.sim->playerState(0).defeated; }, 150 * 60, [&] {
-      if (b.sim->tickCount() % (10 * TICKS_PER_SECOND) < 30) bot.step();
+      // (Every two seconds: since 9.20 the enemy's armour is quicker into an area the story says to hold.)
+      if (b.sim->tickCount() % (2 * TICKS_PER_SECOND) < 6) bot.step();
       else bot.protect();
     });
     MESSAGE(f << ": " << std::string(b.won() ? "won" : "NOT won") << " after " << b.sim->tickCount() / TICKS_PER_SECOND / 60 << " min\n"

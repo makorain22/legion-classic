@@ -12,7 +12,7 @@
       "music": ["Iron Advance"],
       "doctrine": {
         "_comment": "Quality, combined arms, fortification.",
-        "infantryShare": 50, "waveScale": 130, "stream": false, "fortify": 3, "raidSize": 5, "regroupLoss": 30, "guns": 0, "callIns": 1,
+        "infantryShare": 50, "waveScale": 115, "stream": false, "fortify": 2, "raidSize": 5, "regroupLoss": 30, "guns": 0, "callIns": 1,
         "personalities": {"combined": 3, "blitz": 4, "defence": 2, "broad_front": 1, "raider": 1, "artillery": 1, "infantry": 1, "air_power": 1},
         "weights": {"tank": 2, "heavy_tank": 2, "tank_destroyer": 2, "mg_team": 2, "at_team": 2, "halftrack": 2}
       },
@@ -102,7 +102,7 @@
       "music": ["Breakthrough", "Iron Advance"],
       "doctrine": {
         "_comment": "Firepower: artillery and rockets in every attack, air support early and often, armour in mass; few field works.",
-        "infantryShare": 40, "waveScale": 135, "stream": false, "fortify": 1, "raidSize": 6, "regroupLoss": 40, "guns": 2, "callIns": 2,
+        "infantryShare": 40, "waveScale": 135, "stream": false, "fortify": 1, "raidSize": 6, "regroupLoss": 40, "guns": 1, "callIns": 2,
         "personalities": {"combined": 3, "blitz": 2, "defence": 1, "broad_front": 2, "raider": 1, "artillery": 3, "infantry": 1, "air_power": 4},
         "weights": {"artillery": 3, "calliope": 2, "long_tom": 2, "tank": 3, "sherman_76": 2, "tank_destroyer": 2, "m36": 2,
                     "mg_team": 2, "bar_team": 2, "halftrack": 2}
@@ -197,7 +197,7 @@
       "music": ["Hold the Line", "Before Dawn"],
       "doctrine": {
         "_comment": "Infantry, the night and the attack (9.18): big infantry waves fed in as they come, night attacks, banzai charges, every position dug in and hidden; light armour in support.",
-        "infantryShare": 70, "waveScale": 115, "stream": true, "fortify": 3, "raidSize": 4, "regroupLoss": 20, "guns": 0, "callIns": 1, "night": 3,
+        "infantryShare": 70, "waveScale": 115, "stream": true, "fortify": 2, "raidSize": 4, "regroupLoss": 25, "guns": 0, "callIns": 1, "night": 3,
         "personalities": {"combined": 1, "blitz": 0, "defence": 3, "broad_front": 1, "raider": 2, "artillery": 1, "infantry": 5, "air_power": 1},
         "weights": {"jpn_rifleman": 3, "jpn_snlf": 2, "jpn_lunge": 3, "jpn_knee_mortar": 2, "jpn_mg_team": 2, "levy": 2, "light_tank": 2, "tank": 2}
       },
