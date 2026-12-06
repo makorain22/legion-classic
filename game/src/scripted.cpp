@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <set>
 #include <string>
 
 #include "editor.hpp"
@@ -568,6 +569,8 @@ void GameScene::runOrgDemo() {
     spawnList("rus_rifleman", 1, {c.x + 17 * T, c.y + 2 * T}, 40, 8, 80);  // out in the fog
     spawnList("rus_medium_tank", 1, {c.x + 19 * T, c.y - 6 * T}, 4, 4, 200);
     spawnList("rus_rifleman", 1, {c.x + 14 * T, c.y - 10 * T}, 6, 3, 80);
+    spawnList("rus_rifleman", 1, {c.x + 26 * T, c.y + 6 * T}, 8, 4, 80);  // far off: heard of, not made out
+    spawnList("rus_yard", 1, {c.x + 28 * T, c.y - 8 * T}, 1, 1, 0);
     centerOn(c);
   }
   if (frame_ == 4) {
@@ -606,7 +609,7 @@ void GameScene::runOrgDemo() {
     selection_.clear();
     for (uint32_t i : reg.pool<CUnit>().entities())
       if (types_.get(reg.pool<CUnit>().get(i).type).id == "ger_medium_tank") selection_.push_back(reg.handle(i));
-    centerOn({galleryAt_.x + 4 * T, galleryAt_.y});
+    centerOn({galleryAt_.x + 15 * T, galleryAt_.y - 1 * T});  // the platoons and the enemy's fog chips in one view
   }
 }
 
@@ -909,7 +912,10 @@ void GameScene::runBench() {
     int64_t bonusTicks = 0;                 // ... times the firepower bonus (percent) the unit gives
     int64_t fireOn[MAX_PLAYERS] = {};       // shots fired at ground held by each other side
     std::map<std::string, int> lostByType;  // units lost, by type id (the bench's breakdown)
+    std::map<std::string, int64_t> lostTo;  // worth lost, by the weapon of the killing blow
+    std::map<std::string, int> calledIn;    // support powers used, by id
   };
+  std::set<uint32_t> seenStrikes;
   std::array<Tally, MAX_PLAYERS> tally{};
   auto home = [&](uint8_t p) { return Vec2i{players_[p].startX, players_[p].startY}; };
   auto report = [&](uint32_t tick) {
@@ -1060,6 +1066,9 @@ void GameScene::runBench() {
         prof::setEnabled(true);
       }
     }
+    for (const Strike& st : sim_->strikes())  // support powers used (9.20: the call-ins' worth)
+      if (st.power >= 0 && st.owner < MAX_PLAYERS && seenStrikes.insert(st.id).second)
+        ++tally[st.owner].calledIn[sim_->support().get(st.power).id];
     for (const SimEvent& ev : sim_->events()) {
       if (ev.owner >= MAX_PLAYERS) continue;
       Tally& t = tally[ev.owner];
@@ -1070,6 +1079,8 @@ void GameScene::runBench() {
         (d.isStructure() ? t.lostStructures : d.infantry() ? t.lostMen : t.lostVehicles) += 1;
         if (d.category != UnitCategory::Fortification) t.lostCost += d.cost;
         if (!d.isStructure()) ++t.lostByType[d.id];
+        if (d.category != UnitCategory::Fortification)
+          t.lostTo[ev.byWeapon >= 0 ? weapons_.get(ev.byWeapon).id : std::string("(other)")] += d.cost;
       } else if (ev.type == EventType::Fire) {
         // Whose ground was it aimed at? The side whose base is nearest the aim point.
         int best = -1;
@@ -1176,6 +1187,16 @@ void GameScene::runBench() {
     for (const auto& [id, n] : tally[p].lostByType)
       if (!standingByType.count(id)) line += " " + id + " 0/" + std::to_string(n);
     std::printf("TYPES side %u (standing/lost):%s\n", p, line.c_str());
+    // What killed this side's units (worth, by weapon), and the support powers it used.
+    std::vector<std::pair<int64_t, std::string>> by;
+    for (const auto& [w, v] : tally[p].lostTo) by.push_back({v, w});
+    std::sort(by.rbegin(), by.rend());
+    line.clear();
+    for (size_t i = 0; i < by.size() && i < 14; ++i) line += " " + by[i].second + " " + std::to_string(by[i].first);
+    std::printf("LOSTTO side %u:%s\n", p, line.c_str());
+    line.clear();
+    for (const auto& [id, n] : tally[p].calledIn) line += " " + id + " " + std::to_string(n);
+    std::printf("CALLED side %u:%s\n", p, line.c_str());
   }
   if (measured > 0) {
     const double budget = 1000.0 / TICKS_PER_SECOND;

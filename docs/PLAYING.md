@@ -627,7 +627,10 @@ your troops hear and glimpse movement beyond their sight (about twice as
 far). Enemy forces there show as **chips**, like counters on a map table: the
 taller the stack and the more question marks, the more of them (a handful,
 about a platoon, about a company, more), and the symbol on top is the most
-valuable thing among them. Chips can't be shot; send someone to look.
+valuable thing among them; a force not made out yet shows a large **?**
+(9.20: chips are drawn about twice as large as before, bold-edged, and keep
+their size at a distance, so they stand out on the map). Chips can't be
+shot; send someone to look.
 
 ### Fortifications and defences (Defend tab)
 

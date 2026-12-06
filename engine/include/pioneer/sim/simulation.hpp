@@ -235,6 +235,7 @@ struct SimEvent {
   Vec2i at;               // Fire: aim point; Impact / UnitDied: position
   Angle facing = 0;       // UnitDied: body facing
   Angle turret = 0;       // UnitDied: turret facing
+  int16_t byWeapon = -1;  // UnitDied: the weapon of the killing blow (-1: none - drowned, scripted, a wreck)
   bool hit = true;        // Impact: did it hit a unit
   int32_t amount = 0;     // GroupFormed: members
   std::string text;       // ScriptMessage
@@ -891,6 +892,7 @@ class Simulation {
   std::unique_ptr<MissionLua> lua_;
   bool scriptDamage_ = false;
   bool burning_ = false;  // a flame weapon's round is landing: cover, garrisons and digging in don't count (9.17)
+  int hitWeapon_ = -1;    // the weapon whose round is landing (9.20: named in UnitDied), -1 outside impact()
   bool scriptCommand_ = false;  // a script is giving the orders: locks and computer control don't apply  // a script is hurting units: invulnerability doesn't count
   SkirmishAi ai_;
   bool recording_ = false;

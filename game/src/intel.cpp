@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cfloat>
 #include <map>
 
 #include "game_scene.hpp"
@@ -147,40 +148,52 @@ void GameScene::drawChips(ImDrawList* dl, const std::function<ImVec2(Vec2f)>& to
     const float ly = std::clamp(static_cast<float>(c.y), 0.0f, map_.heightLeptons() - 1.0f);
     const ImVec2 s = toScreen(groundToScreenWorld(lx, ly));
     const uint32_t team = teamColor(c.owner);
-    // In 3D, far chips are smaller.
-    const float k = cam_.is3D() ? std::clamp(cam_.scaleAt(worldPoint(lx, ly, map_.heightAt(lx, ly))), 0.65f, 1.2f) : 1.0f;
+    // In 3D, far chips are smaller - but never small enough to miss (9.20, user: "hard to notice them").
+    const float ui = ImGui::GetFontSize() / 15.0f;  // the interface size
+    const float k = (cam_.is3D() ? std::clamp(cam_.scaleAt(worldPoint(lx, ly, map_.heightAt(lx, ly))), 1.0f, 1.4f) : 1.0f) * ui;
     // Rough size only: a handful, a platoon or so, a company, more.
-    const float r = (c.count < 5 ? 12.0f : c.count < 20 ? 16.0f : c.count < 100 ? 21.0f : 27.0f) * k;
+    const float r = (c.count < 5 ? 28.0f : c.count < 20 ? 33.0f : c.count < 100 ? 39.0f : 46.0f) * k;
     const int layers = c.count < 5 ? 1 : c.count < 20 ? 2 : c.count < 100 ? 3 : 4;
-    const ImU32 edge = IM_COL32(230, 220, 190, c.identified ? 210 : 150);
+    const float lift = 4.5f * k;
+    const ImU32 edge = IM_COL32(240, 230, 196, c.identified ? 235 : 220);
     for (int i = layers - 1; i >= 0; --i) {
-      const ImVec2 at(s.x, s.y - i * 3.0f);
+      const ImVec2 at(s.x, s.y - i * lift);
       const ImU32 face = IM_COL32((team & 0xFF) * (i == 0 ? 3 : 2) / 4, ((team >> 8) & 0xFF) * (i == 0 ? 3 : 2) / 4,
-                                  ((team >> 16) & 0xFF) * (i == 0 ? 3 : 2) / 4, c.identified ? 235 : 190);
+                                  ((team >> 16) & 0xFF) * (i == 0 ? 3 : 2) / 4, c.identified ? 240 : 228);
       if (c.structures) {
         // Buildings: square counters.
-        dl->AddRectFilled(ImVec2(at.x - r + 2, at.y - r * 0.6f + 2), ImVec2(at.x + r + 2, at.y + r * 0.6f + 2), IM_COL32(0, 0, 0, 120), 2);
-        dl->AddRectFilled(ImVec2(at.x - r, at.y - r * 0.6f), ImVec2(at.x + r, at.y + r * 0.6f), face, 2);
-        dl->AddRect(ImVec2(at.x - r, at.y - r * 0.6f), ImVec2(at.x + r, at.y + r * 0.6f), edge, 2, 0, 1.5f);
+        dl->AddRectFilled(ImVec2(at.x - r + 3, at.y - r * 0.6f + 3), ImVec2(at.x + r + 3, at.y + r * 0.6f + 3), IM_COL32(0, 0, 0, 140), 3);
+        dl->AddRectFilled(ImVec2(at.x - r, at.y - r * 0.6f), ImVec2(at.x + r, at.y + r * 0.6f), face, 3);
+        dl->AddRect(ImVec2(at.x - r, at.y - r * 0.6f), ImVec2(at.x + r, at.y + r * 0.6f), edge, 3, 0, 2.5f);
       } else {
-        dl->AddEllipseFilled(ImVec2(at.x, at.y + 2), ImVec2(r, r * 0.55f), IM_COL32(0, 0, 0, 120));
+        dl->AddEllipseFilled(ImVec2(at.x, at.y + 3), ImVec2(r, r * 0.55f), IM_COL32(0, 0, 0, 140));
         dl->AddEllipseFilled(at, ImVec2(r, r * 0.55f), face);
-        dl->AddEllipse(at, ImVec2(r, r * 0.55f), edge, 0, 0, 1.5f);
+        dl->AddEllipse(at, ImVec2(r, r * 0.55f), edge, 0, 0, 2.5f);
       }
     }
-    const ImVec2 top(s.x, s.y - (layers - 1) * 3.0f);
+    const ImVec2 top(s.x, s.y - (layers - 1) * lift);
     if (c.identified && !c.structures) {
       drawNatoSymbol(dl, top, r / 18.0f, c.nato, Echelon::None, team, 1.0f, true);
     } else {
+      // The question mark large and bold (drawn twice, a pixel apart, with a dark shadow).
       const char* mark = c.structures ? "HQ?" : "?";
-      const ImVec2 ms = ImGui::CalcTextSize(mark);
-      dl->AddText(ImVec2(top.x - ms.x / 2, top.y - ms.y / 2), IM_COL32(240, 232, 205, 235), mark);
+      ImFont* font = ImGui::GetFont();
+      const float size = ImGui::GetFontSize() * (c.structures ? 1.35f : 1.9f) * std::max(1.0f, k / ui);
+      const ImVec2 ms = font->CalcTextSizeA(size, FLT_MAX, 0.0f, mark);
+      const ImVec2 at(top.x - ms.x / 2, top.y - ms.y / 2);
+      dl->AddText(font, size, ImVec2(at.x + 1.5f, at.y + 1.5f), IM_COL32(0, 0, 0, 170), mark);
+      dl->AddText(font, size, at, IM_COL32(250, 244, 220, 250), mark);
+      dl->AddText(font, size, ImVec2(at.x + 1, at.y), IM_COL32(250, 244, 220, 250), mark);
     }
     if (k < 0.8f) continue;  // far off: the counter alone
     const char* q = c.count < 5 ? "few" : c.count < 20 ? "some" : c.count < 100 ? "many" : "a host";
     if (c.structures) q = c.count < 3 ? "building" : "buildings";
-    const ImVec2 ts = ImGui::CalcTextSize(q);
-    dl->AddText(ImVec2(top.x - ts.x / 2, top.y + r * 0.6f + 1), IM_COL32(235, 225, 195, 200), q);
+    ImFont* font = ImGui::GetFont();
+    const float qs = ImGui::GetFontSize() * 1.2f;
+    const ImVec2 ts = font->CalcTextSizeA(qs, FLT_MAX, 0.0f, q);
+    const ImVec2 tp(top.x - ts.x / 2, top.y + r * 0.6f + 3);
+    dl->AddText(font, qs, ImVec2(tp.x + 1, tp.y + 1), IM_COL32(0, 0, 0, 190), q);
+    dl->AddText(font, qs, tp, IM_COL32(245, 236, 208, 245), q);
   }
 }
 

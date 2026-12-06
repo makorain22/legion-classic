@@ -10,7 +10,9 @@ the computer player: these numbers are for the 9.20 theatre commander.
   the random map of seed S, both sides Combined arms on hard, nothing drawn.
   The last lines are one `RESULT` line per side: personality, standing or
   defeated, what it still has (`worth`) and what it lost (`lost`), in
-  supplies; then a `TYPES` line per side with each unit type standing/lost.
+  supplies; then a `TYPES` line per side with each unit type standing/lost,
+  `LOSTTO` (the worth it lost, by the weapon of the killing blow) and
+  `CALLED` (the support powers it used).
 - **Score** of a side: (its worth + what the other side lost) divided by the
   same for both sides - its share of the material at the end, counting what
   it destroyed. 0.5 is even. A defeated side scores 0.
@@ -153,16 +155,16 @@ Germany against Germany, every pair of personalities both ways round, 30
 minutes; round 1 on one seed, round 2 on two (112 games). Mean score against
 the seven others:
 
-| Personality | Round 1 | Round 2 (shipped) |
-| --- | --- | --- |
-| Defence in depth | 0.56 | 0.56 |
-| Broad front | 0.46 | 0.55 |
-| Artillery | 0.62 | 0.52 |
-| Air power | 0.50 | 0.51 |
-| Blitz | 0.41 | 0.48 |
-| Infantry | 0.52 | 0.47 |
-| Combined arms | 0.49 | 0.47 |
-| Raider | 0.45 | 0.44 |
+| Personality | Round 1 | Round 2 | Round 3 (shipped) |
+| --- | --- | --- | --- |
+| Defence in depth | 0.56 | 0.56 | 0.52 |
+| Broad front | 0.46 | 0.55 | 0.52 |
+| Air power | 0.50 | 0.51 | 0.51 |
+| Artillery | 0.62 | 0.52 | 0.51 |
+| Raider | 0.45 | 0.44 | 0.50 |
+| Combined arms | 0.49 | 0.47 | 0.48 |
+| Infantry | 0.52 | 0.47 | 0.48 |
+| Blitz | 0.41 | 0.48 | 0.48 |
 
 Between the rounds (`kTraits` in `engine/src/sim/ai_commander.cpp`): the
 Artillery school built far too many guns and waited too long (guns ×3.6 →
@@ -170,7 +172,10 @@ Artillery school built far too many guns and waited too long (guns ×3.6 →
 too thin (lead 16 → 10 waypoints, offensive at the usual strength, more
 guns); Broad front got more guns (×0.7 → ×1.0); the Raider builds fewer raiders
 (×3 → ×2.2) in smaller parties; Defence in depth fewer support guns (×2 →
-×1.5). Raider and Defence in depth are the ones to watch.
+×1.5). Round 3 (6 Dec): the Raider builds still fewer fast raiders (×2.2 →
+×1.65) and more armour (×0.9 → ×1.1), its raids a vehicle smaller; Defence in
+depth fewer infantry (×1.1 → ×1.05), guns (×1.3 → ×1.2) and support guns
+(×1.5 → ×1.2). All eight now lie within 0.48-0.52.
 
 ## Each army's strengths (as the computer plays them)
 

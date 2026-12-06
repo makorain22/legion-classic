@@ -260,6 +260,12 @@ void Simulation::impact(int weapon, uint8_t owner, Vec2i at, Entity directTarget
     Burning(bool& f, bool on) : flag(f) { flag = on; }
     ~Burning() { flag = false; }
   } burning(burning_, wd.flame);
+  struct Hit {
+    int& at;
+    int was;
+    Hit(int& a, int w) : at(a), was(a) { at = w; }
+    ~Hit() { at = was; }
+  } landing(hitWeapon_, weapon);
   int32_t bonus = 100 + groupBonus(shooter);  // bound units hit harder
   // Charging men at close quarters hit half as hard again (9.15).
   if (shooter.valid() && reg_.alive(shooter) && charging(shooter.index) && distance(at.x - from.x, at.y - from.y) <= 384u)
@@ -445,6 +451,7 @@ void Simulation::damage(uint32_t victim, int32_t amount, Entity shooter) {
   ev.facing = reg_.pool<CFacing>().get(victim).angle;
   if (const CTurret* t = reg_.pool<CTurret>().tryGet(victim)) ev.turret = t->angle;
   else ev.turret = ev.facing;
+  ev.byWeapon = static_cast<int16_t>(hitWeapon_);
   events_.push_back(ev);
 }
 

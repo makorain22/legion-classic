@@ -24,6 +24,16 @@
   crowns - and a staircase in plan as a diagonal (drums, towers, round pits).
   Boxes keep their square edges; nothing opens up (tested as closed surfaces).
 - The watchtower is about eleven metres high (it stood nearly seventeen).
+- **Personalities, round 3**: the Raider builds fewer fast raiders and more
+  armour, Defence in depth fewer infantry and guns: all eight personalities
+  within 0.48-0.52 against each other (from 0.44-0.56).
+- **Chips stand out** (user, 6 Dec: "right now its hard to notice them"): the
+  counters for unseen enemy forces are about twice as large, bold-edged, with
+  a large question mark on a force not yet made out and larger labels, and
+  they no longer shrink in the distance.
+- The bench names what killed each side's losses (`LOSTTO`: worth by weapon -
+  every death now carries the weapon of the killing blow) and the support
+  powers each side called in (`CALLED`).
 - **Balance round 10** (all pairs again with Japan whole): seven armies at
   0.49-0.52; the Marines, who had won their points from the broken Japan,
   fell to 0.46 - now 0.48 with **resolve** for their infantry (30), a
