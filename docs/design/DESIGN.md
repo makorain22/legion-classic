@@ -749,12 +749,25 @@ recognition flash on vehicles and a roundel in the interface.
    - **9.26 In-game interface revamp** (asked for "later" on 13 Nov; placed
      here because seven armies, call-ins and abilities outgrow the sidebar):
      the battle sidebar, unit cards, menus and the encyclopedia rebuilt on
-     the part 5 framework (fonts, interface size, string tables).
+     the part 5 framework (fonts, interface size, string tables). Laid out
+     with touch in mind (user, 7 Dec: phones later), though mobile itself
+     comes after 1.0.
    - **9.27 Tuning and debugging** – always last: playtest, missions'
      difficulty, performance, bugs, documentation, unit balance checked
      again.
    - Not planned: air units and controllable warships (25 Nov: call-ins and
      set pieces instead). Later: packaging and 1.0.
+   - **Other platforms** (user, 7 Dec: "later in the build"). **Linux and
+     Mac** with packaging, after tuning: Linux already builds and runs (CI
+     to build and package the game, an AppImage or tarball); the Mac needs a
+     CI runner, an app bundle, Retina and Cmd keys, Apple signing and
+     notarisation, and one day Metal if Apple drops OpenGL (ANGLE over the
+     OpenGL ES path the shaders already have). **Tablets, then phones**,
+     after 1.0: SDL3 and the GLES 3.0 shader path are there; the work is a
+     touch control scheme, a small-screen interface, memory (the game peaks
+     near 2.2 GB, the atlas alone 256 MB: phones need under 1 GB), heat and
+     speed on mobile graphics, and the Android and iOS projects and stores;
+     the editor and creation tools stay on the desktop.
 
 ## Playtest backlog (31 Oct 2026, after Milestones 6–7)
 
