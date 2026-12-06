@@ -96,6 +96,8 @@ struct SceneOptions {
   std::string encyclopedia;      // open the encyclopedia on this unit id at start (screenshots)        // ignore content/art/blitzkrieg (compare with the built-in art)
   bool gallery = false;
   bool battleDemo = false;       // two forces fighting in the open (screenshots)
+  bool baseDemo = false;         // one army's base laid out, men and a lorry for scale (screenshots of the buildings)
+  std::string baseStyle;         // --base-style camp|fixed: every army builds so (testing, screenshots); "": by factions.json
   int townDemo = 0;              // 1: every civilian building in rows; 2: the camera on a bridge; 3: on the steepest rock; 4: on a logistics office; 5: on the biggest village
   bool formationDemo = false;    // groups marching in each formation, for screenshots
   bool worksDemo = false;        // trenches and sandbag walls manned by every kind of infantry, for screenshots
@@ -437,6 +439,8 @@ class GameScene final : public pioneer::Scene {
   void runEconomyDemo();
   void runGallery();
   void runBattleDemo();
+  void runBaseDemo();
+  bool campsHere(const std::string& faction) const;  // does this army build a field camp on this map (9.20)
   void runOrgDemo();
   void runWorksDemo();
   void runFormationDemo();

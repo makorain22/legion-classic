@@ -17,6 +17,7 @@ hand-painted or externally rendered art comes into the game.
 | Vehicles | 1/36 tile (about 14 cm) | A medium tank is about 40 voxels long: 1.1 tiles |
 | Soldiers | 1/56 tile | A man stands 18 voxels tall: a third of a tile |
 | Buildings | 1/12 tile | A 2 × 2 cottage is a 24 × 24 voxel grid |
+| Field works, bunkers, field camps (9.20) | 1/24 tile (about 21 cm) | A man nine voxels, a lorry 28, a 4 × 3 command post a 96 × 72 grid |
 | Trees, rocks | 1/32 tile | An oak is about 1.2 tiles across |
 
 A tile is a 64 × 32 pixel diamond at 1× zoom. These scales keep everything
@@ -24,6 +25,14 @@ true to life next to each other, so a battle with thousands of units reads as
 an army on a wide battlefield rather than toys on a board.
 
 ## The look
+
+- **Smooth slopes (9.20).** In the 3D view a staircase of voxels - one step
+  up for one step across, with another step above or below - is drawn as
+  the slope it stands for, and a staircase in plan as a diagonal: build
+  roofs, tent canvas and sloped armour as one-voxel steps and they come out
+  smooth; build boxes and they keep square edges (`meshVoxels`, ENGINE.md).
+
+  ![Roofs before and after the smoothing](images/smooth_models.jpg)
 
 - **Baking.** Each model is rendered at twice the final size and averaged
   down (no outlines, soft edges), lit from the upper left, with ambient

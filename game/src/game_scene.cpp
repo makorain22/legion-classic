@@ -2252,6 +2252,7 @@ void GameScene::onUpdate(float dt, float alpha) {
   if (opt_.economyDemo) runEconomyDemo();
   if (opt_.gallery) runGallery();
   if (opt_.battleDemo) runBattleDemo();
+  if (opt_.baseDemo) runBaseDemo();
   if (opt_.orgDemo) runOrgDemo();
   if (opt_.worksDemo) runWorksDemo();
   if (opt_.formationDemo) runFormationDemo();

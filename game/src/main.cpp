@@ -25,7 +25,7 @@ void usage() {
            "         --offscreen --frames N --screenshot out.png --demo --fixed-dt --no-help --debug\n"
            "         --dump-atlas atlas.png --editor --open map.lmap --editor-demo --live-demo\n"
            "         --tool rules[:unit_id]|mods --mods-selftest --tools-selftest\n"
-           "         --menu --ai-battle --side N --biome temperate|winter|desert|tropical|urban --gallery --works-demo --formation-demo --town-demo --village-demo --bridge-demo --logistics-demo\n"
+           "         --menu --ai-battle --side N --biome temperate|winter|desert|tropical|urban --gallery --base-demo [--base-style camp|fixed] --works-demo --formation-demo --town-demo --village-demo --bridge-demo --logistics-demo\n"
            "         --showcase out.mp4 [--showcase-warm SECONDS --showcase-seconds N --cinematic --fps 30]\n"
            "         --factions ger,rus[,..] --personalities blitz,raider[,..] (who plays each side of an --ai-battle, and how)\n"
            "         --ffa (every side for itself) --bench MINUTES (an --ai-battle played without drawing; prints what each side did)\n"
@@ -113,6 +113,8 @@ int main(int argc, char** argv) {
     else if (a == "--economy-demo") opt.economyDemo = true;
     else if (a == "--gallery") opt.gallery = true;
     else if (a == "--battle-demo") opt.battleDemo = true;
+    else if (a == "--base-demo") opt.baseDemo = true;
+    else if (a == "--base-style") opt.baseStyle = next();
     else if (a == "--org-demo") opt.orgDemo = true;
     else if (a == "--works-demo") opt.worksDemo = true;
     else if (a == "--formation-demo") opt.formationDemo = true;

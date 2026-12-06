@@ -2,6 +2,33 @@
 
 ## 0.9.9 – in progress (Milestone 9.20: AI gameplay and unit balance)
 
+- **Field camps** (user, 6 Dec, with pictures of Company of Heroes bases: "it
+  kinda doesnt fit the theme of armies in foreign fronts"). An army fighting
+  far from home now builds under canvas: a command post of wall tents with
+  its marking on the roof and a radio lorry under a camouflage net, billets
+  of squad tents, a fuel dump of drums and cans in sandbagged bays under
+  nets with a tanker at the pump, a supply dump of crates under tarpaulins,
+  a field workshop - a canvas fly over a tank and an A-frame hoist lifting
+  its engine - a generator behind a blast wall, a field post office, and
+  bunkers of sandbags and logs. At home, or where it has held the land for
+  years, it builds in brick and concrete as before. The Americans, the
+  Marines and the Commonwealth camp everywhere; Britain everywhere but the
+  desert; Germany in the desert (sand-coloured canvas, the Afrika Korps); the
+  Soviet Union and France only far from home; Japan, long garrisoned in China
+  and on the islands, builds. Data: `camp` and the look's `tent` colour in
+  `factions.json`. Built to scale beside the men and lorries (a man nine
+  voxels, a lorry 28, at 24 voxels a tile); `--base-demo` shows a base.
+- **Smoother models** (user, 6 Dec: "the jagged edges"): in the 3D view a
+  staircase of voxels is drawn as the slope it stands for - pitched and
+  hipped roofs, tent canvas, sloped armour, rounded turrets, cliffs and tree
+  crowns - and a staircase in plan as a diagonal (drums, towers, round pits).
+  Boxes keep their square edges; nothing opens up (tested as closed surfaces).
+- The watchtower is about eleven metres high (it stood nearly seventeen).
+- **Balance round 10** (all pairs again with Japan whole): seven armies at
+  0.49-0.52; the Marines, who had won their points from the broken Japan,
+  fell to 0.46 - now 0.48 with **resolve** for their infantry (30), a
+  cheaper rifleman (9) and fewer flamethrower teams from the computer.
+
 - **The computer fights on several fronts** (user, 5 Dec: "the AI always
   attacks like this - very monotonous"). It reads the map for the ways to
   your base - each crossing, pass or lane a front of its own (two to four by

@@ -21,7 +21,7 @@ the computer player: these numbers are for the 9.20 theatre commander.
 - The scripts that ran the batches (a matrix runner and a table) were
   scratch tools; the bench output above is all they read.
 
-## The pass so far (rounds 1-9)
+## The pass so far (rounds 1-12)
 
 Mean score of each army against the seven others (three seeds, except the
 baseline, which had one):
@@ -44,6 +44,26 @@ by its favourite personality, Infantry, against Combined arms: 0.42.)
 0.50, ger 0.50, rus 0.49, usa 0.52, usmc 0.56. All eight armies now lie
 between 0.49 and 0.53 (Japan's opponents' means move by a hundredth or two
 with it), close to the noise of the measure.
+
+**Round 10 (6 Dec, every pair both ways on two seeds, 107 of 112 games -
+five were lost to a full machine while pictures were taken):** cw 0.52, usa
+0.52, fra 0.52, gbr 0.50, rus 0.50, jpn 0.50, ger 0.49, **usmc 0.46**. With
+Japan whole the Marines lost what they had won from it (0.56 → 0.42 against
+Japan). **Rounds 11-12 (the Marines' pairs, 41 games): 0.48** - cw 0.48, fra
+0.49, gbr 0.47, ger 0.52, jpn 0.46, rus 0.46, usa 0.48.
+
+Round 10, army against army (row's score against the column):
+
+|  | cw | fra | gbr | ger | jpn | rus | usa | usmc |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **cw** | - | 0.50 | 0.52 | 0.51 | 0.54 | 0.49 | 0.50 | 0.60 |
+| **fra** | 0.50 | - | 0.51 | 0.49 | 0.53 | 0.52 | 0.51 | 0.56 |
+| **gbr** | 0.48 | 0.49 | - | 0.50 | 0.54 | 0.53 | 0.50 | 0.49 |
+| **ger** | 0.49 | 0.51 | 0.50 | - | 0.49 | 0.48 | 0.45 | 0.48 |
+| **jpn** | 0.46 | 0.47 | 0.46 | 0.51 | - | 0.50 | 0.50 | 0.58 |
+| **rus** | 0.51 | 0.48 | 0.47 | 0.52 | 0.50 | - | 0.48 | 0.53 |
+| **usa** | 0.50 | 0.49 | 0.50 | 0.55 | 0.50 | 0.52 | - | 0.57 |
+| **usmc** | 0.40 | 0.44 | 0.51 | 0.52 | 0.42 | 0.47 | 0.43 | - |
 
 Round 6, army against army (row's score against the column):
 
@@ -114,11 +134,16 @@ much.
   that needs another army's building. With its real armour Japan scores
   0.51 (0.41), its losses in vehicles even with Britain's instead of twice
   them. The round 2-5 prices of those three stand as benched here.
+- **Round 10**: everything benched again with Japan whole (above).
+- **Rounds 11-12** (the Marines): the computer builds half as many
+  flamethrower teams (`usmc_flamethrower` weight 2 → 1: on open ground they
+  died 137 times in one game), Marine infantry have **resolve** 30 (their
+  famous tenacity; Japan's is 40), the Marine rifleman 10 → 9. 0.46 → 0.48.
 
 ### Still to do
 
-- Japan settled (round 9); a full round of all 168 games with it, to be
-  sure the others haven't shifted, goes with the tuning milestone.
+- The Marines (0.48) sit a little under the others; their armour is thin
+  next to the US Army's. For the tuning milestone, with a third seed.
 - Call-ins: the supply drop and the strafing run repriced (round 4); the
   others and the abilities' costs untouched so far.
 

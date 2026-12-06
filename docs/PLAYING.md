@@ -224,6 +224,22 @@ Japanese armour khaki-brown under camouflage with the hinomaru (Type 90
 helmets), the US Marines' olive drab with their helmets in camouflage covers. The table gives German / Soviet figures; the British
 differences follow it.
 
+**Bases abroad and at home** (9.20). An army fighting far from home lives
+under canvas: its headquarters is a wall tent with the national marking on
+the roof and a radio lorry under a camouflage net, its barracks squad
+tents, its fuel depot drums and cans in sandbagged bays under nets, its
+tank workshop a canvas fly over a tank and an A-frame hoist, its bunkers
+sandbags and logs. At home, or where it has held the land for years, the
+same buildings stand in brick and concrete. The Americans, the Marines and
+the Commonwealth camp everywhere; the British everywhere but the desert
+(Egypt was their base for decades); the Germans in the desert (the Afrika
+Korps, under sand-coloured canvas); the Soviets only far from the Eastern
+Front; the French only in the snows of the east; the Japanese, long
+garrisoned in China and on the islands, build. The buildings cost and do
+the same either way.
+
+![Field camps of the US Army, the Afrika Korps and Britain, and Japan's established base in the jungle](images/field_camps.jpg)
+
 | Unit | Built at | Cost | Notes |
 | --- | --- | --- | --- |
 | Rifleman / Grenadier | Barracks | 8 / 10 | Cheap, hit 7 shots in 10. Only scratch armour: it takes about thirty of them to wear down a heavy tank. |
@@ -396,10 +412,12 @@ covers**, and amphibians. Their base is the American one under Marine names
 (Tent Camp, Motor Pool, Shore Party Dump, Coconut-Log Pillbox). Their
 computer player makes **amphibious assaults**: the navy's guns and the air wing
 first, then infantry with flamethrowers and demolitions alongside the tanks.
+Marine infantry have **resolve** (9.20): they shrug off three-tenths of the
+suppression and morale loss others suffer under fire.
 
 | Unit | Slot | Cost | Notes |
 | --- | --- | --- | --- |
-| Marine Rifleman | Rifleman | 10 | The Garand; a little tougher than a GI. |
+| Marine Rifleman | Rifleman | 9 | The Garand; a little tougher than a GI. |
 | BAR Team, .30 cal Team, Bazooka Team | Infantry | 35-45 | As the Army's. |
 | Flamethrower Team | Infantry | 40 | An M2 flamethrower: three tiles, and no cover helps against it - spider holes, bunkers and caves included. |
 | Demolition Team | Infantry (needs an Observation Post) | 35 | Satchel and pole charges for bunkers and tanks. |

@@ -70,6 +70,31 @@ TEST_CASE("factions: the armies, their order, doctrines and names come from fact
   CHECK(f.get("rus")->theme.contains("plate"));
 }
 
+TEST_CASE("factions: where each army lives under canvas and where it builds (9.20)") {
+  FactionRegistry f;
+  std::string err;
+  REQUIRE(f.loadJson(json::parse(R"({"factions": [{"id": "a", "camp": "all"}, {"id": "b", "camp": ["desert", "tropical"]}, {"id": "c"}]})"), err));
+  CHECK(f.get("a")->campsIn("winter"));
+  CHECK(f.get("b")->campsIn("desert"));
+  CHECK_FALSE(f.get("b")->campsIn("temperate"));
+  CHECK_FALSE(f.get("c")->campsIn("desert"));
+  // The shipped armies: the Americans and Commonwealth abroad everywhere, the
+  // British but in Egypt, the Afrika Korps in the desert, the Soviets at home.
+  FactionRegistry real;
+  std::ifstream in(std::string(LEGION_RULES_DIR) + "factions.json");
+  REQUIRE(in.good());
+  REQUIRE_MESSAGE(real.loadJson(json::parse(in, nullptr, true, true), err), err);
+  CHECK(real.get("usa")->campsIn("temperate"));
+  CHECK(real.get("usmc")->campsIn("tropical"));
+  CHECK(real.get("cw")->campsIn("desert"));
+  CHECK(real.get("gbr")->campsIn("temperate"));
+  CHECK_FALSE(real.get("gbr")->campsIn("desert"));
+  CHECK(real.get("ger")->campsIn("desert"));
+  CHECK_FALSE(real.get("ger")->campsIn("temperate"));
+  CHECK_FALSE(real.get("rus")->campsIn("winter"));
+  CHECK_FALSE(real.get("jpn")->campsIn("tropical"));
+}
+
 TEST_CASE("factions: a unit id in the weights wins over its model") {
   FactionRegistry f;
   std::string err;
@@ -90,6 +115,10 @@ TEST_CASE("factions: broken entries are refused with a reason") {
   CHECK_FALSE(f.loadJson(json::parse(R"({"factions": [{"id": "a", "doctrine": {"weights": {"tank": "lots"}}}]})"), err));
   CHECK_FALSE(f.loadJson(json::parse(R"({"factions": [{"name": "Nobody"}]})"), err));
   CHECK_FALSE(f.loadJson(json::parse(R"({"factions": {"id": "a"}})"), err));
+  // Field camps (9.20): biome ids or "all".
+  CHECK_FALSE(f.loadJson(json::parse(R"({"factions": [{"id": "a", "camp": ["jungle"]}]})"), err));
+  CHECK(err.find("camp") != std::string::npos);
+  CHECK_FALSE(f.loadJson(json::parse(R"({"factions": [{"id": "a", "camp": true}]})"), err));
   // No file at all is fine: the armies are only names then.
   CHECK(f.loadJson(json(), err));
   CHECK(f.size() == 0);

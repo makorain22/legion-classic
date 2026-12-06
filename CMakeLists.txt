@@ -257,7 +257,7 @@ if(LEGION_BUILD_TESTS)
                  # The sprite bakers (no graphics either): the atlas test bakes the real armies.
                  engine/src/assets/atlas.cpp engine/src/assets/art_common.cpp engine/src/assets/placeholder_art.cpp
                  engine/src/assets/unit_models.cpp engine/src/assets/air_models.cpp engine/src/assets/world_models.cpp
-                 engine/src/assets/landmark_models.cpp)
+                 engine/src/assets/landmark_models.cpp engine/src/assets/camp_models.cpp)
   target_include_directories(pioneer_tests PRIVATE editor/src game/src)
   target_link_libraries(pioneer_tests PRIVATE pioneer_tools doctest::doctest stb)
   target_compile_definitions(pioneer_tests PRIVATE LEGION_CONTENT_DIR="${CMAKE_SOURCE_DIR}/content/")

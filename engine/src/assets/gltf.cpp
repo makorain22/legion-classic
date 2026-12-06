@@ -720,7 +720,6 @@ ModelAsset voxelModelAsset(const VoxelModel& model, const VoxelPalette& palette,
   parts[0].material = 0;
   parts[1].name = name + "_team";
   parts[1].material = 1;
-  static const float kNormals[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
   std::map<std::tuple<int, int, int, int, uint32_t>, uint32_t> shared[2];  // shared corners within a part
   for (const MeshVertex& v : meshVoxels(model, palette)) {
     const int which = v.team ? 1 : 0;
@@ -749,7 +748,7 @@ ModelAsset voxelModelAsset(const VoxelModel& model, const VoxelPalette& palette,
     o.pos[0] = (v.x - pivotX) * voxelTiles;
     o.pos[1] = (v.y - pivotY) * voxelTiles;
     o.pos[2] = v.z * voxelTiles;
-    for (int i = 0; i < 3; ++i) o.normal[i] = kNormals[v.normal % 6][i];
+    meshNormal(v.normal, o.normal);
     std::copy(c, c + 4, o.color);
     const uint32_t idx = static_cast<uint32_t>(p.vertices.size());
     p.vertices.push_back(o);

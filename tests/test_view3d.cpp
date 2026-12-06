@@ -165,6 +165,103 @@ TEST_CASE("Voxel meshes: only faces open to the air, merged where they look alik
   }
 }
 
+namespace {
+// Sum of normal x area over a mesh (zero for a closed surface), its volume
+// (divergence theorem) and how many triangles lean (normal codes 6 and up).
+struct MeshSums {
+  double flux[3] = {0, 0, 0};
+  double volume = 0;
+  int leaning = 0, diagonal = 0;
+};
+MeshSums sums(const std::vector<MeshVertex>& v) {
+  MeshSums s;
+  for (size_t i = 0; i + 2 < v.size(); i += 3) {
+    const double e1[3] = {v[i + 1].x - v[i].x, v[i + 1].y - v[i].y, v[i + 1].z - v[i].z};
+    const double e2[3] = {v[i + 2].x - v[i].x, v[i + 2].y - v[i].y, v[i + 2].z - v[i].z};
+    const double c[3] = {e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]};
+    const double area = 0.5 * std::sqrt(c[0] * c[0] + c[1] * c[1] + c[2] * c[2]);
+    float n[3];
+    meshNormal(v[i].normal, n);
+    const double mid[3] = {(v[i].x + v[i + 1].x + v[i + 2].x) / 3.0, (v[i].y + v[i + 1].y + v[i + 2].y) / 3.0,
+                           (v[i].z + v[i + 1].z + v[i + 2].z) / 3.0};
+    for (int k = 0; k < 3; ++k) s.flux[k] += n[k] * area;
+    s.volume += (mid[0] * n[0] + mid[1] * n[1] + mid[2] * n[2]) * area / 3.0;
+    if (v[i].normal >= 6) {
+      ++s.leaning;
+      if (n[2] == 0.0f) ++s.diagonal;
+    }
+  }
+  return s;
+}
+void checkClosed(const MeshSums& s) {
+  for (double f : s.flux) CHECK(std::abs(f) < 1e-3);
+}
+int voxelCount(const VoxelModel& m) {
+  int n = 0;
+  for (int z = 0; z < m.sizeZ(); ++z)
+    for (int y = 0; y < m.sizeY(); ++y)
+      for (int x = 0; x < m.sizeX(); ++x) n += m.get(x, y, z) != 0;
+  return n;
+}
+}  // namespace
+
+TEST_CASE("Voxel meshes are smoothed (9.20): staircases become slopes, boxes keep square edges, nothing opens up") {
+  VoxelPalette pal;
+  pal.set(5, {100, 120, 140, 255});
+  pal.set(6, {10, 20, 30, 255});
+  // Every model floats a voxel above the ground, so the mesh is a closed surface.
+  SUBCASE("a pitched roof of one-voxel steps is two smooth slopes under a flat ridge") {
+    VoxelModel m(14, 16, 12);
+    for (int i = 0; i < 7; ++i) m.box(1, 1 + i, 1 + i, 13, 15 - i, 2 + i, 5);
+    const MeshSums plain = sums(meshVoxels(m, pal, false)), smooth = sums(meshVoxels(m, pal));
+    CHECK(plain.leaning == 0);
+    CHECK(plain.volume == doctest::Approx(voxelCount(m)));
+    checkClosed(smooth);
+    CHECK(smooth.leaning > 0);
+    CHECK(smooth.volume < voxelCount(m));
+    CHECK(smooth.volume > voxelCount(m) * 0.8);
+    // The eaves stay square (nothing under them to slope down to), the ridge stays a cap.
+    bool eaveLeans = false;
+    for (const MeshVertex& v : meshVoxels(m, pal))
+      if (v.normal >= 6 && (v.y < 1.5f || v.y > 14.5f) && v.z < 2.5f) eaveLeans = true;
+    CHECK_FALSE(eaveLeans);
+  }
+  SUBCASE("a drum's outline runs on diagonals") {
+    VoxelModel m(16, 16, 8);
+    for (int z = 1; z < 7; ++z)
+      for (int y = 0; y < 16; ++y)
+        for (int x = 0; x < 16; ++x)
+          if ((x - 7.5f) * (x - 7.5f) + (y - 7.5f) * (y - 7.5f) < 6.6f * 6.6f) m.set(x, y, z, 6);
+    const MeshSums s = sums(meshVoxels(m, pal));
+    checkClosed(s);
+    CHECK(s.diagonal > 0);
+  }
+  SUBCASE("boxes, a slab on a roof and a one-step ledge keep their square edges") {
+    VoxelModel m(16, 16, 12);
+    m.box(2, 2, 1, 14, 14, 6, 5);   // a block
+    m.box(5, 5, 6, 9, 9, 7, 6);     // a skylight one voxel high on its roof
+    m.box(10, 3, 6, 13, 6, 8, 6);   // a chimney stack
+    m.box(1, 2, 1, 2, 14, 2, 6);    // a plinth one voxel high along one side
+    const MeshSums s = sums(meshVoxels(m, pal));
+    CHECK(s.leaning == 0);
+    checkClosed(s);
+  }
+  SUBCASE("any lump at all stays closed") {
+    VoxelModel m(20, 20, 16);
+    for (int z = 1; z < 15; ++z)
+      for (int y = 0; y < 20; ++y)
+        for (int x = 0; x < 20; ++x) {
+          const float dx = x - 9.5f, dy = y - 9.5f, dz = (z - 7.5f) * 1.3f;
+          const float wobble = 1.5f * std::sin(x * 1.7f + z) * std::cos(y * 1.3f - z * 0.7f);
+          if (dx * dx + dy * dy + dz * dz < (8.0f + wobble) * (8.0f + wobble)) m.set(x, y, z, (x + y + z) % 3 ? 5 : 6);
+        }
+    const MeshSums s = sums(meshVoxels(m, pal));
+    checkClosed(s);
+    CHECK(s.leaning > 0);
+    CHECK(s.volume == doctest::Approx(voxelCount(m)).epsilon(0.1));
+  }
+}
+
 TEST_CASE("Voxel sources: a unit's facings share one model") {
   VoxelPalette pal;
   pal.set(5, {100, 120, 140, 255});

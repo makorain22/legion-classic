@@ -8,6 +8,7 @@
       "short": "German",
       "army": "Wehrmacht",
       "insignia": "cross",
+      "camp": ["desert"],
       "voices": "de",
       "music": ["Iron Advance"],
       "doctrine": {
@@ -27,6 +28,7 @@
         "base": [118, 108, 76], "uniform": [74, 80, 70], "helmet": [66, 72, 64],
         "camouflage": [[64, 74, 48], [84, 58, 42]],
         "webbing": [56, 50, 40], "blanket": [86, 84, 70], "cap": [76, 80, 72],
+        "tent": [176, 156, 112],
         "helmetShape": "flared", "crewHat": "cap", "antiTank": "rocket", "marking": "cross",
         "vehicles": "german"
       }
@@ -38,6 +40,7 @@
       "short": "Soviet",
       "army": "Red Army",
       "insignia": "star",
+      "camp": ["desert", "tropical"],
       "voices": "ru",
       "music": ["Hold the Line"],
       "doctrine": {
@@ -57,6 +60,7 @@
         "base": [78, 92, 52], "uniform": [146, 130, 90], "helmet": [74, 88, 54],
         "fade": [[68, 80, 46], [92, 102, 64]],
         "webbing": [104, 94, 66], "blanket": [112, 100, 74], "cap": [118, 108, 74],
+        "tent": [118, 112, 80],
         "helmetShape": "round", "crewHat": "padded", "antiTank": "rifle", "marking": "star",
         "vehicles": "soviet"
       }
@@ -68,6 +72,7 @@
       "short": "British",
       "army": "British Army",
       "insignia": "roundel",
+      "camp": ["temperate", "winter", "urban", "tropical"],
       "voices": "en",
       "music": ["Before Dawn", "Hold the Line"],
       "doctrine": {
@@ -87,6 +92,7 @@
         "base": [92, 82, 60], "uniform": [124, 106, 72], "helmet": [82, 86, 60],
         "fade": [[72, 74, 52], [60, 56, 44]],
         "webbing": [56, 50, 40], "blanket": [86, 84, 70], "cap": [76, 80, 72],
+        "tent": [136, 124, 92],
         "helmetShape": "brodie", "crewHat": "beret", "antiTank": "rocket", "marking": "flash", "wingMarking": "roundel",
         "vehicles": "british"
       }
@@ -98,6 +104,7 @@
       "short": "US",
       "army": "US Army",
       "insignia": "white_star",
+      "camp": "all",
       "voices": "en_us",
       "music": ["Breakthrough", "Iron Advance"],
       "doctrine": {
@@ -118,6 +125,7 @@
         "base": [74, 78, 52], "uniform": [104, 96, 66], "helmet": [76, 80, 54],
         "fade": [[86, 88, 60], [62, 64, 44]],
         "webbing": [150, 136, 98], "blanket": [92, 90, 68], "cap": [106, 100, 72],
+        "tent": [92, 98, 64],
         "helmetShape": "m1", "crewHat": "tanker", "antiTank": "bazooka", "marking": "white_star", "wingMarking": "star_bar",
         "vehicles": "american"
       },
@@ -133,6 +141,7 @@
       "short": "Cwlth",
       "army": "Commonwealth Forces",
       "insignia": "maple",
+      "camp": "all",
       "voices": "en_cw",
       "music": ["Hold the Line", "Before Dawn"],
       "doctrine": {
@@ -152,6 +161,7 @@
         "base": [80, 82, 58], "uniform": [118, 102, 70], "helmet": [80, 84, 58],
         "fade": [[90, 90, 64], [64, 64, 46]],
         "webbing": [150, 140, 104], "blanket": [90, 86, 66], "cap": [124, 106, 74],
+        "tent": [124, 116, 84],
         "helmetShape": "brodie", "crewHat": "beret", "antiTank": "rocket", "marking": "maple", "wingMarking": "roundel",
         "vehicles": "british", "families": {"tank": "american"}
       }
@@ -163,6 +173,7 @@
       "short": "French",
       "army": "Free French Forces",
       "insignia": "lorraine",
+      "camp": ["winter"],
       "voices": "fr",
       "music": ["Breakthrough", "Iron Advance"],
       "doctrine": {
@@ -182,6 +193,7 @@
         "base": [78, 80, 54], "uniform": [106, 98, 68], "helmet": [78, 82, 56],
         "fade": [[88, 90, 62], [64, 66, 46]],
         "webbing": [140, 128, 92], "blanket": [90, 88, 66], "cap": [44, 48, 66],
+        "tent": [114, 112, 88],
         "helmetShape": "m1", "crewHat": "beret", "antiTank": "bazooka", "marking": "lorraine", "wingMarking": "cocarde",
         "vehicles": "american"
       }
@@ -193,6 +205,7 @@
       "short": "Japan",
       "army": "Imperial Japanese Army",
       "insignia": "sun",
+      "camp": ["desert"],
       "voices": "ja",
       "music": ["Hold the Line", "Before Dawn"],
       "doctrine": {
@@ -212,6 +225,7 @@
         "base": [116, 104, 70], "uniform": [124, 112, 70], "helmet": [102, 98, 64],
         "camouflage": [[84, 94, 58], [128, 104, 70]],
         "webbing": [112, 94, 62], "blanket": [118, 106, 74], "cap": [126, 114, 74],
+        "tent": [134, 122, 86],
         "helmetShape": "type90", "crewHat": "padded", "antiTank": "rocket", "marking": "sun",
         "vehicles": "japanese", "aircraft": "japanese", "buildings": "british"
       }
@@ -224,13 +238,14 @@
       "short": "USMC",
       "army": "US Marine Corps",
       "insignia": "anchor",
+      "camp": "all",
       "voices": "en_usmc",
       "music": ["Breakthrough", "Hold the Line"],
       "doctrine": {
         "_comment": "Amphibious assault (9.18): the navy's guns and the air wing first, then infantry with flamethrowers and demolitions and tanks together; amtracs from the sea.",
         "infantryShare": 50, "waveScale": 130, "stream": false, "fortify": 1, "raidSize": 5, "regroupLoss": 40, "guns": 1, "callIns": 2, "night": 1,
         "personalities": {"combined": 3, "blitz": 1, "defence": 1, "broad_front": 2, "raider": 1, "artillery": 2, "infantry": 2, "air_power": 3},
-        "weights": {"usmc_rifleman": 3, "usmc_flamethrower": 2, "usmc_bar_team": 2, "usmc_mg_team": 2, "usmc_amtank": 2, "usmc_zippo": 2, "usmc_gmc": 2, "tank": 3, "artillery": 2}
+        "weights": {"usmc_rifleman": 3, "usmc_flamethrower": 1, "usmc_bar_team": 2, "usmc_mg_team": 2, "usmc_amtank": 2, "usmc_zippo": 2, "usmc_gmc": 2, "tank": 3, "artillery": 2}
       },
       "theme": {
         "_comment": "Forest green, scarlet and gold.",
@@ -243,6 +258,7 @@
         "base": [76, 82, 54], "uniform": [92, 102, 68], "helmet": [78, 84, 56],
         "fade": [[88, 92, 62], [62, 66, 44]],
         "webbing": [122, 114, 82], "blanket": [92, 92, 68], "cap": [96, 104, 70],
+        "tent": [94, 102, 68],
         "helmetCover": [[96, 112, 64], [132, 112, 74]],
         "helmetShape": "m1", "crewHat": "tanker", "antiTank": "bazooka", "marking": "white_star", "wingMarking": "star_bar",
         "vehicles": "american"

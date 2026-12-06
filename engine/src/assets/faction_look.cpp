@@ -75,6 +75,7 @@ bool factionLookFromJson(const std::string& id, const nlohmann::json& j, Faction
   if (!readColour(j, "base", out.base, error) || !readColour(j, "uniform", out.uniform, error) ||
       !readColour(j, "helmet", out.helmet, error) || !readColour(j, "webbing", out.webbing, error) ||
       !readColour(j, "blanket", out.blanket, error) || !readColour(j, "cap", out.cap, error) ||
+      !readColour(j, "tent", out.tent, error) ||
       !readName(j, "helmetShape", helmets, out.helmetShape, error) || !readName(j, "crewHat", hats, out.crewHat, error) ||
       !readName(j, "antiTank", antiTank, out.antiTank, error) || !readName(j, "marking", marks, out.marking, error) ||
       !readName(j, "vehicles", kStyleIds, out.vehicles, error))

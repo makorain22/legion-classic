@@ -52,6 +52,7 @@ struct FactionLook {
   bool camo = false;  // camouflage patches over the base colour
   Rgba camoA{64, 74, 48, 255}, camoB{84, 58, 42, 255};
   Rgba webbing{56, 50, 40, 255}, blanket{86, 84, 70, 255}, cap{76, 80, 72, 255};
+  Rgba tent{120, 116, 88, 255};  // the canvas of its field camps (9.20): olive drab, khaki, Afrika Korps sand
   // Camouflage helmet covers (9.18, the Marines' reversible covers): two colours in blotches over the helmet.
   bool helmetCover = false;
   Rgba coverA{90, 104, 62, 255}, coverB{120, 100, 66, 255};

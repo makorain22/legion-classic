@@ -570,22 +570,24 @@ VoxelModel makeFactory(const FactionLook& look) {
   return m;
 }
 
+// An observation tower: timber legs braced in X, a railed platform and a roof,
+// about eleven metres to the ridge (9.20: it stood nearly seventeen).
 VoxelModel makeWatchtower(const FactionLook& look) {
-  VoxelModel m(12, 12, 40);
+  VoxelModel m(12, 12, 28);
   for (int x : {2, 9})
-    for (int y : {2, 9}) m.box(x, y, 0, x + 1, y + 1, 30, WOOD_DARK);  // legs
-  for (int z = 6; z < 28; z += 7) {                                   // cross braces
+    for (int y : {2, 9}) m.box(x, y, 0, x + 1, y + 1, 20, WOOD_DARK);  // legs
+  for (int z = 5; z < 19; z += 7) {                                   // cross braces
     m.box(2, 2, z, 10, 3, z + 1, WOOD);
     m.box(2, 9, z, 10, 10, z + 1, WOOD);
   }
-  m.box(1, 1, 28, 11, 11, 30, WOOD);          // platform
-  m.box(1, 1, 30, 11, 2, 32, WOOD_DARK);      // railing
-  m.box(1, 10, 30, 11, 11, 32, WOOD_DARK);
-  m.box(0, 0, 36, 12, 12, 37, ROOF);          // roof
-  m.box(2, 2, 37, 10, 10, 38, ROOF_DARK);
+  m.box(1, 1, 18, 11, 11, 20, WOOD);          // platform
+  m.box(1, 1, 20, 11, 2, 22, WOOD_DARK);      // railing
+  m.box(1, 10, 20, 11, 11, 22, WOOD_DARK);
+  m.box(0, 0, 25, 12, 12, 26, ROOF);          // roof
+  m.box(2, 2, 26, 10, 10, 27, ROOF_DARK);
   for (int x : {1, 10})
-    for (int y : {1, 10}) m.box(x, y, 30, x + 1, y + 1, 36, WOOD_DARK);
-  m.box(5, 5, 37, 7, 7, 39, TEAM);
+    for (int y : {1, 10}) m.box(x, y, 20, x + 1, y + 1, 25, WOOD_DARK);
+  m.box(5, 5, 26, 7, 7, 28, TEAM);
   (void)look;
   return m;
 }
@@ -1068,6 +1070,7 @@ void addArmyArt(ArtOptions& o, const UnitTypeRegistry& types) {
       for (const auto& [biome, bl] : f->biomeLooks) ids.push_back(t.faction + "~" + biome);
     for (const std::string& id : ids) {
       o.used.push_back(t.model + "@" + id);
+      if (t.isStructure()) o.used.push_back(t.model + "_camp@" + id);  // its field-camp form (9.20), where it has one
       if (t.infantry()) {  // the same men dug in
         o.used.push_back(t.model + "_dug@" + id);
         o.used.push_back(t.model + "_bags@" + id);
@@ -1107,6 +1110,16 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
   addStructure(ab, cat, "sandbags", &makeSandbagPiece, nullptr, kFineStructureVoxel);
   addStructure(ab, cat, "wire", &makeWirePiece, nullptr, kFineStructureVoxel);
   addStructure(ab, cat, "traps", &makeHedgehogPiece, nullptr, kFineStructureVoxel);
+  // Field camps (9.20): what an army builds far from home ("camp" in factions.json).
+  addStructure(ab, cat, "yard_camp", &makeCampYard, nullptr, kFineStructureVoxel);
+  addStructure(ab, cat, "power_camp", &makeCampPower, nullptr, kFineStructureVoxel);
+  addStructure(ab, cat, "refinery_camp", &makeCampDepot, nullptr, kFineStructureVoxel);
+  addStructure(ab, cat, "barracks_camp", &makeCampBarracks, nullptr, kFineStructureVoxel);
+  addStructure(ab, cat, "post_office_camp", &makeCampPost, nullptr, kFineStructureVoxel);
+  addStructure(ab, cat, "logistics_warehouse_camp", &makeCampWarehouse, nullptr, kFineStructureVoxel);
+  addStructure(ab, cat, "logistics_office_camp", &makeCampOffice, nullptr, kFineStructureVoxel);
+  addStructure(ab, cat, "factory_camp", &makeCampFactory, nullptr, kFineStructureVoxel);
+  addStructure(ab, cat, "bunker_camp", &makeCampBunker, &makeCampBunkerGun, kFineStructureVoxel);
   {
     // Sandbag walls and wire entanglements join up with their neighbours.
     const VoxelPalette fpal = makePalette(firstLook());

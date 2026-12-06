@@ -2338,16 +2338,18 @@
     {
       "id": "usmc_rifleman",
       "base": "usa_rifleman",
+      "resolve": 30,
       "faction": "usmc",
       "requires": [],
       "health": 110,
-      "cost": 10,
+      "cost": 9,
       "name": "Marine Rifleman",
       "description": "A Marine with the Garand, his helmet in its camouflage cover: trained for the beach and the jungle, and for going forward under fire."
     },
     {
       "id": "usmc_bar_team",
       "base": "usa_bar_team",
+      "resolve": 30,
       "faction": "usmc",
       "requires": [],
       "name": "BAR Team",
@@ -2356,6 +2358,7 @@
     {
       "id": "usmc_mg_team",
       "base": "usa_mg_team",
+      "resolve": 30,
       "faction": "usmc",
       "requires": [],
       "name": ".30 cal Team",
@@ -2364,6 +2367,7 @@
     {
       "id": "usmc_at_team",
       "base": "usa_at_team",
+      "resolve": 30,
       "faction": "usmc",
       "requires": [],
       "name": "Bazooka Team",
@@ -2372,6 +2376,7 @@
     {
       "id": "usmc_flamethrower",
       "base": "gbr_at_team",
+      "resolve": 30,
       "faction": "usmc",
       "model": "flamethrower",
       "requires": [
@@ -2395,6 +2400,7 @@
     {
       "id": "usmc_demolition",
       "base": "gbr_at_team",
+      "resolve": 30,
       "faction": "usmc",
       "model": "satchel",
       "requires": [
@@ -2417,6 +2423,7 @@
     {
       "id": "usmc_engineer",
       "base": "usa_engineer",
+      "resolve": 30,
       "faction": "usmc",
       "requires": [],
       "name": "Pioneer",
@@ -2425,6 +2432,7 @@
     {
       "id": "usmc_sniper",
       "base": "usa_sniper",
+      "resolve": 30,
       "faction": "usmc",
       "requires": [
         "usmc_tower"

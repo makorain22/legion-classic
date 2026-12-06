@@ -339,6 +339,7 @@ one by id like any rule:
 | `doctrine` | How the computer fights with it: `infantryShare`, `waveScale`, `stream`, `fortify` (0-3), `raidSize`, `regroupLoss`, `guns`, `callIns` (0-3, 1 ordinary), `night` (0-3, 9.17: how much sooner it attacks once night or bad weather hides it - where the skirmish's *night and weather* option is on), `weights` - preferences by unit id or model name, on top of each unit's `aiWeight` - and `personalities` (9.20): how often each of the computer's personalities is drawn for this army when the skirmish leaves it to chance, e.g. `{"blitz": 4, "combined": 3, "artillery": 1}` (ids `combined`, `blitz`, `broad_front`, `raider`, `defence`, `artillery`, `infantry`, `air_power`; unlisted ones weigh 1, 0 never). A personality shifts the doctrine a little (Defence in depth digs in more, Air power is keener on call-ins, Raider sends bigger raids, Artillery keeps more guns at home) and decides what it builds and how it fights. |
 | `theme` | Interface colours, `[r, g, b]` or `[r, g, b, a]`: `plate`, `plateDark`, `plateLight`, `inset`, `brass`, `brassDim`, `stencil`, `stencilDim`, `stripe`, `stripeLight`. |
 | `look` | The voxel art (below). |
+| `camp` | Where the army lives under canvas (9.20): biome ids (`["desert"]`) or `"all"`. On maps of those biomes its base buildings are **field camps** - tents, lorries, fuel under camouflage nets, a workshop under a canvas fly, a bunker of sandbags and logs - drawn from `<model>_camp` art (the built-in models `yard`, `power`, `refinery`, `barracks`, `post_office`, `logistics_warehouse`, `logistics_office`, `factory`, `bunker` have it); elsewhere it builds in brick and concrete. Only the look changes: the buildings' rules are the same. Shipped: the US Army, the Marines and the Commonwealth everywhere, Britain everywhere but the desert (Egypt was its old base), Germany in the desert (the Afrika Korps), the Soviet Union in the desert and the tropics, France in the snow, Japan in the desert. `--base-style camp\|fixed` forces either for every army (testing). |
 | `biomeLooks` | Looks for one kind of country (9.18), by biome id (`temperate`, `winter`, `desert`, `tropical`, `urban`): each gives only what differs from `look` there. `{"tropical": {"uniform": [...], "helmetCover": [...]}}` is the US Army's Pacific look. Baked as `<model>@<faction>~<biome>` for the models the army fields, and used on maps of that biome. An army `"base"`d on another inherits them; `"biomeLooks": {"_remove": true}` drops them. |
 
 `look` dresses every built-in model for the army - each one is baked once per
@@ -346,7 +347,8 @@ army as `<model>@<faction>`:
 
 * Colours: `base` (paint), `uniform`, `helmet`, `webbing`, `blanket`, `cap`;
   `camouflage` (two colours laid in patches) or `fade` (plain paint worn in
-  two colours).
+  two colours); `tent` (9.20): the canvas of its field camps (US olive drab,
+  British khaki, Afrika Korps sand), also the garnish of their camouflage nets.
 * `helmetCover` (9.18): two colours of camouflage helmet covers, laid in
   blotches over the helmets (the Marines).
 * Kit: `helmetShape` (`flared`, `round`, `brodie`, `m1`, and since 9.18 `type90` - the Japanese helmet with its star and neck flap), `crewHat` (`cap`,

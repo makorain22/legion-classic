@@ -33,6 +33,11 @@ flat out vec2 vShade;  // ambient occlusion, grain
 out float vLocalZ;     // height above the model's foot, tiles
 flat out float vBlend;
 const vec3 kNormals[6] = vec3[6](vec3(1, 0, 0), vec3(-1, 0, 0), vec3(0, 1, 0), vec3(0, -1, 0), vec3(0, 0, 1), vec3(0, 0, -1));
+vec3 meshNormal(uint c) {
+  if (c < 6u) return kNormals[c];
+  int k = int(c) - 6;
+  return normalize(vec3(float(k / 9 - 1), float((k / 3) % 3 - 1), float(k % 3 - 1)));
+}
 mat3 orient() {
   float cy = cos(iPosYaw.w), sy = sin(iPosYaw.w);
   float cp = cos(iMisc.y), sp = sin(iMisc.y);
@@ -48,7 +53,7 @@ void main() {
   vWorld = iPosYaw.xyz + R * local;
   gl_Position = uViewProj * vec4(vWorld, 1.0);
   vModel = aPos;
-  vNormal = R * kNormals[aInfo.x];
+  vNormal = R * meshNormal(aInfo.x);
   vColor = aColor;
   vTint = iTint;
   vTeam = iTeam.rgb;
@@ -88,6 +93,11 @@ uniform float uShadowOn;
 uniform float uShadowDark;
 out vec4 fragColor;
 const vec3 kNormals[6] = vec3[6](vec3(1, 0, 0), vec3(-1, 0, 0), vec3(0, 1, 0), vec3(0, -1, 0), vec3(0, 0, 1), vec3(0, 0, -1));
+vec3 meshNormal(uint c) {
+  if (c < 6u) return kNormals[c];
+  int k = int(c) - 6;
+  return normalize(vec3(float(k / 9 - 1), float((k / 3) % 3 - 1), float(k % 3 - 1)));
+}
 )" PIONEER_SHADOW_GLSL R"(
 // The ground's colour at a point (the terrain shader's mix, simplified).
 vec3 groundColour(vec2 tile) {
@@ -114,7 +124,7 @@ float bayer4(vec2 p) {
 void main() {
   if (vTint.a < 0.999 && vTint.a <= bayer4(gl_FragCoord.xy)) discard;  // fading: screen-door
   // The voxel this fragment belongs to (the face sits on its outer side).
-  ivec3 v = ivec3(floor(vModel - kNormals[vInfo.x] * 0.5));
+  ivec3 v = ivec3(floor(vModel - meshNormal(vInfo.x) * 0.5));
   // The sprite baker's shading: sun from the upper left, darker near the
   // ground, crowded corners darker, a little grain per voxel.
   float lambert = max(0.0, dot(normalize(vNormal), uLight));

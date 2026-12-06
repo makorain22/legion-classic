@@ -1,6 +1,8 @@
 // Pioneer Engine - the armies as data. See factions.hpp.
 #include "pioneer/sim/factions.hpp"
 
+#include "pioneer/map/map.hpp"
+
 #include "pioneer/sim/ai.hpp"
 
 #include "pioneer/core/content.hpp"
@@ -120,6 +122,24 @@ bool FactionRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
           nlohmann::json merged = d.look;
           merged.merge_patch(part);
           d.biomeLooks.push_back({biome, merged});
+        }
+      }
+      if (f.contains("camp")) {
+        const nlohmann::json& c = f["camp"];
+        if (c.is_string() && c.get<std::string>() == "all") {
+          d.camp = {"all"};
+        } else if (c.is_array()) {
+          for (const auto& b : c) {
+            Biome parsed;
+            if (!b.is_string() || !parseBiome(b.get<std::string>(), parsed)) {
+              error = "faction '" + d.id + "': \"camp\" lists biomes (temperate, winter, desert, tropical, urban) or is \"all\"";
+              return false;
+            }
+            d.camp.push_back(b.get<std::string>());
+          }
+        } else {
+          error = "faction '" + d.id + "': \"camp\" lists biomes (temperate, winter, desert, tropical, urban) or is \"all\"";
+          return false;
         }
       }
     } catch (const nlohmann::json::exception& e) {

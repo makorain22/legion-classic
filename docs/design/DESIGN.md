@@ -708,8 +708,16 @@ recognition flash on vehicles and a roundel in the interface.
      benched both ways round on three maps; armour 20 % faster, user 30 Nov;
      the Panzer IV, the supply drop and strafing repriced; light tanks fight
      with the armour; each army's strengths written down; a band test):
-     seven armies within 0.49-0.53. Still to come: Japan (0.41, unmoved by
-     prices), personalities against each other, the abilities' costs. The
+     seven armies within 0.49-0.53; Japan (0.41) turned out unable to build
+     its own armour (a copied requirement) and with it, and **resolve** for
+     its infantry (user, 6 Dec), stands at 0.51; the personalities balanced
+     against each other. **Field camps** (user, 6 Dec, with pictures of
+     Company of Heroes bases): an army abroad builds under canvas - tents,
+     lorries, fuel under nets, a workshop under a fly, sandbag-and-log
+     bunkers - and one at home or long settled builds in brick and concrete;
+     which is data (factions.json `camp`). **Smoother models** (user, 6 Dec:
+     the jagged edges): staircases of voxels are drawn as the slopes and
+     diagonals they stand for. Still to come: the abilities' costs. The
      shipped skirmish maps with road crossings were made again for the new
      bridges (user, 5 Dec), and the computer uses the spider holes' tunnels.
      Mission balance stays with the last milestone.

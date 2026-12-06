@@ -64,6 +64,15 @@ struct FactionDef {
   // Looks for one kind of country (9.18), by biome id: {"tropical": {...}} - what differs from "look" there
   // (jungle greens in the Pacific). The art bakes each as "<id>~<biome>", which units use on such maps.
   std::vector<std::pair<std::string, nlohmann::json>> biomeLooks;
+  // Where it lives under canvas (9.20): biome ids in which its base is a field
+  // camp - tents, lorries, fuel under nets ("camp": a list, or "all"). Elsewhere
+  // it builds in brick and concrete, as at home or where it has long held the land.
+  std::vector<std::string> camp;
+  bool campsIn(const std::string& biome) const {
+    for (const std::string& b : camp)
+      if (b == biome || b == "all") return true;
+    return false;
+  }
 };
 
 class FactionRegistry {

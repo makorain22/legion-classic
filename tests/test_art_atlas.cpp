@@ -41,4 +41,9 @@ TEST_CASE("art: the shipped armies' sprites fit the atlas, and every unit has ar
     const bool found = cat.units.count(t.model + "@" + t.faction) || cat.units.count(t.model + "@" + first);
     CHECK_MESSAGE(found, t.id << " (" << t.model << ")");
   }
+  // Field camps (9.20): an army's base buildings also come under canvas, in its own look.
+  for (const char* army : {"usa", "gbr", "ger"})
+    for (const char* model : {"yard", "barracks", "factory", "power", "refinery", "post_office", "logistics_warehouse",
+                              "logistics_office", "bunker"})
+      CHECK_MESSAGE(cat.units.count(std::string(model) + "_camp@" + army), model << " for " << army);
 }

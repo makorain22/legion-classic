@@ -164,6 +164,8 @@ VoxelPalette makePalette(const FactionLook& f) {
   p.set(TANK_PAINT_DARK, scale(p.color[TANK_PAINT], 0.75f));
   p.set(CANVAS, {120, 116, 88, 255});
   p.set(CANVAS_DARK, {94, 90, 68, 255});
+  p.set(TENT, f.tent);
+  p.set(TENT_DARK, scale(f.tent, 0.78f));
   p.set(SOOT, {48, 46, 44, 255});
   return p;
 }

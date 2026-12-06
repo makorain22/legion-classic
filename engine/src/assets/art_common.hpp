@@ -46,6 +46,8 @@ enum : uint8_t {
   MARK_BLUE = 89, SKIN_TAN = 90, KEPI_WHITE = 91, ROBE = 92, ROBE_DARK = 93,
   // The Pacific (9.18): helmet covers in two colours, the Japanese star in yellow, flame fuel tanks, LVT grey.
   COVER_A = 94, COVER_B = 95, MARK_YELLOW = 96, FOLIAGE = 97,
+  // Field camps (9.20): each army's tent canvas.
+  TENT = 98, TENT_DARK = 99,
 };
 
 // How each army looks (colours, kit, families of designs) comes from the
@@ -301,6 +303,18 @@ VoxelModel makeRowBrick(const FactionLook&);
 VoxelModel makeRowTimber(const FactionLook&);
 VoxelModel makeRowAdobe(const FactionLook&);
 VoxelModel makeRowAdobeTall(const FactionLook&);
+// Field camps (camp_models.cpp, 24 voxels a tile): the base of an army far
+// from home, baked as "<model>_camp" (9.20).
+VoxelModel makeCampYard(const FactionLook&);
+VoxelModel makeCampPower(const FactionLook&);
+VoxelModel makeCampDepot(const FactionLook&);
+VoxelModel makeCampBarracks(const FactionLook&);
+VoxelModel makeCampPost(const FactionLook&);
+VoxelModel makeCampWarehouse(const FactionLook&);
+VoxelModel makeCampOffice(const FactionLook&);
+VoxelModel makeCampFactory(const FactionLook&);
+VoxelModel makeCampBunker(const FactionLook&);
+VoxelModel makeCampBunkerGun(const FactionLook&);
 // A bridge piece by neighbour mask (24 voxels a tile), stone or timber.
 VoxelModel makeBridgeSpan(int mask, bool wood, int axis = -1);
 

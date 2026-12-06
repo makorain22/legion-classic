@@ -210,8 +210,27 @@ std::string GameScene::firstLookId() const {
 
 // Each unit type's sprites: the art for this map's biome when there is any
 // (winter paint on snow), else the faction's, else the first army's model.
+// Field camps (9.20): an army abroad lives under canvas. factions.json says
+// where ("camp": biomes, or "all"); --base-style forces one style everywhere.
+bool GameScene::campsHere(const std::string& faction) const {
+  if (opt_.baseStyle == "camp") return true;
+  if (opt_.baseStyle == "fixed") return false;
+  const FactionDef* f = types_.factions().get(faction);
+  return f && f->campsIn(biomeId(map_.biome));
+}
+
 bool GameScene::artFor(const UnitTypeDef& t, UnitArt& out) const {
   const std::string biome = std::string("~") + biomeId(map_.biome);
+  if (t.isStructure() && campsHere(t.faction)) {
+    const std::string key = t.model + "_camp@" + t.faction, first = t.model + "_camp@" + firstLookId();
+    for (const std::string& k : {key + biome, key, first + biome, first}) {
+      auto it = art_.units.find(k);
+      if (it != art_.units.end()) {
+        out = it->second;
+        return true;
+      }
+    }
+  }
   const std::string key = t.model + "@" + t.faction;
   const std::string first = t.model + "@" + firstLookId();
   for (const std::string& k : {key + biome, key, first + biome, first}) {

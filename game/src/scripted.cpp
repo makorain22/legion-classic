@@ -439,6 +439,58 @@ void GameScene::runGallery() {
   }
 }
 
+// One army's base laid out as a player might build it, with a squad and a
+// lorry for scale (--base-demo, 9.20): --factions picks the army (the US by
+// default), --biome the country (and so whether it is a field camp), and
+// --base-style camp|fixed forces either look.
+void GameScene::runBaseDemo() {
+  Registry& reg = sim_->registry();
+  const int32_t T = LEPTONS_PER_TILE;
+  if (frame_ == 2) {
+    Command rm;
+    rm.type = CommandType::Remove;
+    for (uint32_t i : reg.pool<CUnit>().entities()) rm.units.push_back(reg.handle(i));
+    sim_->queue(std::move(rm));
+    const Vec2i c = findLand({map_.widthLeptons() / 2, map_.heightLeptons() / 2});
+    galleryAt_ = c;
+    std::string army = opt_.factions.empty() ? "usa" : opt_.factions.substr(0, opt_.factions.find(','));
+    Command sp;
+    sp.type = CommandType::SpawnList;
+    auto put = [&](const std::string& what, float tx, float ty, int facing = 4) {
+      const int t = types_.find(army + "_" + what);
+      if (t < 0) return;
+      sp.spawns.push_back({static_cast<uint16_t>(t), 0, {c.x + static_cast<int32_t>(tx * T), c.y + static_cast<int32_t>(ty * T)}, angleOfFacing(facing), -1});
+    };
+    put("yard", 0, 0);
+    put("barracks", -6.5f, -0.5f);
+    put("factory", 6.5f, 0);
+    put("power", -6, 4);
+    put("depot", -1.5f, 5);
+    put("post", 3, 4.5f);
+    put("warehouse", 7, 4.5f);
+    put("bunker", -10, 1.5f);
+    put("tower", -3, -3.5f);
+    put("air_post", 2.5f, -3.5f);
+    put("mg_nest", 5.5f, -3.5f);
+    put("office", -1.5f, -7.5f);
+    for (int i = 0; i < 4; ++i) put("sandbags", -12.0f, -2.0f + i);
+    for (int i = 0; i < 6; ++i) put("rifleman", 1.5f + (i % 3) * 0.5f, 2.2f + (i / 3) * 0.5f, 12);
+    put("supply_truck", 3.5f, 2.4f, 0);
+    put("medium_tank", 9.5f, -3.0f, 6);
+    sim_->queue(std::move(sp));
+    centerOn(c);
+  }
+  if (frame_ == 3) {
+    Command hold;
+    hold.type = CommandType::SetStance;
+    hold.stance = Stance::HoldFire;
+    for (uint32_t i : reg.pool<CUnit>().entities()) hold.units.push_back(reg.handle(i));
+    sim_->queue(std::move(hold));
+    revealMap_ = true;
+    centerOn(galleryAt_);
+  }
+}
+
 // Two forces meeting head-on in open country, for screenshots of the fighting (--battle-demo).
 void GameScene::runBattleDemo() {
   Registry& reg = sim_->registry();
