@@ -39,6 +39,7 @@ enum class Tool {
   PlaceUnits, SelectUnits,                                     // units
   Artillery, Smite, Heal,                                      // battle ("god") tools
   Area,                                                        // scenario areas (Script tab)
+  Path,                                                        // mission paths, point by point (Mission Maker)
   Count
 };
 
@@ -205,6 +206,9 @@ class Editor {
   void drawPhaseEditor(bool& changed);
   void drawMakerWizard();
   void drawMakerChecks();
+  // The checker's findings about one trigger, phase, wave, goal, path or area, where it is edited, with fix buttons.
+  bool drawIssuesHere(int where, int index);
+  int issueCount(int where, int index) const;
   bool drawTriggerSentences(pioneer::Trigger& t, bool& changed);
   bool lineMenu(bool action, int& pickedType);  // the "+ when..." / "+ then..." menus
   void makerCommit();        // end of frame: a finished script edit becomes an undo step
@@ -266,6 +270,11 @@ class Editor {
   int selectedArea_ = -1;
   bool drawingArea_ = false;
   pioneer::Vec2i areaStart_, areaEnd_;
+  // Dragging the selected area (Mission Maker): 1 moves it, 2..5 pull a corner.
+  int areaDrag_ = 0;
+  pioneer::ScriptArea areaDragFrom_;
+  int selectedPath_ = -1, pathPoint_ = -1;  // the path being drawn and the point being dragged
+  void removePathPoint();
   float godAccum_ = 0;
   uint32_t nextTag_ = 1;
   std::unordered_map<uint32_t, std::weak_ptr<PresenceAction>> pendingTags_;

@@ -34,6 +34,7 @@ enum MakerPage : int { kPageMission = 0, kPageMap, kPagePlaces, kPageStory, kPag
 struct Editor::Maker {
   int page = kPageMission;
   int mapTab = 0;           // Map page: 0 terrain, 1 units, 2 sides (Advanced)
+  int placesTab = 0;        // Places page: 0 areas, 1 paths
   bool simple = true;       // Simple shows the everyday lines; Advanced all of them, and Lua
   bool board = true;        // the phase board is open
   float boardHeight = 230;  // at 100% interface size
@@ -61,6 +62,7 @@ struct Editor::Maker {
   std::unique_ptr<pioneer::MapFile> returnFile;
   pioneer::Vec2f returnCamera;
   int testPhase = 0;
+  int testDifficulty = 1;  // 0 easy, 1 normal, 2 hard
 
   // The checker's findings, refreshed now and then.
   std::vector<pioneer::script::Issue> issues;

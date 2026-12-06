@@ -196,8 +196,37 @@ void Editor::beginUnitStroke() {
   godAccum_ = 1000.0f;  // fire on the first frame
   heal_ = {};
   if (tool_ == Tool::Area) {
-    drawingArea_ = true;
     areaStart_ = areaEnd_ = {at.x >> LEPTON_SHIFT, at.y >> LEPTON_SHIFT};
+    // In the Mission Maker the selected area can be grabbed: by a corner to
+    // resize it, anywhere inside to move it. Elsewhere a drag draws a new one.
+    areaDrag_ = 0;
+    const ScenarioScript& s = scene_.scenario();
+    if (maker_ && selectedArea_ >= 0 && selectedArea_ < static_cast<int>(s.areas.size())) {
+      const ScriptArea& a = s.areas[static_cast<size_t>(selectedArea_)];
+      const Vec2i t = areaStart_;
+      const Vec2i corners[4] = {{a.x0, a.y0}, {a.x1, a.y0}, {a.x1, a.y1}, {a.x0, a.y1}};
+      for (int k = 0; k < 4 && !areaDrag_; ++k)
+        if (std::abs(t.x - corners[k].x) <= 1 && std::abs(t.y - corners[k].y) <= 1) areaDrag_ = 2 + k;
+      if (!areaDrag_ && a.contains(t.x, t.y)) areaDrag_ = 1;
+      areaDragFrom_ = a;
+    }
+    drawingArea_ = areaDrag_ == 0;
+    return;
+  }
+  if (tool_ == Tool::Path) {
+    // Grab a point of the path being drawn, or add one where you click.
+    ScenarioScript& s = scene_.scenario();
+    pathPoint_ = -1;
+    if (selectedPath_ < 0 || selectedPath_ >= static_cast<int>(s.paths.size())) return;
+    MissionPath& p = s.paths[static_cast<size_t>(selectedPath_)];
+    const Vec2i t{at.x >> LEPTON_SHIFT, at.y >> LEPTON_SHIFT};
+    for (int k = 0; k < static_cast<int>(p.points.size()); ++k)
+      if (std::abs(p.points[static_cast<size_t>(k)].x - t.x) <= 1 && std::abs(p.points[static_cast<size_t>(k)].y - t.y) <= 1) pathPoint_ = k;
+    if (pathPoint_ < 0) {
+      p.points.push_back(t);
+      pathPoint_ = static_cast<int>(p.points.size()) - 1;
+      scene_.scenarioChanged();
+    }
     return;
   }
   if (tool_ != Tool::PlaceUnits) return;
@@ -265,10 +294,49 @@ void Editor::applyUnitBrush(Vec2f c, float dt) {
   spawnFor(placing_, first);
 }
 
+void Editor::removePathPoint() {
+  ScenarioScript& s = scene_.scenario();
+  if (selectedPath_ < 0 || selectedPath_ >= static_cast<int>(s.paths.size())) return;
+  MissionPath& p = s.paths[static_cast<size_t>(selectedPath_)];
+  const Vec2f g = scene_.groundAt(scene_.mouse());
+  const Vec2i t{static_cast<int32_t>(g.x) >> LEPTON_SHIFT, static_cast<int32_t>(g.y) >> LEPTON_SHIFT};
+  for (size_t k = 0; k < p.points.size(); ++k)
+    if (std::abs(p.points[k].x - t.x) <= 1 && std::abs(p.points[k].y - t.y) <= 1) {
+      p.points.erase(p.points.begin() + static_cast<std::ptrdiff_t>(k));
+      scene_.scenarioChanged();
+      if (maker_) makerEdited();
+      return;
+    }
+}
+
 void Editor::endUnitStroke() {
+  if (tool_ == Tool::Path) {
+    pathPoint_ = -1;
+    if (maker_) makerEdited();
+    return;
+  }
+  if (areaDrag_) {
+    areaDrag_ = 0;
+    if (maker_) makerEdited();
+    return;
+  }
   if (drawingArea_) {
     drawingArea_ = false;
     ScenarioScript& s = scene_.scenario();
+    if (maker_ && std::abs(areaEnd_.x - areaStart_.x) <= 1 && std::abs(areaEnd_.y - areaStart_.y) <= 1) {
+      // A click, not a drag: pick the area under it (the smallest, so nested ones can be reached).
+      int pick = -1, best = INT32_MAX;
+      for (int i = 0; i < static_cast<int>(s.areas.size()); ++i) {
+        const ScriptArea& a = s.areas[static_cast<size_t>(i)];
+        const int size = (a.x1 - a.x0 + 1) * (a.y1 - a.y0 + 1);
+        if (a.contains(areaStart_.x, areaStart_.y) && size < best) {
+          best = size;
+          pick = i;
+        }
+      }
+      selectedArea_ = pick;
+      return;
+    }
     ScriptArea a;
     a.name = "Area " + std::to_string(s.areas.size() + 1);
     a.x0 = std::min(areaStart_.x, areaEnd_.x);
@@ -278,7 +346,8 @@ void Editor::endUnitStroke() {
     s.areas.push_back(a);
     selectedArea_ = static_cast<int>(s.areas.size()) - 1;
     scene_.scenarioChanged();
-    tool_ = Tool::SelectUnits;
+    if (maker_) makerEdited();
+    else tool_ = Tool::SelectUnits;  // the Mission Maker keeps the tool: the new area can be dragged at once
     return;
   }
   if (placing_ && !placing_->specs.empty()) {

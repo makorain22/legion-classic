@@ -101,3 +101,66 @@ TEST_CASE("Mission Maker: a test from a later phase runs the phases before it an
   CHECK(b0.sim->missionPhase() == 0);
   CHECK(b0.sim->goalState(0) == 1);
 }
+
+TEST_CASE("Mission Maker: the checker says where a problem is, and one click fixes the common ones") {
+  Rules R;
+  ScenarioScript s;
+  s.areas.push_back({"Bridge", 10, 10, 14, 14});
+  s.areas.push_back({"Far", 120, 120, 140, 140});  // beyond a 128-tile map
+  Trigger off;
+  off.name = "Dormant";
+  off.enabled = false;
+  off.conditions.push_back(script::makeCondition(CondType::Always));
+  off.actions.push_back(script::makeAction(ActionType::Message));
+  s.triggers.push_back(off);
+  Trigger bare;
+  bare.name = "Nothing to wait for";
+  bare.actions.push_back(script::makeAction(ActionType::Message));
+  s.triggers.push_back(bare);
+  MissionWave w;
+  w.name = "Raiders";
+  w.area = 0;
+  w.target = 0;
+  w.units.push_back({R.types.find("rus_rifleman"), {2, 3, 4}});
+  w.times = 3;
+  s.waves.push_back(w);
+  MissionGoal g;
+  g.type = "reach";
+  g.text = "Reach the bridge";
+  g.area = 0;
+  s.goals.push_back(g);
+  Map map(128, 128);
+  map.recomputeInfo();
+  script::CheckContext ctx;
+  ctx.types = &R.types;
+  ctx.map = &map;
+  auto find = [&](script::Issue::Fix f) {
+    for (const script::Issue& i : script::check(s, ctx))
+      if (i.fix == f) return i;
+    return script::Issue{};
+  };
+  const script::Issue on = find(script::Issue::SwitchOn);
+  CHECK(on.where == script::Issue::InTrigger);
+  CHECK(on.index == 0);
+  CHECK(find(script::Issue::AddAlways).index == 1);
+  const script::Issue send = find(script::Issue::SendWave);
+  CHECK(send.where == script::Issue::InWave);
+  CHECK(send.index == 0);
+  CHECK(find(script::Issue::WaveInterval).index == 0);
+  const script::Issue edge = find(script::Issue::AreaOnMap);
+  CHECK(edge.where == script::Issue::InArea);
+  CHECK(edge.index == 1);
+  CHECK(find(script::Issue::AddVictory).fix == script::Issue::AddVictory);
+  // Every fix applies, and the problem is gone afterwards.
+  for (script::Issue::Fix f : {script::Issue::SwitchOn, script::Issue::AddAlways, script::Issue::SendWave, script::Issue::WaveInterval,
+                               script::Issue::AreaOnMap, script::Issue::AddVictory}) {
+    INFO(script::fixLabel(f));
+    const script::Issue i = find(f);
+    REQUIRE(i.fix == f);
+    CHECK(script::applyFix(s, i));
+    CHECK(find(f).fix == script::Issue::None);
+  }
+  CHECK(s.triggers[0].enabled);
+  CHECK(s.areas[1].x1 == 127);
+  CHECK(s.waves[0].interval == 60);
+}

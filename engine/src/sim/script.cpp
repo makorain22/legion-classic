@@ -271,6 +271,7 @@ nlohmann::json scriptToJson(const ScenarioScript& s, const UnitTypeRegistry* typ
                      {"on_fail", actionsToJson(g.onFail, types)}});
   }
   if (!s.lua.empty()) j["lua"] = s.lua;
+  if (!s.computerFollowsDifficulty) j["computer_follows_difficulty"] = false;  // written only when off: older maps unchanged
   if (!s.defaultEnvironment())
     j["environment"] = {{"time", formatTimeOfDay(s.startMinute)}, {"clock", s.clockRate},
                         {"weather", weatherId(static_cast<Weather>(s.startWeather))}};
@@ -373,6 +374,7 @@ ScenarioScript scriptFromJson(const nlohmann::json& j, const UnitTypeRegistry* t
       s.goals.push_back(std::move(g));
     }
     s.lua = j.value("lua", std::string());
+    s.computerFollowsDifficulty = j.value("computer_follows_difficulty", true);
     if (j.contains("environment") && j["environment"].is_object()) {
       const Json& e = j["environment"];
       int minute = 12 * 60;

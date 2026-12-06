@@ -48,6 +48,33 @@ void Editor::renderAreas(SpriteRenderer& r) {
   if (drawingArea_)
     outline(std::min(areaStart_.x, areaEnd_.x), std::min(areaStart_.y, areaEnd_.y), std::max(areaStart_.x, areaEnd_.x),
             std::max(areaStart_.y, areaEnd_.y), rgba8(255, 255, 255));
+  // The Mission Maker: the selected area's corners can be grabbed, and paths are drawn point by point.
+  if (!maker_) return;
+  auto dot = [&](float lx, float ly, float size, uint32_t col) {
+    const Vec2f p = scene_.groundToScreenWorld(lx, ly);
+    r.rect(std::floor(p.x - size / 2), std::floor(p.y - size / 2), size, size, col);
+  };
+  if (tool_ == Tool::Area && selectedArea_ >= 0 && selectedArea_ < static_cast<int>(s.areas.size())) {
+    const ScriptArea& a = s.areas[static_cast<size_t>(selectedArea_)];
+    for (const Vec2i c : {Vec2i{a.x0, a.y0}, Vec2i{a.x1, a.y0}, Vec2i{a.x1, a.y1}, Vec2i{a.x0, a.y1}})
+      dot(c.x * 256.0f + 128, c.y * 256.0f + 128, 7, rgba8(255, 240, 180));
+  }
+  for (int i = 0; i < static_cast<int>(s.paths.size()); ++i) {
+    const MissionPath& p = s.paths[static_cast<size_t>(i)];
+    const bool sel = i == selectedPath_;
+    const uint32_t col = sel ? rgba8(140, 220, 255) : rgba8(90, 150, 190, 200);
+    const size_t n = p.points.size();
+    for (size_t k = 0; k + 1 < n + (p.loop && n > 2 ? 1 : 0); ++k) {
+      const Vec2i a = p.points[k], b = p.points[(k + 1) % n];
+      const float ax = a.x * 256.0f + 128, ay = a.y * 256.0f + 128, bx = b.x * 256.0f + 128, by = b.y * 256.0f + 128;
+      const int steps = std::max(2, static_cast<int>(std::hypot(bx - ax, by - ay) / 64.0f));
+      for (int j = 0; j <= steps; ++j) {
+        const float t = static_cast<float>(j) / steps;
+        dot(ax + (bx - ax) * t, ay + (by - ay) * t, sel ? 3 : 2, col);
+      }
+    }
+    for (size_t k = 0; k < n; ++k) dot(p.points[k].x * 256.0f + 128, p.points[k].y * 256.0f + 128, sel ? 8 : 5, col);
+  }
 }
 
 void Editor::drawAreaLabels() {
@@ -59,6 +86,18 @@ void Editor::drawAreaLabels() {
     const Vec2f p = scene_.camera().worldToScreen(w);
     const uint32_t c = areaColor(i, i == selectedArea_);
     dl->AddText(ImVec2(p.x - 10, p.y - 18), (c & 0x00FFFFFFu) | 0xFF000000u, a.name.c_str());
+  }
+  if (!maker_) return;
+  for (int i = 0; i < static_cast<int>(s.paths.size()); ++i) {
+    const MissionPath& path = s.paths[static_cast<size_t>(i)];
+    const bool sel = i == selectedPath_;
+    for (size_t k = 0; k < path.points.size(); ++k) {
+      if (!sel && k > 0) break;
+      const Vec2f w = scene_.groundToScreenWorld(path.points[k].x * 256.0f + 128, path.points[k].y * 256.0f + 128);
+      const Vec2f p = scene_.camera().worldToScreen(w);
+      const std::string label = k == 0 ? path.name + (sel ? "  1" : "") : std::to_string(k + 1);
+      dl->AddText(ImVec2(p.x + 6, p.y - 16), sel ? IM_COL32(150, 225, 255, 255) : IM_COL32(110, 170, 210, 220), label.c_str());
+    }
   }
 }
 

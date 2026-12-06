@@ -108,9 +108,10 @@ void Editor::makerDemo(int kind, int trigger) {
   mk_->wizTitle = missionKindInfo(static_cast<MissionKind>(mk_->wizKind)).name;
   mk_->wizBriefing.clear();
   createFromWizard();
-  if (trigger >= 0) {
+  if (trigger >= 0) {  // for screenshots: this trigger, wave, goal and path chosen
     mk_->page = kPageStory;
-    mk_->trigger = trigger;
+    mk_->trigger = mk_->wave = mk_->goal = selectedPath_ = trigger;
+    mk_->placesTab = 1;
   }
 }
 
@@ -169,7 +170,9 @@ void Editor::startMakerTest(int fromPhase) {
   makerTesting_ = true;
   keepHistory_ = true;
   scene_.setNextStartPhase(mk_->testPhase);
+  scene_.setNextDifficulty(mk_->testDifficulty);
   scene_.replaceWorld(std::move(f), true);
+  scene_.setNextDifficulty(-1);
   active_ = false;
   scene_.setPaused(false);
   scene_.setSpeed(1.0f);
@@ -226,6 +229,7 @@ void Editor::drawMissionMaker() {
   drawMakerWizard();
   drawMakerChecks();
   if (changed) mk_->dirty = true;
+  if (mk_->dirty && mk_->sinceCheck < 0) mk_->sinceCheck = 0;  // check again two seconds after the edits stop
   makerCommit();
   makerAutosave(ImGui::GetIO().DeltaTime);
   // The checker runs every few seconds while things change.
@@ -322,18 +326,24 @@ void Editor::drawMakerTopBar() {
   if (ImGui::IsItemHovered())
     ImGui::SetTooltip("Play the mission from the start, as a player would. F2 or the bar on top brings you back\n"
                       "to the Mission Maker exactly as you left it.");
-  if (!s.phases.empty()) {
-    ImGui::SameLine(0, 2);
-    if (ImGui::Button(ICON_CHEVRON_DOWN "##testfrom")) ImGui::OpenPopup("##testfrom");
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Test from a later phase");
-    if (ImGui::BeginPopup("##testfrom")) {
+  ImGui::SameLine(0, 2);
+  if (ImGui::Button(ICON_CHEVRON_DOWN "##testfrom")) ImGui::OpenPopup("##testfrom");
+  if (ImGui::IsItemHovered()) ImGui::SetTooltip("Test on another difficulty, or from a later phase");
+  if (ImGui::BeginPopup("##testfrom")) {
+    ImGui::TextUnformatted("Play it on");
+    for (int d = 0; d < 3; ++d) {
+      ImGui::SameLine();
+      ImGui::RadioButton(d == 0 ? "easy" : d == 1 ? "normal" : "hard", &mk_->testDifficulty, d);
+    }
+    if (!s.phases.empty()) {
+      ImGui::Separator();
       ImGui::TextDisabled("Test from a phase: the phases before it run their\nopening actions at once and their goals count as met.");
       for (int p = 0; p < static_cast<int>(s.phases.size()); ++p) {
-        const std::string label = std::to_string(p + 1) + ". " + s.phases[static_cast<size_t>(p)].name;
+        const std::string label = std::string(ICON_PLAY " ") + std::to_string(p + 1) + ". " + s.phases[static_cast<size_t>(p)].name;
         if (ImGui::MenuItem(label.c_str())) startMakerTest(p);
       }
-      ImGui::EndPopup();
     }
+    ImGui::EndPopup();
   }
 
   // The checker.
@@ -512,6 +522,19 @@ void Editor::drawMakerMissionPage(bool& changed) {
                      "'the computer playing ... may build' on the Story page.");
   ImGui::PopStyleColor();
 
+  ImGui::SeparatorText("Difficulty");
+  ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+  ImGui::TextWrapped("Players choose easy, normal or hard. Waves bring the numbers you set for each (Waves page); "
+                     "'units appear' lines marked 'scale with difficulty' bring 70%% on easy and 135%% on hard.");
+  ImGui::PopStyleColor();
+  bool follows = scene_.scenario().computerFollowsDifficulty;
+  if (ImGui::Checkbox("Enemy computers also play a step easier or harder", &follows)) {
+    scene_.scenario().computerFollowsDifficulty = follows;
+    changed = true;
+  }
+  if (ImGui::IsItemHovered())
+    ImGui::SetTooltip("Off (the default for new missions): the difficulty is done once, by the numbers of units.\n"
+                      "On: on hard the enemy computers also play one level harder, on easy one level easier.");
   changed |= drawSkySettings(scene_.scenario());
 }
 
@@ -544,52 +567,117 @@ void Editor::drawMakerMapPage() {
   }
 }
 
-// --- The Places page ---------------------------------------------------------------
-void Editor::drawMakerPlacesPage(bool& changed) {
-  drawAreaPage(changed);
-}
-
-void Editor::drawMakerWavesPage(bool& changed) {
-  (void)changed;
-  ImGui::TextWrapped("Waves are reinforcements and attacks that arrive together.");
-}
-
 void Editor::drawMakerCampaignPage() {
   ImGui::TextWrapped("Put your missions together into a campaign and export it as a pack.");
 }
 
 // --- The checker ---------------------------------------------------------------------
+int Editor::issueCount(int where, int index) const {
+  if (!mk_) return 0;
+  int n = 0;
+  for (const script::Issue& i : mk_->issues) n += i.where == where && i.index == index && i.severity != script::Issue::Note;
+  return n;
+}
+
+bool Editor::drawIssuesHere(int where, int index) {
+  bool changed = false;
+  for (size_t k = 0; k < mk_->issues.size(); ++k) {
+    const script::Issue& i = mk_->issues[k];
+    if (i.where != where || i.index != index) continue;
+    ImGui::PushID(static_cast<int>(k) + 5000);
+    const ImVec4 col = i.severity == script::Issue::Error ? ImVec4(1, 0.45f, 0.35f, 1)
+                       : i.severity == script::Issue::Warning ? ImVec4(0.95f, 0.75f, 0.35f, 1)
+                                                              : ImVec4(0.6f, 0.6f, 0.6f, 1);
+    ImGui::PushStyleColor(ImGuiCol_Text, col);
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - (i.fix ? ui::px(150) : 0));
+    ImGui::TextWrapped("%s %s", i.severity == script::Issue::Error ? ICON_CIRCLE_X : i.severity == script::Issue::Warning ? ICON_TRIANGLE_ALERT : ICON_INFO,
+                       i.text.c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::PopStyleColor();
+    if (i.fix) {
+      ImGui::SameLine(ImGui::GetContentRegionAvail().x - ui::px(140) + ImGui::GetCursorPosX());
+      if (ImGui::SmallButton(script::fixLabel(i.fix)) && script::applyFix(scene_.scenario(), i)) {
+        changed = true;
+        mk_->dirty = true;
+        mk_->sinceCheck = 99;
+      }
+    }
+    ImGui::PopID();
+  }
+  return changed;
+}
+
 void Editor::drawMakerChecks() {
   if (!mk_->showChecks) return;
   const ImGuiIO& io = ImGui::GetIO();
-  ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - ui::px(470), topBarHeight() + 8), ImGuiCond_Appearing);
-  ImGui::SetNextWindowSize(ImVec2(ui::px(460), ui::px(360)), ImGuiCond_Appearing);
+  ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - ui::px(520), topBarHeight() + 8), ImGuiCond_Appearing);
+  ImGui::SetNextWindowSize(ImVec2(ui::px(510), ui::px(380)), ImGuiCond_Appearing);
   if (!ImGui::Begin(ICON_TRIANGLE_ALERT " Problems###makerchecks", &mk_->showChecks)) {
     ImGui::End();
     return;
   }
-  const ScenarioScript& s = scene_.scenario();
+  ImGui::TextDisabled("Found as you work. 'Show' takes you to the place; some can be fixed with one click.");
   if (mk_->issues.empty()) ImGui::TextColored(ImVec4(0.55f, 0.85f, 0.5f, 1), ICON_CIRCLE_CHECK " The checker found nothing wrong.");
+  const ScenarioScript& s = scene_.scenario();
   for (size_t k = 0; k < mk_->issues.size(); ++k) {
-    const script::Issue& i = mk_->issues[k];
+    const script::Issue i = mk_->issues[k];
     ImGui::PushID(static_cast<int>(k));
     const ImVec4 col = i.severity == script::Issue::Error ? ImVec4(1, 0.45f, 0.35f, 1)
                        : i.severity == script::Issue::Warning ? ImVec4(0.95f, 0.75f, 0.35f, 1)
                                                               : ImVec4(0.6f, 0.6f, 0.6f, 1);
     ImGui::TextColored(col, "%s", i.severity == script::Issue::Error ? ICON_CIRCLE_X : i.severity == script::Issue::Warning ? ICON_TRIANGLE_ALERT : ICON_INFO);
     ImGui::SameLine();
-    ImGui::PushTextWrapPos(ImGui::GetContentRegionAvail().x - ui::px(60) + ImGui::GetCursorPosX());
-    if (i.trigger >= 0 && i.trigger < static_cast<int>(s.triggers.size()))
+    const float buttons = ui::px(i.fix ? 200 : 54);
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - buttons);
+    if (i.where == script::Issue::InTrigger && i.trigger >= 0 && i.trigger < static_cast<int>(s.triggers.size()))
       ImGui::TextWrapped("'%s': %s", s.triggers[static_cast<size_t>(i.trigger)].name.c_str(), i.text.c_str());
     else
       ImGui::TextWrapped("%s", i.text.c_str());
     ImGui::PopTextWrapPos();
-    if (i.trigger >= 0 && i.trigger < static_cast<int>(s.triggers.size())) {
-      ImGui::SameLine(ImGui::GetContentRegionAvail().x - ui::px(50) + ImGui::GetCursorPosX());
-      if (ImGui::SmallButton("Show")) {
-        mk_->page = kPageStory;
-        mk_->trigger = i.trigger;
-        mk_->storyPhase = -2;
+    ImGui::SameLine(ImGui::GetContentRegionAvail().x - buttons + ImGui::GetCursorPosX() + ui::px(6));
+    if (i.where != script::Issue::InScript && ImGui::SmallButton("Show")) {
+      switch (i.where) {
+        case script::Issue::InTrigger:
+          mk_->page = kPageStory;
+          mk_->trigger = i.index;
+          mk_->storyPhase = -2;
+          break;
+        case script::Issue::InPhase:
+          mk_->phase = i.index;
+          mk_->editPhase = true;
+          mk_->board = true;
+          break;
+        case script::Issue::InWave:
+          mk_->page = kPageWaves;
+          mk_->wave = i.index;
+          break;
+        case script::Issue::InGoal:
+          mk_->page = kPageGoals;
+          mk_->goal = i.index;
+          break;
+        case script::Issue::InPath:
+          mk_->page = kPagePlaces;
+          mk_->placesTab = 1;
+          selectedPath_ = i.index;
+          break;
+        case script::Issue::InArea:
+          mk_->page = kPagePlaces;
+          mk_->placesTab = 0;
+          selectedArea_ = i.index;
+          if (i.index >= 0 && i.index < static_cast<int>(s.areas.size())) {
+            const ScriptArea& a = s.areas[static_cast<size_t>(i.index)];
+            scene_.centerOn({(a.x0 + a.x1) * 128, (a.y0 + a.y1) * 128});
+          }
+          break;
+        default:
+          break;
+      }
+    }
+    if (i.fix) {
+      ImGui::SameLine();
+      if (ImGui::SmallButton(script::fixLabel(i.fix)) && script::applyFix(scene_.scenario(), i)) {
+        mk_->dirty = true;
+        mk_->sinceCheck = 99;
       }
     }
     ImGui::PopID();

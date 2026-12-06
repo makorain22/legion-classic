@@ -314,10 +314,14 @@ struct ScenarioScript {
   int32_t startMinute = 12 * 60;  // minutes after midnight
   int32_t clockRate = 0;          // the day runs this many times as fast as the battle (0: the clock stands still)
   uint8_t startWeather = 0;       // a Weather
+  // Difficulty, done once (9.21): on easy and hard, waves and scaled spawns
+  // already bring fewer or more units. Whether enemy computers also play a step
+  // easier or harder on top of that ("computer_follows_difficulty").
+  bool computerFollowsDifficulty = true;
   bool defaultEnvironment() const { return startMinute == 12 * 60 && clockRate == 0 && startWeather == 0; }
   bool empty() const {
     return areas.empty() && triggers.empty() && phases.empty() && paths.empty() && waves.empty() && goals.empty() && sequences.empty() &&
-           lua.empty() && defaultEnvironment();
+           lua.empty() && defaultEnvironment() && computerFollowsDifficulty;
   }
 };
 

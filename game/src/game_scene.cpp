@@ -1,4 +1,6 @@
 #include "game_scene.hpp"
+#include "pioneer/core/bytes.hpp"
+#include "pioneer/sim/savefile.hpp"
 #include "net_game.hpp"
 
 #include "encyclopedia.hpp"
@@ -409,14 +411,21 @@ void GameScene::replaceWorld(MapFile&& file, bool keepCamera) {
   for (size_t i = 0; i < file.players.size() && i < players_.size(); ++i) players_[i] = file.players[i];
   if (nextDifficulty_ >= 0) {
     // A campaign mission at the chosen difficulty: the script's scaled
-    // reinforcements follow it, and enemy computers play a step easier or harder.
+    // reinforcements follow it, and enemy computers play a step easier or
+    // harder, unless the mission says they don't (9.21: difficulty done once).
     sim_->setMissionDifficulty(static_cast<uint8_t>(nextDifficulty_));
+    bool computerFollows = true;
+    if (!file.scriptJson.empty()) {
+      const nlohmann::json sj = nlohmann::json::parse(file.scriptJson, nullptr, false);
+      if (sj.is_object()) computerFollows = sj.value("computer_follows_difficulty", true);
+    }
+    const int shift = computerFollows ? nextDifficulty_ - 1 : 0;  // off: the computers keep the level the mission gives them
     uint8_t humanTeam = 255;
     for (const PlayerSetup& p : players_)
       if (p.active && p.human && humanTeam == 255) humanTeam = p.team;
     for (PlayerSetup& p : players_)
       if (p.active && !p.human && p.team != humanTeam)
-        p.difficulty = static_cast<uint8_t>(std::clamp(static_cast<int>(p.difficulty) + nextDifficulty_ - 1, 0, 2));
+        p.difficulty = static_cast<uint8_t>(std::clamp(static_cast<int>(p.difficulty) + shift, 0, 2));
   }
   applyPlayers();
   // Command the first human side (or keep the current one when it's still in play).
@@ -508,6 +517,15 @@ void GameScene::replaceWorld(MapFile&& file, bool keepCamera) {
     }
   if (editor_) editor_->onWorldReplaced();
   if (sidebar_) sidebar_->cancel();
+  if (!restoringCheckpoint_) {
+    checkpoint_.clear();
+    checkpointPhase_ = -1;
+    // Begun at a later phase (a Mission Maker test): that is the first checkpoint.
+    const int ph = sim_->missionPhase();
+    if (mode_ == Mode::Game && ph > 0 && ph < static_cast<int>(scenario_.phases.size()))
+      takeCheckpoint(ph, scenario_.phases[static_cast<size_t>(ph)].name);
+  }
+  lostMission_ = false;
   chutes_.clear();
   brokeShownAt_ = -100.0f;
   photoMode_ = false;
@@ -2135,6 +2153,7 @@ void GameScene::announce(const SimEvent& ev) {
     case EventType::PhaseChanged:
       // (The chapter card belongs to the cutscene tools of 9.22; for now the phase is announced in a line.)
       if (mode_ != Mode::Menu && ev.amount > 0 && !ev.text.empty()) showStatus(ev.text, 5.0f);
+      if (mode_ == Mode::Game && ev.amount > 0) takeCheckpoint(ev.amount, ev.text);
       PNR_INFO_CH(Script, "Phase %d: %s", ev.amount, ev.text.c_str());
       break;
     case EventType::WaveArrived:
@@ -2143,7 +2162,10 @@ void GameScene::announce(const SimEvent& ev) {
     case EventType::PlayerWon:
       if (mode_ == Mode::Menu) break;
       banner_ = sim_->allied(ev.owner, player_) ? "VICTORY" : players_[ev.owner].name + " wins";
-      if (!sim_->allied(ev.owner, player_) && players_[player_].human) banner_ = "DEFEAT";
+      if (!sim_->allied(ev.owner, player_) && players_[player_].human) {
+        banner_ = "DEFEAT";
+        lostMission_ = true;
+      }
       bannerTime_ = 8;
       if (audio_ && mode_ == Mode::Game) audio_->endOfBattle(sim_->allied(ev.owner, player_));
       if (mode_ == Mode::Game) missionOver(sim_->allied(ev.owner, player_));
@@ -2160,7 +2182,10 @@ void GameScene::announce(const SimEvent& ev) {
       bool scripted = false;
       for (const Trigger& t : scenario_.triggers)
         for (const Action& a : t.actions) scripted = scripted || a.type == ActionType::Victory;
-      if (ev.owner == player_) banner_ = "DEFEAT";
+      if (ev.owner == player_) {
+        banner_ = "DEFEAT";
+        lostMission_ = true;
+      }
       else if (!enemiesLeft && !scripted && !sim_->playerState(player_).defeated) banner_ = "VICTORY";
       else if (scripted && ev.owner != player_) {
         banner_.clear();  // the enemy's last wave is gone, not the enemy
@@ -2910,6 +2935,7 @@ void GameScene::onImGui() {
   drawSubtitles();
   if (net_ && mode_ == Mode::Game) net_->drawOverlay();
   drawDebrief();
+  drawDefeatOptions();
   if (mode_ != Mode::Menu && !sim_->hint(player_).empty()) {
     const ImGuiIO& io = ImGui::GetIO();
     const float w = std::min(520.0f, io.DisplaySize.x - sidebarWidth() - 40);
@@ -2998,6 +3024,14 @@ void GameScene::drawDebrief() {
       menus_->openBriefing(id, next);
     }
   }
+  if (!won && !checkpoint_.empty()) {
+    const std::string label = "Restart from the checkpoint: phase " + std::to_string(checkpointPhase_ + 1);
+    if (ImGui::Button(label.c_str(), ImVec2(-1, 30))) {
+      restartFromCheckpoint();
+      ImGui::End();
+      return;
+    }
+  }
   if (!won && ImGui::Button("Try again", ImVec2(-1, 30))) {
     restart();
     ImGui::End();
@@ -3008,6 +3042,86 @@ void GameScene::drawDebrief() {
     menus_->openCampaign(id);
   }
   if (ImGui::Button("Stay on the battlefield", ImVec2(-1, 26))) missionResult_ = 3;
+  ImGui::End();
+}
+
+// --- Checkpoints (9.21) -----------------------------------------------------------
+void GameScene::takeCheckpoint(int phase, const std::string& name) {
+  if (online() || !sim_) return;
+  SaveFile f;
+  f.metaJson = metaJson(map_.name + ", phase " + std::to_string(phase + 1));
+  f.mapBytes = encodeMap(map_, {}, playerList(), scenarioJson());
+  ByteWriter w;
+  sim_->saveState(w);
+  f.stateBytes = std::move(w.bytes());
+  checkpoint_ = encodeSaveFile(f, false);
+  checkpointPhase_ = phase;
+  checkpointName_ = name;
+  PNR_INFO("Checkpoint at phase %d (%s), %zu bytes", phase + 1, name.c_str(), checkpoint_.size());
+}
+
+bool GameScene::restartFromCheckpoint() {
+  if (checkpoint_.empty()) return false;
+  SaveFile f;
+  std::string err;
+  if (!decodeSaveFile(checkpoint_, f, false, err)) {
+    PNR_WARN("Checkpoint unreadable: %s", err.c_str());
+    return false;
+  }
+  // The campaign mission (or scenario) being played stays the same.
+  const std::string campaign = campaignId_, scenario = lastScenarioPath_, path = currentMapPath_;
+  const int mission = missionIndex_;
+  const std::vector<uint8_t> keep = checkpoint_;
+  restoringCheckpoint_ = true;
+  const bool ok = loadFromSave(f, false, err);
+  restoringCheckpoint_ = false;
+  if (!ok) {
+    PNR_WARN("Checkpoint failed to load: %s", err.c_str());
+    return false;
+  }
+  checkpoint_ = keep;
+  campaignId_ = campaign;
+  missionIndex_ = mission;
+  lastScenarioPath_ = scenario;
+  currentMapPath_ = path;
+  missionResult_ = 0;
+  lostMission_ = false;
+  banner_.clear();
+  bannerTime_ = 0;
+  paused_ = false;
+  showStatus("Back at the checkpoint: phase " + std::to_string(checkpointPhase_ + 1) + ", " + checkpointName_, 4);
+  return true;
+}
+
+// Beaten: start the phase again, or the whole mission.
+void GameScene::drawDefeatOptions() {
+  if (mode_ != Mode::Game || !lostMission_ || bannerTime_ > 0 || menus_->wantsInput() || online()) return;
+  if (currentCampaign() && missionIndex_ >= 0) return;  // the debriefing offers them
+  if (scenario_.empty()) return;                        // a skirmish: nothing to go back to
+  const ImGuiIO& io = ImGui::GetIO();
+  ImGui::SetNextWindowPos(ImVec2((io.DisplaySize.x - sidebarWidth()) * 0.5f, io.DisplaySize.y * 0.4f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+  ImGui::SetNextWindowSize(ImVec2(440, 0));
+  ImGui::SetNextWindowBgAlpha(0.92f);
+  ImGui::Begin("##defeat", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove);
+  ImGui::TextColored(ImVec4(1, 0.5f, 0.4f, 1), "MISSION FAILED");
+  ImGui::TextUnformatted(map_.name.c_str());
+  ImGui::Separator();
+  if (!checkpoint_.empty()) {
+    const std::string label = "Restart from the checkpoint: phase " + std::to_string(checkpointPhase_ + 1) + ", " + checkpointName_;
+    if (ImGui::Button(label.c_str(), ImVec2(-1, 30))) {
+      restartFromCheckpoint();
+      ImGui::End();
+      return;
+    }
+  }
+  if (editor_->makerTesting()) {
+    if (ImGui::Button("Back to the Mission Maker", ImVec2(-1, 26))) editor_->endMakerTest();
+  } else if (ImGui::Button("Restart the mission", ImVec2(-1, 26))) {
+    restart();
+    ImGui::End();
+    return;
+  }
+  if (ImGui::Button("Stay on the battlefield", ImVec2(-1, 26))) lostMission_ = false;
   ImGui::End();
 }
 

@@ -2,6 +2,7 @@
 #include "pioneer/sim/script_registry.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <set>
 
 #include "pioneer/core/weather.hpp"
@@ -667,7 +668,27 @@ Action makeAction(ActionType t) {
 std::vector<Issue> check(const ScenarioScript& s, const CheckContext& ctx) {
   std::vector<Issue> out;
   auto add = [&](Issue::Severity sev, int trig, int item, bool action, std::string text) {
-    out.push_back({sev, trig, item, action, std::move(text)});
+    Issue i;
+    i.severity = sev;
+    i.trigger = trig;
+    i.item = item;
+    i.action = action;
+    i.text = std::move(text);
+    i.where = trig >= 0 ? Issue::InTrigger : Issue::InScript;
+    i.index = trig;
+    out.push_back(std::move(i));
+  };
+  // Issues added since `from` are about phase / wave / goal / path / area `index`.
+  auto tag = [&](size_t from, Issue::Where where, int index) {
+    for (size_t k = from; k < out.size(); ++k)
+      if (out[k].trigger < 0) {
+        out[k].where = where;
+        out[k].index = index;
+      }
+  };
+  auto fixLast = [&](Issue::Fix f, int arg = -1) {
+    out.back().fix = f;
+    out.back().fixArg = arg;
   };
   const int nAreas = static_cast<int>(s.areas.size()), nTriggers = static_cast<int>(s.triggers.size());
   std::vector<int> areaUses(s.areas.size(), 0);
@@ -694,7 +715,10 @@ std::vector<Issue> check(const ScenarioScript& s, const CheckContext& ctx) {
       case Kind::Area:
       case Kind::AreaOrMap:
         if (v >= nAreas) add(Issue::Error, ti, item, e.action, where + "area " + std::to_string(v) + " does not exist");
-        else if (v < 0 && f.kind == Kind::Area) add(Issue::Error, ti, item, e.action, where + "no area chosen");
+        else if (v < 0 && f.kind == Kind::Area) {
+          add(Issue::Error, ti, item, e.action, where + "no area chosen");
+          if (nAreas > 0 && f.slot == Slot::Area && ti >= 0) fixLast(Issue::FirstArea);
+        }
         else if (v >= 0) ++areaUses[static_cast<size_t>(v)];
         break;
       case Kind::Trigger:
@@ -833,6 +857,7 @@ std::vector<Issue> check(const ScenarioScript& s, const CheckContext& ctx) {
   for (int pi = 0; pi < nPhases; ++pi) {
     const MissionPhase& p = s.phases[static_cast<size_t>(pi)];
     const std::string where = "phase '" + p.name + "': ";
+    const size_t phaseFrom = out.size();
     if (p.from < -2 || p.from >= nPhases) add(Issue::Error, -1, -1, false, where + "it follows a phase that doesn't exist");
     if (p.from == pi) add(Issue::Error, -1, -1, false, where + "it can't follow itself");
     if (pi > 0 && p.enter.empty() && !phaseEntered[static_cast<size_t>(pi)])
@@ -841,11 +866,16 @@ std::vector<Issue> check(const ScenarioScript& s, const CheckContext& ctx) {
     for (const Condition& c : p.enter) checkCondition(c, -1, -1);
     for (const Action& a : p.onEnter) checkAction(a, -1, -1);
     for (size_t i = before; i < out.size(); ++i) out[i].text = where + out[i].text;
+    tag(phaseFrom, Issue::InPhase, pi);
   }
   for (const Trigger& t : s.triggers)
     if (t.phase >= nPhases) add(Issue::Error, static_cast<int>(&t - s.triggers.data()), -1, false, "'" + t.name + "' belongs to a phase that doesn't exist");
   for (const MissionPath& p : s.paths) {
     const std::string where = "path '" + p.name + "': ";
+    struct PathTag {
+      std::function<void()> fn;
+      ~PathTag() { fn(); }
+    } pathTag{[&, from = out.size(), index = static_cast<int>(&p - s.paths.data())] { tag(from, Issue::InPath, index); }};
     if (p.points.size() < 2) add(Issue::Warning, -1, -1, false, where + "a path needs at least two points");
     if (ctx.map) {
       Pathfinder pf(*ctx.map);
@@ -874,6 +904,7 @@ std::vector<Issue> check(const ScenarioScript& s, const CheckContext& ctx) {
   for (size_t wi = 0; wi < s.waves.size(); ++wi) {
     const MissionWave& w = s.waves[wi];
     const std::string where = "wave '" + w.name + "': ";
+    const size_t waveFrom = out.size();
     if (w.area < 0 || w.area >= nAreas) add(Issue::Error, -1, -1, false, where + "no area to arrive in");
     else ++areaUses[static_cast<size_t>(w.area)];
     if (w.player > 7) add(Issue::Error, -1, -1, false, where + "a side from 0 to 7 is needed");
@@ -888,13 +919,24 @@ std::vector<Issue> check(const ScenarioScript& s, const CheckContext& ctx) {
     }
     if ((w.order == MissionWave::AlongPath || w.order == MissionWave::AttackAlongPath) && (w.path < 0 || w.path >= static_cast<int>(s.paths.size())))
       add(Issue::Error, -1, -1, false, where + "no path to follow");
-    if (w.times > 1 && w.interval <= 0) add(Issue::Warning, -1, -1, false, where + "it comes " + std::to_string(w.times) + " times with no interval: a second apart");
-    if (!waveSent[wi]) add(Issue::Warning, -1, -1, false, where + "nothing sends it");
+    if (w.times > 1 && w.interval <= 0) {
+      add(Issue::Warning, -1, -1, false, where + "it comes " + std::to_string(w.times) + " times with no interval: a second apart");
+      fixLast(Issue::WaveInterval);
+    }
+    if (!waveSent[wi]) {
+      add(Issue::Warning, -1, -1, false, where + "nothing sends it");
+      fixLast(Issue::SendWave);
+    }
     if (!w.unitName.empty()) namesGiven.insert(w.unitName);
+    tag(waveFrom, Issue::InWave, static_cast<int>(wi));
   }
   for (size_t gi = 0; gi < s.goals.size(); ++gi) {
     const MissionGoal& g = s.goals[gi];
     const std::string where = "goal '" + g.text + "': ";
+    struct GoalTag {
+      std::function<void()> fn;
+      ~GoalTag() { fn(); }
+    } goalTag{[&, from = out.size(), index = static_cast<int>(gi)] { tag(from, Issue::InGoal, index); }};
     const int type = goalTypeFromId(g.type);
     if (type < 0) {
       add(Issue::Error, -1, -1, false, where + "'" + g.type + "' is not a kind of goal");
@@ -938,9 +980,14 @@ std::vector<Issue> check(const ScenarioScript& s, const CheckContext& ctx) {
   for (int ti = 0; ti < nTriggers; ++ti) {
     const Trigger& t = s.triggers[static_cast<size_t>(ti)];
     if (t.actions.empty()) add(Issue::Warning, ti, -1, false, "'" + t.name + "' has no actions");
-    if (t.conditions.empty()) add(Issue::Warning, ti, -1, false, "'" + t.name + "' has no conditions and never fires (add Always)");
-    if (!t.enabled && !enabledByScript[static_cast<size_t>(ti)])
+    if (t.conditions.empty()) {
+      add(Issue::Warning, ti, -1, false, "'" + t.name + "' has no conditions and never fires (add Always)");
+      fixLast(Issue::AddAlways);
+    }
+    if (!t.enabled && !enabledByScript[static_cast<size_t>(ti)]) {
       add(Issue::Warning, ti, -1, false, "'" + t.name + "' is switched off and nothing switches it on");
+      fixLast(Issue::SwitchOn);
+    }
     for (size_t ci = 0; ci < t.conditions.size(); ++ci) {
       const Condition& c = t.conditions[ci];
       if (c.type >= CondType::Count) {
@@ -1008,17 +1055,145 @@ std::vector<Issue> check(const ScenarioScript& s, const CheckContext& ctx) {
                 add(Issue::Note, tj, -1, false,
                     "'" + s.triggers[static_cast<size_t>(tj)].name + "' waits for the countdown '" + c.text + "' that '" + t.name +
                         "' (earlier in the list) stops or restarts: if both are due in the same check, this one never sees it run out");
+            if (same) fixLast(Issue::TriggerEarlier, ti);
           }
   }
   for (size_t i = 0; i < s.areas.size(); ++i) {
     const ScriptArea& a = s.areas[i];
+    const size_t areaFrom = out.size();
     if (!areaUses[i]) add(Issue::Note, -1, -1, false, "area '" + a.name + "' is not used");
     if (a.x1 < a.x0 || a.y1 < a.y0) add(Issue::Error, -1, -1, false, "area '" + a.name + "' is empty");
-    if (ctx.map && (a.x0 < 0 || a.y0 < 0 || a.x1 >= ctx.map->width() || a.y1 >= ctx.map->height()))
+    if (ctx.map && (a.x0 < 0 || a.y0 < 0 || a.x1 >= ctx.map->width() || a.y1 >= ctx.map->height())) {
       add(Issue::Warning, -1, -1, false, "area '" + a.name + "' reaches beyond the map");
+      fixLast(Issue::AreaOnMap, ctx.map->width() * 65536 + ctx.map->height());
+    }
+    tag(areaFrom, Issue::InArea, static_cast<int>(i));
   }
-  if (nTriggers && !victory) add(Issue::Note, -1, -1, false, "no Victory action: the mission is won when every enemy is destroyed");
+  // A Victory in a phase's or a goal's actions counts too.
+  for (const MissionPhase& p : s.phases)
+    for (const Action& a : p.onEnter) victory = victory || a.type == ActionType::Victory;
+  for (const MissionGoal& g : s.goals)
+    for (const Action& a : g.onDone) victory = victory || a.type == ActionType::Victory;
+  if ((nTriggers || !s.goals.empty()) && !victory) {
+    add(Issue::Note, -1, -1, false, "no Victory action: the mission is won when every enemy is destroyed");
+    if (!s.goals.empty()) fixLast(Issue::AddVictory);
+  }
   return out;
+}
+
+const char* fixLabel(Issue::Fix f) {
+  switch (f) {
+    case Issue::SwitchOn: return "Switch it on";
+    case Issue::AddAlways: return "Fire it at the start";
+    case Issue::SendWave: return "Send it as the mission begins";
+    case Issue::WaveInterval: return "A minute apart";
+    case Issue::TriggerEarlier: return "Move it up";
+    case Issue::AreaOnMap: return "Pull it onto the map";
+    case Issue::FirstArea: return "Use the first area";
+    case Issue::AddVictory: return "Win when every goal is done";
+    default: return "";
+  }
+}
+
+bool applyFix(ScenarioScript& s, const Issue& i) {
+  const int nT = static_cast<int>(s.triggers.size());
+  switch (i.fix) {
+    case Issue::SwitchOn:
+      if (i.trigger < 0 || i.trigger >= nT) return false;
+      s.triggers[static_cast<size_t>(i.trigger)].enabled = true;
+      return true;
+    case Issue::AddAlways:
+      if (i.trigger < 0 || i.trigger >= nT) return false;
+      s.triggers[static_cast<size_t>(i.trigger)].conditions.push_back(makeCondition(CondType::Always));
+      return true;
+    case Issue::SendWave: {
+      if (i.index < 0 || i.index >= static_cast<int>(s.waves.size())) return false;
+      Action a = makeAction(ActionType::SendWave);
+      a.value = i.index;
+      if (!s.phases.empty()) {
+        s.phases.front().onEnter.push_back(a);
+      } else {
+        Trigger t;
+        t.name = "Send " + s.waves[static_cast<size_t>(i.index)].name;
+        t.conditions.push_back(makeCondition(CondType::Always));
+        t.actions.push_back(a);
+        s.triggers.push_back(std::move(t));
+      }
+      return true;
+    }
+    case Issue::WaveInterval:
+      if (i.index < 0 || i.index >= static_cast<int>(s.waves.size())) return false;
+      s.waves[static_cast<size_t>(i.index)].interval = 60;
+      return true;
+    case Issue::TriggerEarlier: {
+      // Move trigger `trigger` to just before `fixArg`; references by number follow.
+      const int from = i.trigger, to = i.fixArg;
+      if (from < 0 || from >= nT || to < 0 || to >= from) return false;
+      std::vector<int> map(static_cast<size_t>(nT));
+      for (int k = 0; k < nT; ++k) map[static_cast<size_t>(k)] = k < to || k > from ? k : k == from ? to : k + 1;
+      Trigger moved = std::move(s.triggers[static_cast<size_t>(from)]);
+      s.triggers.erase(s.triggers.begin() + from);
+      s.triggers.insert(s.triggers.begin() + to, std::move(moved));
+      auto fixC = [&](std::vector<Condition>& cs) {
+        for (Condition& c : cs)
+          if (c.trigger >= 0 && c.trigger < nT) c.trigger = map[static_cast<size_t>(c.trigger)];
+      };
+      auto fixA = [&](std::vector<Action>& as) {
+        for (Action& a : as)
+          if (a.trigger >= 0 && a.trigger < nT) a.trigger = map[static_cast<size_t>(a.trigger)];
+      };
+      for (Trigger& t : s.triggers) {
+        fixC(t.conditions);
+        fixA(t.actions);
+      }
+      for (MissionPhase& p : s.phases) {
+        fixC(p.enter);
+        fixA(p.onEnter);
+      }
+      for (MissionGoal& g : s.goals) {
+        fixA(g.onDone);
+        fixA(g.onFail);
+      }
+      return true;
+    }
+    case Issue::AreaOnMap: {
+      if (i.index < 0 || i.index >= static_cast<int>(s.areas.size()) || i.fixArg < 0) return false;
+      const int w = i.fixArg / 65536, h = i.fixArg % 65536;
+      ScriptArea& a = s.areas[static_cast<size_t>(i.index)];
+      a.x0 = std::clamp(a.x0, 0, w - 1);
+      a.x1 = std::clamp(a.x1, a.x0, w - 1);
+      a.y0 = std::clamp(a.y0, 0, h - 1);
+      a.y1 = std::clamp(a.y1, a.y0, h - 1);
+      return true;
+    }
+    case Issue::FirstArea: {
+      if (i.trigger < 0 || i.trigger >= nT || s.areas.empty() || i.item < 0) return false;
+      Trigger& t = s.triggers[static_cast<size_t>(i.trigger)];
+      if (i.action && i.item < static_cast<int>(t.actions.size())) t.actions[static_cast<size_t>(i.item)].area = 0;
+      else if (!i.action && i.item < static_cast<int>(t.conditions.size())) t.conditions[static_cast<size_t>(i.item)].area = 0;
+      else return false;
+      return true;
+    }
+    case Issue::AddVictory: {
+      if (s.goals.empty()) return false;
+      Trigger t;
+      t.name = "Victory when every goal is done";
+      for (size_t g = 0; g < s.goals.size(); ++g) {
+        if (s.goals[g].optional) continue;
+        Condition c = makeCondition(CondType::GoalDone);
+        c.value = static_cast<int32_t>(g);
+        t.conditions.push_back(c);
+      }
+      if (t.conditions.empty()) t.conditions.push_back(makeCondition(CondType::Always));
+      Action v = makeAction(ActionType::Victory);
+      v.player = s.goals.front().player;
+      t.actions.push_back(v);
+      s.triggers.push_back(std::move(t));
+      return true;
+    }
+    default:
+      return false;
+  }
 }
 
 const std::vector<GoalType>& goalTypes() {

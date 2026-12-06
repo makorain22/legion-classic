@@ -85,14 +85,14 @@ void Editor::setActive(bool on) {
 void Editor::setTool(Tool t) {
   if (stroking_) endStroke();
   tool_ = t;
-  tab_ = t <= Tool::Oil ? 0 : t <= Tool::SelectUnits ? 1 : t == Tool::Area ? 4 : 3;
+  tab_ = t <= Tool::Oil ? 0 : t <= Tool::SelectUnits ? 1 : t == Tool::Area || t == Tool::Path ? 4 : 3;
   tabRequest_ = tab_;
 }
 
 void Editor::onWorldReplaced() {
   // Back from a Mission Maker test: the same map and script again, so terrain
   // and script steps still apply (unit steps hold old handles and go).
-  if (keepHistory_) history_.keepReloadable();
+  if (keepHistory_ || makerTesting_) history_.keepReloadable();  // (a checkpoint restored mid-test too)
   else history_.clear();
   keepHistory_ = false;
   stroking_ = false;
@@ -110,6 +110,10 @@ bool Editor::onEvent(const SDL_Event& e, bool uiMouse, bool uiKeys) {
   if (!active_) return false;
   switch (e.type) {
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
+      if (e.button.button == SDL_BUTTON_RIGHT && !uiMouse && tool_ == Tool::Path) {
+        removePathPoint();
+        return true;
+      }
       if (e.button.button == SDL_BUTTON_LEFT && !uiMouse) {
         if (tool_ == Tool::SelectUnits) {
           // Grabbing a selected unit starts a move; anything else is ordinary selection.
@@ -257,9 +261,47 @@ void Editor::strokeAt(Vec2f c, float dt) {
     case Tool::Artillery:
     case Tool::Smite:
     case Tool::Heal: applyGodTool(c, dt); break;
-    case Tool::Area:
-      areaEnd_ = {static_cast<int32_t>(c.x) >> LEPTON_SHIFT, static_cast<int32_t>(c.y) >> LEPTON_SHIFT};
+    case Tool::Area: {
+      const Vec2i t{static_cast<int32_t>(c.x) >> LEPTON_SHIFT, static_cast<int32_t>(c.y) >> LEPTON_SHIFT};
+      ScenarioScript& s = scene_.scenario();
+      if (areaDrag_ && selectedArea_ >= 0 && selectedArea_ < static_cast<int>(s.areas.size())) {
+        // Moving the selected area, or pulling one of its corners.
+        ScriptArea& a = s.areas[static_cast<size_t>(selectedArea_)];
+        const ScriptArea& o = areaDragFrom_;
+        const int dx = t.x - areaStart_.x, dy = t.y - areaStart_.y;
+        const Map& m = scene_.map();
+        if (areaDrag_ == 1) {
+          const int ddx = std::clamp(dx, -o.x0, m.width() - 1 - o.x1), ddy = std::clamp(dy, -o.y0, m.height() - 1 - o.y1);
+          a.x0 = o.x0 + ddx;
+          a.x1 = o.x1 + ddx;
+          a.y0 = o.y0 + ddy;
+          a.y1 = o.y1 + ddy;
+        } else {
+          const int corner = areaDrag_ - 2;  // 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left
+          const int nx = std::clamp(t.x, 0, m.width() - 1), ny = std::clamp(t.y, 0, m.height() - 1);
+          const int fx = corner == 0 || corner == 3 ? o.x1 : o.x0, fy = corner <= 1 ? o.y1 : o.y0;
+          a.x0 = std::min(nx, fx);
+          a.x1 = std::max(nx, fx);
+          a.y0 = std::min(ny, fy);
+          a.y1 = std::max(ny, fy);
+        }
+        scene_.scenarioChanged();
+      } else {
+        areaEnd_ = t;
+      }
       break;
+    }
+    case Tool::Path: {
+      ScenarioScript& s = scene_.scenario();
+      if (pathPoint_ >= 0 && selectedPath_ >= 0 && selectedPath_ < static_cast<int>(s.paths.size()) &&
+          pathPoint_ < static_cast<int>(s.paths[static_cast<size_t>(selectedPath_)].points.size())) {
+        const Map& m = scene_.map();
+        s.paths[static_cast<size_t>(selectedPath_)].points[static_cast<size_t>(pathPoint_)] = {
+            std::clamp(static_cast<int32_t>(c.x) >> LEPTON_SHIFT, 0, m.width() - 1), std::clamp(static_cast<int32_t>(c.y) >> LEPTON_SHIFT, 0, m.height() - 1)};
+        scene_.scenarioChanged();
+      }
+      break;
+    }
     default: applyHeightTool(c, dt); break;
   }
 }
@@ -515,7 +557,7 @@ void Editor::renderWorld(SpriteRenderer& r) {
   const Vec2f c = scene_.groundAt(scene_.mouse());
   if (ghostPass) renderUnitGhosts(r, c);
   if (!flatPass) return;
-  if (tool_ == Tool::Area) return;
+  if (tool_ == Tool::Area || tool_ == Tool::Path) return;
   if (tool_ == Tool::SelectUnits) return;
   if (tool_ == Tool::PlaceUnits && placeMode_ != PlaceMode::Brush) return;
   const uint32_t col = toolColor(tool_);

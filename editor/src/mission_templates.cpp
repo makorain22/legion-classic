@@ -628,6 +628,9 @@ MissionDraft buildMission(MissionKind kind, const Map& map, const UnitTypeRegist
       break;
     }
   }
+  // Difficulty done once: the waves' counts for easy, normal and hard are the
+  // difference; the enemy computer doesn't also play a step harder on hard.
+  s.computerFollowsDifficulty = false;
   // Allies stand with you at the start.
   if (ally) {
     const Roster al = rosterOf(types, sides.ally);

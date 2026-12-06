@@ -145,12 +145,35 @@ std::string triggerSentence(const Trigger& t, const SentenceContext& ctx);
 // --- Checking a script --------------------------------------------------------
 struct Issue {
   enum Severity : uint8_t { Note, Warning, Error };
+  // What it is about, beyond a trigger (9.21: the Mission Maker shows it there).
+  enum Where : uint8_t { InScript = 0, InTrigger, InPhase, InWave, InGoal, InPath, InArea };
+  // What one click can do about it (9.21; None: it takes a person).
+  enum Fix : uint8_t {
+    None = 0,
+    SwitchOn,       // the trigger is switched off and nothing switches it on: switch it on
+    AddAlways,      // the trigger has no conditions: add 'the mission begins'
+    SendWave,       // nothing sends the wave: send it as the first phase begins (or when the mission begins)
+    WaveInterval,   // the wave comes several times with no interval: a minute apart
+    TriggerEarlier, // the clock-hiding trap: move the trigger that waits on the clock before the one that stops it
+    AreaOnMap,      // the area reaches beyond the map: pull it in
+    FirstArea,      // a line has no area: use the first area
+    AddVictory,     // no Victory anywhere: win when every goal is done
+  };
   Severity severity = Warning;
   int trigger = -1;     // which trigger (-1: the script as a whole)
   int item = -1;        // which condition or action of it (-1: the trigger itself)
   bool action = false;  // `item` is an action
   std::string text;
+  Where where = InScript;
+  int index = -1;       // the phase, wave, goal, path or area it is about
+  Fix fix = None;
+  int fixArg = -1;      // TriggerEarlier: the trigger to move before
 };
+// Does the one-click fix of an issue (Issue::fix) on the script. False if
+// there is none or it no longer applies.
+bool applyFix(ScenarioScript& s, const Issue& i);
+// The button's words for a fix ("Switch it on").
+const char* fixLabel(Issue::Fix f);
 struct CheckContext {
   const UnitTypeRegistry* types = nullptr;
   const Map* map = nullptr;                    // with a map: areas are checked against it, and for ways between them

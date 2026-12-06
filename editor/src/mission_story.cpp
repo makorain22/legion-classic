@@ -286,7 +286,10 @@ void Editor::drawMakerStoryPage(bool& changed) {
     if (t.phase >= 0) tag += "   (phase " + std::to_string(t.phase + 1) + ")";
     if (t.repeat) tag += "   every time";
     if (!t.enabled) tag += "   switched off";
-    const ImU32 accent = !t.enabled ? IM_COL32(110, 110, 110, 255) : t.phase >= 0 ? IM_COL32(120, 170, 230, 255) : IM_COL32(214, 176, 92, 255);
+    const int problems = issueCount(script::Issue::InTrigger, i);
+    if (problems) tag = std::string(ICON_TRIANGLE_ALERT " ") + tag;
+    const ImU32 accent = problems ? IM_COL32(240, 110, 80, 255) : !t.enabled ? IM_COL32(110, 110, 110, 255)
+                         : t.phase >= 0 ? IM_COL32(120, 170, 230, 255) : IM_COL32(214, 176, 92, 255);
     if (card(("t" + std::to_string(i)).c_str(), text, mk_->trigger == i, accent, tag.c_str())) mk_->trigger = i;
     if (ImGui::BeginDragDropSource()) {
       const int payload[2] = {0, i};
@@ -349,7 +352,12 @@ void Editor::drawMakerStoryPage(bool& changed) {
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Delete this trigger (Ctrl+Z brings it back)");
         ImGui::Separator();
         ImGui::BeginChild("##sent", ImVec2(0, mk_->simple ? 0 : -ImGui::GetTextLineHeightWithSpacing() * 1.6f));
-        drawTriggerSentences(t, changed);
+        changed |= drawIssuesHere(script::Issue::InTrigger, mk_->trigger);
+        if (mk_->trigger < 0 || mk_->trigger >= static_cast<int>(s.triggers.size())) {  // a fix moved it
+          ImGui::EndChild();
+          return;
+        }
+        drawTriggerSentences(s.triggers[static_cast<size_t>(mk_->trigger)], changed);
         ImGui::EndChild();
       }
     }
@@ -399,7 +407,10 @@ void Editor::drawMakerGoalsPage(bool& changed) {
     const MissionGoal& g = s.goals[static_cast<size_t>(i)];
     std::string tag = std::to_string(i + 1) + ". " + g.type + (g.optional ? ", optional" : "") +
                       (g.phase >= 0 && g.phase < static_cast<int>(s.phases.size()) ? "   (phase " + std::to_string(g.phase + 1) + ")" : "   (whole mission)");
-    if (card(("g" + std::to_string(i)).c_str(), g.text, mk_->goal == i, IM_COL32(120, 200, 110, 255), tag.c_str())) mk_->goal = i;
+    const bool problems = issueCount(script::Issue::InGoal, i) > 0;
+    if (problems) tag = std::string(ICON_TRIANGLE_ALERT " ") + tag;
+    if (card(("g" + std::to_string(i)).c_str(), g.text, mk_->goal == i, problems ? IM_COL32(240, 110, 80, 255) : IM_COL32(120, 200, 110, 255), tag.c_str()))
+      mk_->goal = i;
     if (ImGui::BeginDragDropSource()) {
       const int payload[2] = {1, i};
       ImGui::SetDragDropPayload("MM_CARD", payload, sizeof payload);
@@ -410,6 +421,7 @@ void Editor::drawMakerGoalsPage(bool& changed) {
   if (s.goals.empty()) ImGui::TextDisabled("No goals yet. A goal shows as an objective and is ticked off by itself.");
   ImGui::EndChild();
   if (mk_->goal < 0 || mk_->goal >= static_cast<int>(s.goals.size())) return;
+  changed |= drawIssuesHere(script::Issue::InGoal, mk_->goal);
   MissionGoal& g = s.goals[static_cast<size_t>(mk_->goal)];
   const script::GoalType* k = nullptr;
   for (const script::GoalType& x : kinds)
@@ -627,7 +639,8 @@ void Editor::drawPhaseBoard(bool& changed) {
       MissionPhase& ph = s.phases[static_cast<size_t>(col)];
       const bool on = current == col;
       ImGui::PushStyleColor(ImGuiCol_Button, on ? ImVec4(0.3f, 0.5f, 0.28f, 1) : ImVec4(0.36f, 0.30f, 0.16f, 1));
-      const std::string head = std::to_string(col + 1) + ". " + ph.name;
+      const int problems = issueCount(script::Issue::InPhase, col);
+      const std::string head = (problems ? std::string(ICON_TRIANGLE_ALERT " ") : std::string()) + std::to_string(col + 1) + ". " + ph.name;
       if (ImGui::Button(head.c_str(), ImVec2(-1, 0))) {
         mk_->phase = col;
         mk_->editPhase = true;
@@ -751,6 +764,7 @@ void Editor::drawPhaseEditor(bool& changed) {
     return;
   }
   const ui::ScriptFieldContext ctx = fieldContext();
+  changed |= drawIssuesHere(script::Issue::InPhase, mk_->phase);
   ImGui::AlignTextToFramePadding();
   ImGui::TextUnformatted("Name");
   ImGui::SameLine(ui::px(80));

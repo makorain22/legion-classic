@@ -105,16 +105,21 @@ void GameScene::runMakerSelfTest() {
     case 8:
       check(sim_->missionPhase() == 1, "the test began in the second phase (phase " + std::to_string(sim_->missionPhase()) + ", tick " + std::to_string(sim_->tickCount()) + (paused_ ? ", paused" : "") + ")");
       check(sim_->goalState(0) == 2, "the first phase's goal counts as met");
-      editor_->endMakerTest();
+      check(hasCheckpoint() && checkpointPhase_ == 1, "a checkpoint as the phase began");
+      check(restartFromCheckpoint(), "restart from the checkpoint");
       break;
     case 9:
+      check(sim_->missionPhase() == 1 && editor_->makerTesting(), "at the checkpoint, still testing");
+      editor_->endMakerTest();
+      break;
+    case 10:
       check(editor_->makerOpen() && !editor_->makerTesting(), "back in the Mission Maker");
       check(scenario_.triggers.size() == triggers + 1, "the script is as it was");
       check(sim_->unitCount() == units, "the forces are as they were (" + std::to_string(sim_->unitCount()) + ")");
       check(editor_->canUndo(), "script undo survives the test");
       editor_->undo();
       break;
-    case 10: {
+    case 11: {
       check(scenarioJson() == script, "undo after the test gives the script from before the edit");
       const std::string path = mapsDir_ + "maker_selftest.lmap";
       check(editor_->save(path), "saved");

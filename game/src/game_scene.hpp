@@ -360,12 +360,16 @@ class GameScene final : public pioneer::Scene {
   bool playReplay(const std::string& path, std::string& error);
   void toMainMenu();
   void restart();
+  bool hasCheckpoint() const { return !checkpoint_.empty(); }
+  bool restartFromCheckpoint();  // back to the start of the latest phase
   void quit() { quit_ = true; }
   void editorOpen(bool on);
   // The Mission Maker (9.21): the editor laid out for missions, optionally with its new-mission wizard.
   void missionMakerOpen(bool wizard);
   // The next battle set up begins at this phase of its mission (a Mission Maker test).
   void setNextStartPhase(int p) { nextStartPhase_ = p; }
+  // ... and is played at this difficulty (0 easy, 1 normal, 2 hard; -1 none: a skirmish).
+  void setNextDifficulty(int d) { nextDifficulty_ = d; }
   void terrainEdited() { replayValid_ = false; }  // the editor changed the ground: replays can't follow
   bool replayValid() const { return replayValid_; }
   const std::string& savesDir() const { return savesDir_; }
@@ -672,6 +676,15 @@ class GameScene final : public pioneer::Scene {
   std::string campaignId_;          // the campaign mission being played ("" = none)
   int missionIndex_ = -1;
   int missionResult_ = 0;           // 1 won, 2 lost (the debriefing shows once the banner is gone)
+  // Checkpoints (9.21): the battle as it stood when the mission's latest phase
+  // began, to start again from after a defeat.
+  std::vector<uint8_t> checkpoint_;
+  int checkpointPhase_ = -1;
+  std::string checkpointName_;
+  bool lostMission_ = false;        // the player was beaten: offer the checkpoint
+  bool restoringCheckpoint_ = false;
+  void takeCheckpoint(int phase, const std::string& name);
+  void drawDefeatOptions();
   std::map<std::string, int32_t> nextFlags_;  // flags the next battle starts with
   void loadCampaigns();
   void missionOver(bool won);
