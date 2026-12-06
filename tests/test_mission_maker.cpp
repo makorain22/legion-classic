@@ -6,6 +6,9 @@
 #include <set>
 
 #include "../editor/src/mission_templates.hpp"
+#include "../game/src/campaign.hpp"
+
+#include <filesystem>
 #include "mission_battle.hpp"
 #include "pioneer/map/map.hpp"
 #include "pioneer/sim/script_registry.hpp"
@@ -163,4 +166,73 @@ TEST_CASE("Mission Maker: the checker says where a problem is, and one click fix
   CHECK(s.triggers[0].enabled);
   CHECK(s.areas[1].x1 == 127);
   CHECK(s.waves[0].interval == 60);
+}
+
+TEST_CASE("Campaigns: branches on flags, which missions open, and campaign.json written and read back") {
+  CampaignInfo c;
+  c.id = "branchy";
+  c.dir = (std::filesystem::temp_directory_path() / "legion_branchy").string() + "/";
+  c.title = "Branchy";
+  c.faction = "gbr";
+  MissionInfo m1, m2, m3, m4;
+  m1.id = "m1";
+  m1.title = "The bridge";
+  m1.branches.push_back({"bridge_blown", 1, "m3"});
+  m2.id = "m2";
+  m2.title = "Over the bridge";
+  m2.next = "m4";
+  m3.id = "m3";
+  m3.title = "The long way round";
+  m4.id = "m4";
+  m4.title = "The town";
+  m4.next = "end";
+  for (MissionInfo* m : {&m1, &m2, &m3, &m4}) {
+    m->map = m->id + ".lmap";
+    m->briefing = m->id + ".md";
+    c.missions.push_back(*m);
+  }
+  const std::map<std::string, int32_t> none, blown{{"bridge_blown", 1}};
+  CHECK(nextMission(c, 0, none) == 1);   // the bridge stands: over it
+  CHECK(nextMission(c, 0, blown) == 2);  // blown: the long way round
+  CHECK(nextMission(c, 1, none) == 3);   // "next": m4
+  CHECK(nextMission(c, 2, none) == 3);   // the one after it in the list
+  CHECK(nextMission(c, 3, none) == -1);  // "end"
+  CampaignProgress p;
+  CHECK(p.open(c, 0));
+  CHECK_FALSE(p.open(c, 1));
+  p.recordWin("branchy", "m1", blown);
+  CHECK(p.open(c, 2));        // the branch taken
+  CHECK_FALSE(p.open(c, 1));  // the one not taken stays shut
+  p.recordWin("branchy", "m3", {});
+  CHECK(p.open(c, 3));
+  // Written and read back.
+  std::string err;
+  REQUIRE(writeCampaign(c, err));
+  CampaignInfo back;
+  REQUIRE(readCampaign(c.dir, back, err));
+  REQUIRE(back.missions.size() == 4);
+  CHECK(back.missions[0].branches.size() == 1);
+  CHECK(back.missions[0].branches[0].flag == "bridge_blown");
+  CHECK(back.missions[0].branches[0].next == "m3");
+  CHECK(back.missions[1].next == "m4");
+  CHECK(back.missions[3].next == "end");
+  // The checker: no maps yet, and a branch to a mission that isn't there.
+  back.missions[2].branches.push_back({"x", 1, "nowhere"});
+  const std::vector<std::string> issues = checkCampaign(back);
+  bool missing = false, nowhere = false;
+  for (const std::string& i : issues) {
+    missing |= i.find("is missing") != std::string::npos;
+    nowhere |= i.find("nowhere") != std::string::npos;
+  }
+  CHECK(missing);
+  std::filesystem::remove_all(c.dir);
+  // The flags a mission carries, straight from its script.
+  const MissionFlags f = missionFlags(R"({"triggers":[{"conditions":[{"type":"flag_at_least","text":"tiger"}],
+    "actions":[{"type":"set_flag","text":"bridge_blown","value":1},{"type":"victory"}]}],
+    "goals":[{"type":"reach","on_done":[{"type":"add_flag","text":"medals"}]}]})");
+  CHECK(f.reads == std::set<std::string>{"tiger"});
+  CHECK(f.sets == std::set<std::string>{"bridge_blown", "medals"});
+  CHECK(f.victory);
+  CHECK_FALSE(f.defeat);
+  (void)nowhere;
 }

@@ -567,9 +567,6 @@ void Editor::drawMakerMapPage() {
   }
 }
 
-void Editor::drawMakerCampaignPage() {
-  ImGui::TextWrapped("Put your missions together into a campaign and export it as a pack.");
-}
 
 // --- The checker ---------------------------------------------------------------------
 int Editor::issueCount(int where, int index) const {

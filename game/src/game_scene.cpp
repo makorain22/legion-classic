@@ -253,6 +253,10 @@ bool GameScene::init(const std::string& contentDir, std::string& error) {
   if (opt_.missionMaker >= 0) {
     editor_->openMissionMaker(false);
     if (opt_.makerKind >= 0) editor_->makerDemo(opt_.makerKind, opt_.makerTrigger);
+    if (!opt_.makerPack.empty()) {
+      std::string zip, err;
+      if (!editor_->makerPackTest(opt_.makerPack, zip, err)) PNR_WARN("--maker-pack: %s", err.c_str());
+    }
     editor_->setMakerPage(opt_.missionMaker);
     if (opt_.makerWizard >= 0) editor_->showMakerWizard(opt_.makerWizard);
   }
@@ -3014,10 +3018,13 @@ void GameScene::drawDebrief() {
                      won ? "MISSION ACCOMPLISHED" : "MISSION FAILED");
   ImGui::TextUnformatted(c->missions[static_cast<size_t>(missionIndex_)].title.c_str());
   ImGui::Separator();
-  const bool last = missionIndex_ + 1 >= static_cast<int>(c->missions.size());
+  // What comes next may depend on what happened (9.21: branches on campaign flags).
+  static const std::map<std::string, int32_t> noFlags;
+  auto fl = progress_.flags.find(c->id);
+  const int next = nextMission(*c, static_cast<size_t>(missionIndex_), fl == progress_.flags.end() ? noFlags : fl->second);
+  const bool last = next < 0;
   if (won && last) ImGui::TextWrapped("That was the last mission of %s.", c->title.c_str());
   const std::string id = c->id;
-  const int next = missionIndex_ + 1;
   if (won && !last) {
     if (ImGui::Button(("Next: " + c->missions[static_cast<size_t>(next)].title).c_str(), ImVec2(-1, 30))) {
       toMainMenu();

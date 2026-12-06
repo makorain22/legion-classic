@@ -122,6 +122,7 @@ int main(int argc, char** argv) {
     }
     else if (a == "--maker-trigger") opt.makerTrigger = std::atoi(next());
     else if (a == "--maker-self-test") opt.makerSelfTest = true;
+    else if (a == "--maker-pack") opt.makerPack = next();
     else if (a == "--economy-demo") opt.economyDemo = true;
     else if (a == "--gallery") opt.gallery = true;
     else if (a == "--battle-demo") opt.battleDemo = true;

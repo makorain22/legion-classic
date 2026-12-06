@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "editor.hpp"
+#include "campaign.hpp"
 #include "mission_templates.hpp"
 #include "pioneer/map/map_io.hpp"
 #include "pioneer/sim/script.hpp"
@@ -69,6 +70,21 @@ struct Editor::Maker {
   float sinceCheck = 99;
   bool showChecks = false;
 
+  // The campaign editor: the pack being made (a folder in the user's mods).
+  std::string packDir;
+  std::string packId, packName, packAuthor, packVersion = "1.0", packDescription;
+  CampaignInfo camp;
+  int campMission = -1;
+  std::string briefing;       // the chosen mission's briefing, as edited
+  int briefingFor = -1;
+  bool briefingDirty = false;
+  bool packDirty = false;
+  std::vector<std::string> campIssues;
+  float sinceCampCheck = 99;
+  bool campGraph = false;
+  std::string newPackName = "My campaign";
+  std::string lastExport, packError;
+  std::vector<std::string> packFiles;  // packs to import (exports folder)
   // The new-mission wizard.
   bool wizard = false;
   int wizStep = 0;

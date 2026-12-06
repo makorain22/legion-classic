@@ -12,6 +12,8 @@
 #include "editor.hpp"
 #include "game_scene.hpp"
 #include "pioneer/sim/script_registry.hpp"
+#include "pioneer/core/pack.hpp"
+#include "campaign.hpp"
 
 #include <nlohmann/json.hpp>
 #include "pioneer/core/jobs.hpp"
@@ -128,6 +130,21 @@ void GameScene::runMakerSelfTest() {
       check(loadMap(path, f, err) && f.scriptJson == script, "read back the same");
       std::error_code ec;
       std::filesystem::remove(path, ec);
+      break;
+    }
+    case 12: {
+      // The campaign editor: a pack in the mods folder with this mission in it, exported as a zip.
+      std::string zip, err;
+      check(editor_->makerPackTest("Maker self-test pack", zip, err), "a pack made and exported" + (err.empty() ? "" : ": " + err));
+      const pack::Report r = pack::verify(zip);
+      check(r.ok && r.files >= 4, "the zip holds mod.json, campaign.json, the map and its briefing (" + std::to_string(r.files) + " files)");
+      std::string warn;
+      const auto cs = scanCampaigns({userModsDir() + "maker_self_test_pack/campaigns/"}, warn);
+      check(cs.size() == 1 && cs[0].missions.size() == 1 && cs[0].missions[0].title == map_.name, "the game reads its campaign");
+      check(checkCampaign(cs.empty() ? CampaignInfo{} : cs[0]).empty(), "the campaign checker finds nothing wrong");
+      std::error_code ec;
+      std::filesystem::remove_all(userModsDir() + "maker_self_test_pack", ec);
+      std::filesystem::remove(zip, ec);
       PNR_INFO("MAKER SELFTEST %s (%d failures)", selfTestFailures_ ? "FAILED" : "PASSED", selfTestFailures_);
       quit_ = true;
       break;

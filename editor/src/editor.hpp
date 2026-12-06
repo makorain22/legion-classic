@@ -67,6 +67,8 @@ class Editor {
   void showMakerWizard(int step = 0);
   void makerDemo(int kind, int trigger);  // a mission from a template at once, that trigger chosen (screenshots)
   void makerEdited();        // the script was changed from code: an undo step as the panels make one
+  // The campaign editor from code (self-test): make a pack, put the open mission in it, export it.
+  bool makerPackTest(const std::string& name, std::string& exported, std::string& error);
 
   explicit Editor(GameScene& scene);
   ~Editor();
@@ -202,6 +204,14 @@ class Editor {
   void drawMakerGoalsPage(bool& changed);
   void drawMakerWavesPage(bool& changed);
   void drawMakerCampaignPage();
+  // The campaign editor (mission_campaign.cpp): a pack being made is a mod
+  // folder in the user's mods, holding one campaign.
+  bool openPack(const std::string& dir);
+  bool createPack(const std::string& name);
+  void savePack();
+  bool addMissionToCampaign();  // the mission open in the Mission Maker joins the campaign
+  void drawCampaignGraph();
+  void drawBriefingPreview(const std::string& markdown);
   void drawPhaseBoard(bool& changed);
   void drawPhaseEditor(bool& changed);
   void drawMakerWizard();
