@@ -6,7 +6,7 @@
 #include "campaign_bot.hpp"
 
 namespace {
-const std::string kGer = campaignkit::kContent + "campaigns/ger/";
+const std::string kGer = campaignkit::kDrafts + "campaigns/ger/";
 }
 
 TEST_CASE("the Germany campaign: 25 missions in five acts, every file and briefing present") {

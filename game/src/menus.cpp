@@ -191,6 +191,14 @@ void Menus::drawMain() {
     refreshFiles(scene_.replaysDir(), ".lrep", true);
     page_ = Page::Replays;
   }
+  if (menuButton("Mission Maker", w)) {
+    // A blank battle to build on, nobody playing on their own; the wizard asks what to make.
+    SkirmishSetup s = setup_;
+    for (auto& side : s.sides) side.human = true;
+    scene_.startSkirmish(s);
+    scene_.missionMakerOpen(true);
+    page_ = Page::None;
+  }
   if (menuButton("Scenario editor", w)) {
     SkirmishSetup s = setup_;
     s.sides[0].human = true;
@@ -934,6 +942,20 @@ void Menus::drawCampaigns() {
   ImGui::TextDisabled("Each campaign follows one army through a string of battles. Missions open one after another.");
   ImGui::Dummy(ImVec2(0, 4));
   ImGui::BeginChild("##clist", ImVec2(0, 380));
+  int shown = 0;
+  for (const CampaignInfo& c : scene_.campaigns()) shown += c.tutorial ? 0 : 1;
+  if (shown == 0) {
+    // The built-in campaigns were shelved (9.21): campaigns now come as packs made with the Mission Maker.
+    ImGui::Dummy(ImVec2(0, 20));
+    ImGui::PushTextWrapPos(0);
+    ImGui::TextUnformatted("No campaigns are installed.");
+    ImGui::Dummy(ImVec2(0, 6));
+    ImGui::TextDisabled("Campaigns come as packs: make one with the Mission Maker (main menu) and export it, or put a "
+                        "pack someone sent you in the mods folder and switch it on under Mods and creation tools.");
+    ImGui::PopTextWrapPos();
+    ImGui::Dummy(ImVec2(0, 10));
+    if (menuButton("Mods and creation tools", 260)) openMods();
+  }
   for (size_t i = 0; i < scene_.campaigns().size(); ++i) {
     const CampaignInfo& c = scene_.campaigns()[i];
     if (c.tutorial) continue;

@@ -1,0 +1,7 @@
+{
+  "name": "Campaign drafts (shelved)",
+  "version": "0.9",
+  "author": "Legion Classic",
+  "description": "The three campaigns built by code in 9.10-9.12 (Germany, the Soviet Union, Britain; 25 missions each), shelved after playtest round 1. Not shipped. To play them, copy this folder into the mods folder and switch it on under Mods and creation tools.",
+  "requires": []
+}

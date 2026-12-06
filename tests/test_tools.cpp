@@ -305,7 +305,8 @@ TEST_CASE("validator: the game's own content and its mods have no errors") {
     ContentLayers layers;
     layers.addRoot(LEGION_CONTENT_DIR);
     if (withMod) {
-      const auto mods = scanMods({std::string(LEGION_CONTENT_DIR) + "../mods/"}, 1);
+      // The shipped mods, and the shelved campaigns (9.21), which are laid out as a mod in extras.
+      const auto mods = scanMods({std::string(LEGION_CONTENT_DIR) + "../mods/", std::string(LEGION_CONTENT_DIR) + "../extras/"}, 1);
       REQUIRE_FALSE(mods.empty());
       std::string err;
       for (const ModInfo& m : mods) REQUIRE(layers.addMod(m, err));
@@ -320,7 +321,7 @@ TEST_CASE("validator: the game's own content and its mods have no errors") {
     for (const tools::Issue& i : r.issues)
       if (i.severity == tools::Issue::Severity::Error) FAIL_CHECK(i.path, ": ", i.where, ": ", i.text, " [", i.check, "]");
     CHECK(r.checksRun.size() == 16);
-    CHECK(r.checked.at("missions") >= 90);
+    CHECK(r.checked.at("missions") >= (withMod ? 90 : 20));  // the tutorial, scenarios and skirmish maps; with the drafts, 75 more
     CHECK(r.checked.at("audio") >= 150);
     MESSAGE(std::string(withMod ? "with mods: " : "base: "), r.warnings(), " warnings, ", r.notes(), " notes, ", static_cast<int>(r.ms), " ms");
   }

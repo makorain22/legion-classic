@@ -468,6 +468,10 @@ class Simulation {
   // --- The mission model: phases, waves, paths, goals (mission.cpp) -------------
   // The current phase's number (-1: the mission has no phases, or has not begun).
   int32_t missionPhase() const { return phase_; }
+  // A play-test that begins at phase `p` (the Mission Maker's "test from any
+  // phase"): set before the first tick. The phases before it are entered at
+  // once, in order, and their goals count as met. Not saved: tests only.
+  void startAtPhase(int32_t p) { startPhase_ = p; }
   uint32_t phaseSeconds() const { return phase_ >= 0 ? (tick_ - phaseTick_) / TICKS_PER_SECOND : 0; }
   // A goal's state: 0 not begun, 1 open, 2 done, 3 failed; and the objective it shows as (-1: none yet).
   uint8_t goalState(int goal) const { return goal >= 0 && goal < static_cast<int>(goalState_.size()) ? goalState_[static_cast<size_t>(goal)].state : 0; }
@@ -870,6 +874,7 @@ class Simulation {
   std::vector<Patrol> patrols_;
   // The mission model's run-time state (saved in section MIS2).
   int32_t phase_ = -1;
+  int32_t startPhase_ = 0;
   uint32_t phaseTick_ = 0;
   struct WaveRun {
     int32_t wave = 0;

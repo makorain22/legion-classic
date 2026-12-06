@@ -110,6 +110,18 @@ int main(int argc, char** argv) {
     else if (a == "--editor-demo") opt.editorDemo = true;
     else if (a == "--live-demo") opt.liveDemo = true;
     else if (a == "--editor-selftest") opt.editorSelfTest = true;
+    else if (a == "--mission-maker") opt.missionMaker = std::max(0, opt.missionMaker);
+    else if (a == "--maker-page") opt.missionMaker = std::atoi(next());
+    else if (a == "--maker-demo") {
+      opt.makerKind = std::atoi(next());
+      opt.missionMaker = std::max(0, opt.missionMaker);
+    }
+    else if (a == "--maker-wizard") {
+      opt.makerWizard = std::atoi(next());
+      opt.missionMaker = std::max(0, opt.missionMaker);
+    }
+    else if (a == "--maker-trigger") opt.makerTrigger = std::atoi(next());
+    else if (a == "--maker-self-test") opt.makerSelfTest = true;
     else if (a == "--economy-demo") opt.economyDemo = true;
     else if (a == "--gallery") opt.gallery = true;
     else if (a == "--battle-demo") opt.battleDemo = true;

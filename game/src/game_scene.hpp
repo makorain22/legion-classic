@@ -93,6 +93,11 @@ struct SceneOptions {
   std::string exportSprites;     // write every sprite as a PNG here, then quit
   bool noArtPack = false;
   int editorTab = -1, editorPage = -1;  // open the editor on this tab / script page at start
+  int missionMaker = -1;         // --mission-maker [page]: open the Mission Maker at start (on this page)
+  int makerKind = -1;            // --maker-demo <kind>: a mission from that template, made at start (screenshots)
+  int makerWizard = -1;          // --maker-wizard <step>: the new-mission wizard open on that step (screenshots)
+  int makerTrigger = -1;         // --maker-trigger <n>: that trigger chosen on the Story page (screenshots)
+  bool makerSelfTest = false;    // --maker-self-test: builds, tests and undoes a mission through the Mission Maker
   std::string encyclopedia;      // open the encyclopedia on this unit id at start (screenshots)        // ignore content/art/blitzkrieg (compare with the built-in art)
   bool gallery = false;
   bool battleDemo = false;       // two forces fighting in the open (screenshots)
@@ -291,6 +296,8 @@ class GameScene final : public pioneer::Scene {
   // An enemy building our side has seen (ours, allies' and villages: always).
   bool structureKnown(uint32_t e) const;
   Sidebar& sidebar() { return *sidebar_; }
+  // The game's sidebar on the right, or nothing while the Mission Maker is open (9.21).
+  float sidebarWidth() const;
   void setPaused(bool p) { paused_ = p; }
   float speed() const { return speed_; }
   void setSpeed(float s) { speed_ = s; }
@@ -355,6 +362,10 @@ class GameScene final : public pioneer::Scene {
   void restart();
   void quit() { quit_ = true; }
   void editorOpen(bool on);
+  // The Mission Maker (9.21): the editor laid out for missions, optionally with its new-mission wizard.
+  void missionMakerOpen(bool wizard);
+  // The next battle set up begins at this phase of its mission (a Mission Maker test).
+  void setNextStartPhase(int p) { nextStartPhase_ = p; }
   void terrainEdited() { replayValid_ = false; }  // the editor changed the ground: replays can't follow
   bool replayValid() const { return replayValid_; }
   const std::string& savesDir() const { return savesDir_; }
@@ -495,6 +506,7 @@ class GameScene final : public pioneer::Scene {
   void runEditorDemo();
   void runLiveDemo();
   void runEditorSelfTest();
+  void runMakerSelfTest();  // scripted.cpp: the Mission Maker, end to end (--maker-self-test)
   void runFlowSelfTest();
   void runModsSelfTest();
   uint64_t flowHash_ = 0;
@@ -713,6 +725,7 @@ class GameScene final : public pioneer::Scene {
   Settings settings_;
   std::array<pioneer::PlayerSetup, pioneer::MAX_PLAYERS> players_;
   std::unique_ptr<pioneer::MapFile> snapshot_;
+  int nextStartPhase_ = 0;
   bool editorFog_ = false;
   std::vector<pioneer::UnitArt> unitArt_;  // by unit type index
   // Infantry manning field works: in a trench (bit 1, dugArt_) or behind

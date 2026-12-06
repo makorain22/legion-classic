@@ -249,7 +249,7 @@ if(LEGION_BUILD_TESTS)
   # And the sound mixer, decoders, banks, voice lines and acoustics (no sound card needed).
   # And the 3D camera and voxel meshing (pure maths, no GL calls).
   # The media and tools libraries (models, sound, the validator, the cook) are linked whole.
-  add_executable(pioneer_tests ${TEST_SOURCES} editor/src/history.cpp game/src/campaign.cpp
+  add_executable(pioneer_tests ${TEST_SOURCES} editor/src/history.cpp editor/src/mission_templates.cpp game/src/campaign.cpp
                  engine/src/render/camera.cpp
                  engine/src/ui/timeline_model.cpp engine/src/ui/graph_model.cpp engine/src/ui/mission_views.cpp
                  engine/src/ui/icon_list.cpp engine/src/render/graphics_settings.cpp

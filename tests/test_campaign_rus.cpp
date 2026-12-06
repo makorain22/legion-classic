@@ -6,7 +6,7 @@
 #include "campaign_bot.hpp"
 
 namespace {
-const std::string kRus = campaignkit::kContent + "campaigns/rus/";
+const std::string kRus = campaignkit::kDrafts + "campaigns/rus/";
 }
 
 TEST_CASE("the Soviet campaign: 25 missions in five acts, every file and briefing present") {

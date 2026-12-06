@@ -1,0 +1,90 @@
+#pragma once
+// Pioneer Editor - the Mission Maker's state (9.21).
+//
+// The Mission Maker is the editor laid out for making missions: a top bar
+// (file, undo, Simple / Advanced, test, check), a mission panel down the left
+// (Mission, Map, Places, Story, Goals, Waves, Campaign), the phase board along
+// the bottom and the map in the middle, with no game sidebar. Every script
+// edit is an undo step; the mission is saved to an autosave file now and then.
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "editor.hpp"
+#include "mission_templates.hpp"
+#include "pioneer/map/map_io.hpp"
+#include "pioneer/sim/script.hpp"
+
+namespace legion {
+
+// A script edit as an undo step (mission_maker.cpp).
+struct ScriptStep : History::Action {
+  Editor* ed;
+  pioneer::ScenarioScript before, after;
+  ScriptStep(Editor* e, pioneer::ScenarioScript b, pioneer::ScenarioScript a) : ed(e), before(std::move(b)), after(std::move(a)) {}
+  void set(const pioneer::ScenarioScript& s);
+  void undo() override { set(before); }
+  void redo() override { set(after); }
+  bool survivesReload() const override { return true; }
+};
+
+enum MakerPage : int { kPageMission = 0, kPageMap, kPagePlaces, kPageStory, kPageGoals, kPageWaves, kPageCampaign, kPageCount };
+
+struct Editor::Maker {
+  int page = kPageMission;
+  int mapTab = 0;           // Map page: 0 terrain, 1 units, 2 sides (Advanced)
+  bool simple = true;       // Simple shows the everyday lines; Advanced all of them, and Lua
+  bool board = true;        // the phase board is open
+  float boardHeight = 230;  // at 100% interface size
+
+  // Selection.
+  int trigger = -1;     // Story page
+  int goal = -1;        // Goals page
+  int wave = -1;        // Waves page
+  int path = -1;        // Places page
+  int phase = -1;       // the phase being edited (popup from the board)
+  int storyPhase = -2;  // Story page filter: -2 every phase, -1 "any phase", else that phase
+  std::string storySearch;
+  bool editPhase = false;
+
+  // Undo of script edits: the script as of the last undo step.
+  pioneer::ScenarioScript committed;
+  bool dirty = false;
+
+  // Autosave.
+  float sinceAutosave = 0;
+  uint64_t savedSerial = 0;
+  std::string autosavePath;
+
+  // Play-test.
+  std::unique_ptr<pioneer::MapFile> returnFile;
+  pioneer::Vec2f returnCamera;
+  int testPhase = 0;
+
+  // The checker's findings, refreshed now and then.
+  std::vector<pioneer::script::Issue> issues;
+  float sinceCheck = 99;
+  bool showChecks = false;
+
+  // The new-mission wizard.
+  bool wizard = false;
+  int wizStep = 0;
+  int wizKind = static_cast<int>(MissionKind::Attack);
+  int wizMapSource = 0;  // 0 generate, 1 a skirmish map, 2 one of your maps
+  int wizSize = 1;       // index into the size list
+  int wizBiome = 0;
+  int wizLayout = -1;
+  int wizSeed = 1944;
+  bool wizTowns = true;
+  int wizMapFile = -1;
+  std::vector<std::string> wizMapFiles, wizMapNames;
+  int wizPlayer = 0, wizEnemy = 1, wizAlly = -1;  // playable army indices (-1: none)
+  int wizDifficulty = 1;
+  bool wizEnemyBuilds = false;
+  int wizSupplies = 0;
+  std::string wizTitle, wizBriefing;
+  bool wizTitleEdited = false;
+};
+
+}  // namespace legion

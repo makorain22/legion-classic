@@ -70,7 +70,14 @@ void History::end() {
   if (current_.chunks.empty() && !current_.hasProps && !current_.hasWater && !current_.hasOil) return;
   undo_.push_back(std::move(current_));
   redo_.clear();
+  ++serial_;
   if (undo_.size() > kMaxSteps) undo_.erase(undo_.begin());
+}
+
+void History::keepReloadable() {
+  auto gone = [](const Step& s) { return s.action && !s.action->survivesReload(); };
+  undo_.erase(std::remove_if(undo_.begin(), undo_.end(), gone), undo_.end());
+  redo_.erase(std::remove_if(redo_.begin(), redo_.end(), gone), redo_.end());
 }
 
 void History::push(const std::string& label, std::shared_ptr<Action> action) {
@@ -80,6 +87,7 @@ void History::push(const std::string& label, std::shared_ptr<Action> action) {
   s.action = std::move(action);
   undo_.push_back(std::move(s));
   redo_.clear();
+  ++serial_;
   if (undo_.size() > kMaxSteps) undo_.erase(undo_.begin());
 }
 
@@ -134,6 +142,7 @@ History::Region History::undo(Map& map) {
   undo_.pop_back();
   const Region r = swapStep(map, s, true);
   redo_.push_back(std::move(s));
+  ++serial_;
   return r;
 }
 
@@ -143,6 +152,7 @@ History::Region History::redo(Map& map) {
   redo_.pop_back();
   const Region r = swapStep(map, s, false);
   undo_.push_back(std::move(s));
+  ++serial_;
   return r;
 }
 

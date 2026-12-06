@@ -208,6 +208,12 @@ struct Builder {
   // 9.11 on: rivers dug by hand take the trees out of the water. Off while the
   // Germany campaign builds, so its maps come out as they were approved.
   bool clearPropsInRivers = true;
+  // 9.21: banks and ford approaches are graded up to the land around them.
+  // Before, the bank rose from the bed to the water and met the land at its own
+  // height in one step: where the land stood far above the water every bank,
+  // and both ends of every ford, was a cliff (playtest round 1: g02, r02).
+  // The shelved campaign maps were built without it.
+  bool gradeBanks = true;
   void riverImpl(bool alongX, int at, int half, std::vector<int> fords, uint32_t seed, int bank, int wobble, bool clearProps) {
     const int wl = water();
     const int len = alongX ? file.map.cornersX() : file.map.cornersY();
@@ -224,6 +230,23 @@ struct Builder {
         if (ford && a <= half + bank) h = std::min(h, wl + 4);
         const int cx = alongX ? i : centre + d, cy = alongX ? centre + d : i;
         lowerTo(cx, cy, h);
+      }
+      if (gradeBanks) {
+        // Beyond the bank the ground may rise no faster than a slope units
+        // and vehicles climb (rock faces begin at 41 a corner): gently up from a
+        // ford, and the sides of the cut eased off over a few corners so the
+        // approach is a valley rather than a slot.
+        int fordGap = 99;
+        for (int f : fords) fordGap = std::min(fordGap, std::abs(i - f));
+        const int top = fordGap <= 1 ? wl + 4 : wl - 40 + bank * 16;
+        const int slope = fordGap <= 1 ? 8 : 24;
+        const int side = fordGap <= 1 ? 0 : fordGap <= 8 ? (fordGap - 1) * 14 : 1000;
+        for (int k = 1; k <= 48; ++k)
+          for (int sign : {-1, 1}) {
+            const int d = sign * (half + bank + k);
+            const int cx = alongX ? i : centre + d, cy = alongX ? centre + d : i;
+            lowerTo(cx, cy, std::min(wl - 40 + bank * 16 + k * 24, top + k * slope + side));
+          }
       }
       if (ford)
         for (int d = -(half + bank + 2); d <= half + bank + 2; ++d) {

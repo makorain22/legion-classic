@@ -23,6 +23,7 @@ using namespace pioneer;
 using namespace legion;
 using testkit::Battle;
 using testkit::kContent;
+using testkit::kDrafts;
 using testkit::Rules;
 
 inline std::vector<std::string> missionFiles(const std::string& dir) {
@@ -133,7 +134,7 @@ inline std::string describe(const Simulation& sim) {
 // campaign.json: the title, `missions` missions in five acts, every map and briefing present.
 inline void checkCampaignFiles(const std::string& id, const std::string& title, size_t missions) {
   std::string warnings;
-  const auto campaigns = scanCampaigns({kContent + "campaigns/"}, warnings);
+  const auto campaigns = scanCampaigns({kDrafts + "campaigns/"}, warnings);
   const CampaignInfo* c = nullptr;
   for (const CampaignInfo& x : campaigns)
     if (x.id == id) c = &x;

@@ -8,6 +8,9 @@
 //   ./build/make_content content/            (everything)
 //   ./build/make_content content/ tutorial   (or: campaigns, skirmish, scenarios)
 //
+// The campaigns were shelved in 9.21: they are written to
+// extras/campaign-drafts/ (a mod beside the content), not into content/.
+//
 // Briefings (Markdown) and campaign.json files sit beside the maps and are
 // written by hand.
 #include <cstdio>
@@ -660,20 +663,23 @@ int main(int argc, char** argv) {
     ok = tutorialDigIn(b, d + "t3_dig_in.lmap") && ok;
     ok = tutorialBase(b, d + "t4_base.lmap") && ok;
   }
+  // The shelved campaigns (9.21) are written beside the content, in the
+  // extras folder laid out as a mod: extras/campaign-drafts/campaigns/<id>/.
+  const std::string drafts = content + "../extras/campaign-drafts/campaigns/";
   // The Germany campaign, act by act ("ger" builds all five, "ger3" only Act III).
-  const std::string gerDir = content + "campaigns/ger/";
+  const std::string gerDir = drafts + "ger/";
   bool (*acts[5])(Builder&, const std::string&) = {&gerAct1, &gerAct2, &gerAct3, &gerAct4, &gerAct5};
   b.clearPropsInRivers = false;  // Germany's maps as they were approved (9.10)
   for (int i = 0; i < 5; ++i)
     if (want("campaigns") || want("ger") || want("ger" + std::to_string(i + 1))) ok = acts[i](b, gerDir) && ok;
   b.clearPropsInRivers = true;
   // The Soviet campaign (9.11), the same way ("rus", "rus1".."rus5").
-  const std::string rusDir = content + "campaigns/rus/";
+  const std::string rusDir = drafts + "rus/";
   bool (*rusActs[5])(Builder&, const std::string&) = {&rusAct1, &rusAct2, &rusAct3, &rusAct4, &rusAct5};
   for (int i = 0; i < 5; ++i)
     if (want("campaigns") || want("rus") || want("rus" + std::to_string(i + 1))) ok = rusActs[i](b, rusDir) && ok;
   // The British campaign (9.12), the same way ("gbr", "gbr1".."gbr5").
-  const std::string gbrDir = content + "campaigns/gbr/";
+  const std::string gbrDir = drafts + "gbr/";
   bool (*gbrActs[5])(Builder&, const std::string&) = {&gbrAct1, &gbrAct2, &gbrAct3, &gbrAct4, &gbrAct5};
   for (int i = 0; i < 5; ++i)
     if (want("campaigns") || want("gbr") || want("gbr" + std::to_string(i + 1))) ok = gbrActs[i](b, gbrDir) && ok;

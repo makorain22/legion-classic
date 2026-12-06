@@ -110,6 +110,38 @@ Action makeAction(ActionType t);
 std::string describe(const Condition& c, const ScenarioScript* script = nullptr);
 std::string describe(const Action& a, const ScenarioScript* script = nullptr);
 
+// --- Sentences (9.21) -----------------------------------------------------------
+// Every line as a sentence with blanks, for the Mission Maker: "{player} has
+// at least {value} {unit} in {area}". A blank names a field by its key;
+// `{key:a|b|c}` gives the words for a yes/no or choice by value; `{units}`
+// is the units an action picks (by name, or by side, area and type).
+struct SentencePart {
+  std::string text;                // plain words, or the blank's key
+  int field = -1;                  // the field a blank stands for (index into Entry::fields); -1 plain text or {units}
+  std::vector<std::string> words;  // words by value, for yes/no and choices
+  bool units = false;              // the {units} blank
+  bool blank() const { return field >= 0 || units; }
+};
+const char* sentence(const Entry& e);  // the template; "" if the entry has none
+std::vector<SentencePart> sentenceParts(const Entry& e);
+// The fields the {units} blank stands for: an action's unit-picking fields that
+// the sentence doesn't name on their own.
+std::vector<int> unitPickFields(const Entry& e);
+// Names for the words in a sentence.
+struct SentenceContext {
+  const ScenarioScript* script = nullptr;
+  const UnitTypeRegistry* types = nullptr;
+  std::vector<std::string> sideNames;  // "Germany"...; empty: "side 1", "side 2"...
+};
+// What a blank says now ("Side 2", "the Bridge", "5", "2 min", "any units").
+std::string blankWords(const Entry& e, const SentencePart& part, const Condition& c, const SentenceContext& ctx);
+std::string blankWords(const Entry& e, const SentencePart& part, const Action& a, const SentenceContext& ctx);
+// The whole line as a sentence, blanks filled in.
+std::string sentenceText(const Condition& c, const SentenceContext& ctx);
+std::string sentenceText(const Action& a, const SentenceContext& ctx);
+// A trigger as one sentence: "When ... and ..., ... and ...".
+std::string triggerSentence(const Trigger& t, const SentenceContext& ctx);
+
 // --- Checking a script --------------------------------------------------------
 struct Issue {
   enum Severity : uint8_t { Note, Warning, Error };

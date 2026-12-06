@@ -15,6 +15,8 @@
 namespace testkit {
 using namespace pioneer;
 inline const std::string kContent = LEGION_CONTENT_DIR;
+// The shelved campaigns (9.21), laid out as a mod beside the content.
+inline const std::string kDrafts = std::string(LEGION_CONTENT_DIR) + "../extras/campaign-drafts/";
 
 struct Rules {
   WeaponRegistry weapons;
@@ -44,7 +46,17 @@ struct Battle {
       MESSAGE(path << ": " << err);
       return false;
     }
+    return start(std::move(flags));
+  }
+  // A mission already in memory (the Mission Maker's templates).
+  bool start(MapFile file, std::map<std::string, int32_t> flags = {}, int32_t fromPhase = 0) {
+    f = std::move(file);
+    return start(std::move(flags), fromPhase);
+  }
+  bool start(std::map<std::string, int32_t> flags, int32_t fromPhase = 0) {
+    f.map.recomputeInfo();
     sim = std::make_unique<Simulation>(f.map, R.types, R.weapons, 7);
+    if (fromPhase > 0) sim->startAtPhase(fromPhase);
     sim->setFlags(std::move(flags));
     for (uint8_t i = 0; i < MAX_PLAYERS && i < f.players.size(); ++i) {
       Command c;
@@ -94,7 +106,7 @@ struct Battle {
       c.amount = f.players[i].credits;
       sim->queue(c);
     }
-    script = scriptFromJson(nlohmann::json::parse(f.scriptJson), &R.types);
+    script = f.scriptJson.empty() ? ScenarioScript{} : scriptFromJson(nlohmann::json::parse(f.scriptJson), &R.types);
     sim->setScript(script, false);
     sim->tick();
     return true;

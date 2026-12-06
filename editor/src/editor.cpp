@@ -1,4 +1,5 @@
 #include "editor.hpp"
+#include "mission_maker.hpp"
 
 #define IMGUI_DEFINE_MATH_OPERATORS
 #include <imgui.h>
@@ -89,7 +90,11 @@ void Editor::setTool(Tool t) {
 }
 
 void Editor::onWorldReplaced() {
-  history_.clear();
+  // Back from a Mission Maker test: the same map and script again, so terrain
+  // and script steps still apply (unit steps hold old handles and go).
+  if (keepHistory_) history_.keepReloadable();
+  else history_.clear();
+  keepHistory_ = false;
   stroking_ = false;
   fineHeights_.clear();
   pendingTags_.clear();
@@ -438,6 +443,11 @@ void Editor::applyRegion(const History::Region& r) {
 }
 
 void Editor::undo() {
+  if (maker_ && mk_ && mk_->dirty) {  // a script edit not yet an undo step: make it one, then undo it
+    history_.push("Script edit", std::make_shared<ScriptStep>(this, mk_->committed, scene_.scenario()));
+    mk_->committed = scene_.scenario();
+    mk_->dirty = false;
+  }
   if (stroking_ || !history_.canUndo()) return;
   const std::string label = history_.undoLabel();
   applyRegion(history_.undo(scene_.map()));
@@ -539,7 +549,8 @@ void Editor::renderWorld(SpriteRenderer& r) {
 
 void Editor::imgui() {
   if (!active_) return;
-  drawToolPanel();
+  if (maker_) drawMissionMaker();
+  else drawToolPanel();
   drawAreaLabels();
   drawNewMapDialog();
   drawOpenDialog();

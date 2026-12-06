@@ -30,7 +30,8 @@ const CampaignInfo* find(const std::vector<CampaignInfo>& cs, const char* id) {
 
 TEST_CASE("the campaigns and the tutorial are all there, and every mission is sound") {
   std::string warn;
-  const auto cs = scanCampaigns({kContent + "campaigns/"}, warn);
+  // The tutorial ships; the three campaigns are shelved in extras (9.21) and still checked from there.
+  const auto cs = scanCampaigns({kContent + "campaigns/", testkit::kDrafts + "campaigns/"}, warn);
   CHECK(warn.empty());
   REQUIRE(cs.size() >= 4);
   CHECK(cs.front().id == "tutorial");  // first in order
@@ -137,7 +138,7 @@ TEST_CASE("Soviet flags reach later missions: Adler comes to the Elbe only if he
     Battle b(R);
     std::map<std::string, int32_t> flags;
     if (taken) flags["adler_captured"] = 1;
-    REQUIRE(b.load(kContent + "campaigns/rus/r25_elbe.lmap", flags));
+    REQUIRE(b.load(testkit::kDrafts + "campaigns/rus/r25_elbe.lmap", flags));
     for (int i = 0; i < 15 * 3; ++i) b.sim->tick();
     CHECK(b.sim->named("Adler").size() == (taken ? 1u : 0u));
   }
@@ -149,7 +150,7 @@ TEST_CASE("flags from earlier missions reach the later ones") {
     Battle b(R);
     std::map<std::string, int32_t> flags;
     if (tiger) flags["tiger_survived"] = 1;
-    REQUIRE(b.load(kContent + "campaigns/ger/g10_ice_road.lmap", flags));
+    REQUIRE(b.load(testkit::kDrafts + "campaigns/ger/g10_ice_road.lmap", flags));
     for (int i = 0; i < 15 * 3; ++i) b.sim->tick();
     CHECK(b.ofType(0, "ger_heavy_tank").size() == (tiger ? 1u : 0u));  // the Tiger from Kalach comes back
   }

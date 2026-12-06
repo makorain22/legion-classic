@@ -170,7 +170,7 @@ void GameScene::drawDevTools() {
   Console& con = Console::global();
   if (const CVar* v = con.find("r.showfps"); v && v->b() && !showConsole_)
     ui::drawFrameCounter(app_.fps(), app_.frameMs(), prof::scopeMs("Sim tick"),
-                         ImGui::GetIO().DisplaySize.x - (mode_ == Mode::Game ? Sidebar::kWidth : 0.0f) - 4);
+                         ImGui::GetIO().DisplaySize.x - (mode_ == Mode::Game ? sidebarWidth() : 0.0f) - 4);
   if (showProfiler_) {
     profilerWin_.draw(&showProfiler_, app_.userDir());
     if (!showProfiler_) con.execute("profiler 0");  // closed with its own button

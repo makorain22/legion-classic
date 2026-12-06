@@ -6,7 +6,7 @@
 #include "campaign_bot.hpp"
 
 namespace {
-const std::string kGbr = campaignkit::kContent + "campaigns/gbr/";
+const std::string kGbr = campaignkit::kDrafts + "campaigns/gbr/";
 }
 
 TEST_CASE("the British campaign: 25 missions in five acts, every file and briefing present") {

@@ -236,8 +236,18 @@ void Simulation::enterPhase(int32_t p) {
 }
 
 void Simulation::stepPhases() {
-  // The mission begins in its first phase.
-  if (!script_.phases.empty() && phase_ < 0) enterPhase(0);
+  // The mission begins in its first phase, or (a play-test from the Mission
+  // Maker) runs through the phases before the chosen one at once: their
+  // on-entry actions happen in order, their goals count as met, and their
+  // triggers are never checked.
+  if (!script_.phases.empty() && phase_ < 0) {
+    const int32_t start = std::clamp(startPhase_, 0, static_cast<int32_t>(script_.phases.size()) - 1);
+    if (goalState_.size() != script_.goals.size()) goalState_.resize(script_.goals.size());
+    for (size_t i = 0; i < script_.goals.size(); ++i)
+      if (script_.goals[i].phase >= 0 && script_.goals[i].phase < start) goalState_[i].state = 2;
+    for (int32_t p = 0; p < start; ++p) enterPhase(p);
+    enterPhase(start);
+  }
   // A phase begins when the one it follows is current and its conditions hold.
   for (int32_t p = 0; p < static_cast<int32_t>(script_.phases.size()); ++p) {
     if (p == phase_) continue;

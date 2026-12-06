@@ -26,6 +26,10 @@ class History {
     virtual ~Action() = default;
     virtual void undo() = 0;
     virtual void redo() = 0;
+    // Still right after the battle is reloaded from the same map (a Mission
+    // Maker play-test and back): script edits are; edits of units, which hold
+    // the units' handles, are not.
+    virtual bool survivesReload() const { return false; }
   };
 
   struct Region {  // tile range touched by an undo/redo, for redraws
@@ -51,6 +55,11 @@ class History {
   Region undo(pioneer::Map& map);
   Region redo(pioneer::Map& map);
   void clear();
+  // Drops the steps that don't survive a reload (see Action), keeping terrain
+  // and script steps in order: they don't depend on the units.
+  void keepReloadable();
+  // Goes up by one with every step committed, undone or redone (autosave).
+  uint64_t serial() const { return serial_; }
   size_t memoryBytes() const;
 
  private:
@@ -74,6 +83,7 @@ class History {
   static Region swapStep(pioneer::Map& map, Step& s, bool undo);
 
   bool recording_ = false;
+  uint64_t serial_ = 0;
   Step current_;
   std::vector<Step> undo_, redo_;
   static constexpr size_t kMaxSteps = 100;

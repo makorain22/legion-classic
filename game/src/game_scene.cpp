@@ -248,6 +248,12 @@ bool GameScene::init(const std::string& contentDir, std::string& error) {
   if (!opt_.showMenu) menus_->close();
   if (opt_.startInEditor) editor_->setActive(true);
   if (opt_.editorTab >= 0) editor_->showTab(opt_.editorTab, opt_.editorPage);
+  if (opt_.missionMaker >= 0) {
+    editor_->openMissionMaker(false);
+    if (opt_.makerKind >= 0) editor_->makerDemo(opt_.makerKind, opt_.makerTrigger);
+    editor_->setMakerPage(opt_.missionMaker);
+    if (opt_.makerWizard >= 0) editor_->showMakerWizard(opt_.makerWizard);
+  }
   if (!opt_.encyclopedia.empty()) encyclopedia_->open(types_.find(opt_.encyclopedia));
   if (!opt_.tool.empty()) {
     const size_t colon = opt_.tool.find(':');
@@ -391,6 +397,8 @@ void GameScene::replaceWorld(MapFile&& file, bool keepCamera) {
   sim_ = std::make_unique<Simulation>(map_, types_, weapons_, opt_.seed);
   sim_->setFlags(std::move(nextFlags_));
   nextFlags_.clear();
+  if (nextStartPhase_ > 0) sim_->startAtPhase(nextStartPhase_);  // a Mission Maker test from a later phase
+  nextStartPhase_ = 0;
   terrain_.setMap(map_);
   if (audio_) {
     audio_->setBiome(map_.biome);
@@ -1577,7 +1585,7 @@ void GameScene::onEvent(const SDL_Event& e, bool uiMouse, bool uiKeys) {
   // The editor gets first look at input while it is open, then the sidebar's
   // placement and sell modes.
   if (editor_->onEvent(e, uiMouse, uiKeys)) return;
-  if (sidebar_->onEvent(e, uiMouse)) return;
+  if (!editor_->makerOpen() && sidebar_->onEvent(e, uiMouse)) return;
 
   switch (e.type) {
     case SDL_EVENT_MOUSE_MOTION:
@@ -1729,7 +1737,8 @@ void GameScene::onEvent(const SDL_Event& e, bool uiMouse, bool uiKeys) {
         if (encyclopedia_->isOpen()) encyclopedia_->close();
         else openEncyclopedia(sidebar_->hoveredType() >= 0 ? sidebar_->hoveredType() : -1);
       } else if (K.pressed(InputAction::Editor, e.key)) {
-        editor_->setActive(!editor_->active());
+        if (editor_->makerTesting()) editor_->endMakerTest();  // back from a Mission Maker test
+        else if (!editor_->makerOpen()) editor_->setActive(!editor_->active());
       } else if (K.pressed(InputAction::Debug, e.key)) {
         showDebug_ = !showDebug_;
       } else if (K.pressed(InputAction::RadioLog, e.key)) {
@@ -1828,6 +1837,8 @@ void GameScene::onEvent(const SDL_Event& e, bool uiMouse, bool uiKeys) {
 // Simulation & per-frame update
 // ---------------------------------------------------------------------------
 void GameScene::editorOpen(bool on) { editor_->setActive(on); }
+void GameScene::missionMakerOpen(bool wizard) { editor_->openMissionMaker(wizard); }
+float GameScene::sidebarWidth() const { return editor_ && editor_->makerOpen() ? 0.0f : Sidebar::kWidth; }
 
 // The player's order heard: a radio click, a whistle for an infantry attack, an engine.
 void GameScene::orderSound(bool attack) {
@@ -2249,6 +2260,7 @@ void GameScene::onUpdate(float dt, float alpha) {
   if (opt_.editorDemo) runEditorDemo();
   if (opt_.liveDemo) runLiveDemo();
   if (opt_.editorSelfTest) runEditorSelfTest();
+  if (opt_.makerSelfTest) runMakerSelfTest();
   if (opt_.economyDemo) runEconomyDemo();
   if (opt_.gallery) runGallery();
   if (opt_.battleDemo) runBattleDemo();
@@ -2875,7 +2887,7 @@ void GameScene::onImGui() {
     // A soft dark vignette round the battlefield.
     ImDrawList* bg = ImGui::GetBackgroundDrawList();
     const ImGuiIO& io = ImGui::GetIO();
-    const float w = io.DisplaySize.x - (sim_->cinematic(player_) ? 0.0f : Sidebar::kWidth), h = io.DisplaySize.y, e = std::min(w, h) * 0.22f;
+    const float w = io.DisplaySize.x - (sim_->cinematic(player_) ? 0.0f : sidebarWidth()), h = io.DisplaySize.y, e = std::min(w, h) * 0.22f;
     const ImU32 dark = IM_COL32(8, 7, 4, 120), clear = IM_COL32(8, 7, 4, 0);
     bg->AddRectFilledMultiColor(ImVec2(0, 0), ImVec2(w, e), dark, dark, clear, clear);
     bg->AddRectFilledMultiColor(ImVec2(0, h - e), ImVec2(w, h), clear, clear, dark, dark);
@@ -2884,23 +2896,24 @@ void GameScene::onImGui() {
   }
   drawWorldOverlays();
   if (!bareView()) drawDebugShapes();
-  drawHud();
+  if (!editor_->makerOpen()) drawHud();  // the Mission Maker has its own bar
   // A tutorial's hint and the interface element it points at.
   ui::setHighlight(mode_ != Mode::Menu ? sim_->highlight(player_) : std::string());
-  if (mode_ == Mode::Game && !sim_->cinematic(player_)) {
+  if (mode_ == Mode::Game && !sim_->cinematic(player_) && !editor_->makerOpen()) {
     pioneer::ui::Unscaled asDesigned;  // the sidebar is laid out in fixed pixels until the interface revamp
     sidebar_->draw();
   }
   if (mode_ == Mode::Game) editor_->imgui();
-  drawObjectives();
+  if (mode_ == Mode::Game) editor_->drawMakerTestBar();
+  if (!editor_->makerOpen()) drawObjectives();
   drawMission();
   drawSubtitles();
   if (net_ && mode_ == Mode::Game) net_->drawOverlay();
   drawDebrief();
   if (mode_ != Mode::Menu && !sim_->hint(player_).empty()) {
     const ImGuiIO& io = ImGui::GetIO();
-    const float w = std::min(520.0f, io.DisplaySize.x - Sidebar::kWidth - 40);
-    ui::hintPanel(sim_->hint(player_), (io.DisplaySize.x - Sidebar::kWidth - w) * 0.5f, 54, w);
+    const float w = std::min(520.0f, io.DisplaySize.x - sidebarWidth() - 40);
+    ui::hintPanel(sim_->hint(player_), (io.DisplaySize.x - sidebarWidth() - w) * 0.5f, 54, w);
   }
   encyclopedia_->draw();
   rulesEditor_->draw();
@@ -2910,7 +2923,7 @@ void GameScene::onImGui() {
     ImDrawList* dl = ImGui::GetForegroundDrawList();
     const float scale = banner_ == "VICTORY" || banner_ == "DEFEAT" ? 3.0f : 1.8f;
     const ImVec2 ts = ImGui::CalcTextSize(banner_.c_str());
-    const ImVec2 p((io.DisplaySize.x - Sidebar::kWidth - ts.x * scale) * 0.5f, io.DisplaySize.y * 0.28f);
+    const ImVec2 p((io.DisplaySize.x - sidebarWidth() - ts.x * scale) * 0.5f, io.DisplaySize.y * 0.28f);
     const uint8_t a = static_cast<uint8_t>(std::min(1.0f, bannerTime_) * 255);
     dl->AddRectFilled(ImVec2(p.x - 20, p.y - 10), ImVec2(p.x + ts.x * scale + 20, p.y + ts.y * scale + 10), IM_COL32(0, 0, 0, a / 2));
     dl->AddText(nullptr, ImGui::GetFontSize() * scale, p, IM_COL32(236, 200, 96, a), banner_.c_str());
@@ -2966,7 +2979,7 @@ void GameScene::drawDebrief() {
   if (!c || missionIndex_ < 0) return;
   const bool won = missionResult_ == 1;
   const ImGuiIO& io = ImGui::GetIO();
-  ImGui::SetNextWindowPos(ImVec2((io.DisplaySize.x - Sidebar::kWidth) * 0.5f, io.DisplaySize.y * 0.4f), ImGuiCond_Always,
+  ImGui::SetNextWindowPos(ImVec2((io.DisplaySize.x - sidebarWidth()) * 0.5f, io.DisplaySize.y * 0.4f), ImGuiCond_Always,
                           ImVec2(0.5f, 0.5f));
   ImGui::SetNextWindowSize(ImVec2(440, 0));
   ImGui::SetNextWindowBgAlpha(0.92f);
@@ -3003,7 +3016,7 @@ void GameScene::drawObjectives() {
   for (const Objective& o : sim_->objectives())
     if ((o.player == ANY_PLAYER || sim_->allied(o.player, player_)) && o.state != 3) mine.push_back(&o);
   if (mine.empty() && messages_.empty()) return;
-  ImGui::SetNextWindowPos(ImVec2(editor_->active() ? Editor::panelWidth() + 16 : 8, hudBottom_), ImGuiCond_Always);
+  ImGui::SetNextWindowPos(ImVec2(editor_->active() ? editor_->leftWidth() + 8 : 8, hudBottom_), ImGuiCond_Always);
   ImGui::SetNextWindowBgAlpha(0.75f);
   ImGui::Begin("##objectives", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
                                             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
@@ -3031,7 +3044,7 @@ void GameScene::drawHud() {
     hudBottom_ = 8;
     return;
   }
-  ImGui::SetNextWindowPos(ImVec2(editing ? Editor::panelWidth() + 16 : 8, 8));
+  ImGui::SetNextWindowPos(ImVec2(editing ? editor_->leftWidth() + 8 : 8, 8));
   ImGui::SetNextWindowBgAlpha(0.82f);
   ImGui::Begin("##hud", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
@@ -3070,7 +3083,7 @@ void GameScene::drawSubtitles() {
   if (subs.empty()) return;
   const ImGuiIO& io = ImGui::GetIO();
   const bool cine = sim_ && sim_->cinematic(player_);
-  const float viewW = io.DisplaySize.x - (cine ? 0.0f : Sidebar::kWidth);
+  const float viewW = io.DisplaySize.x - (cine ? 0.0f : sidebarWidth());
   ImDrawList* fg = ImGui::GetForegroundDrawList();
   const float now = static_cast<float>(ImGui::GetTime());
   (void)now;
@@ -3096,7 +3109,7 @@ void GameScene::drawSubtitles() {
 
 void GameScene::drawHelp() {
   const ImGuiIO& io = ImGui::GetIO();
-  ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - Sidebar::kWidth - 8, 8), ImGuiCond_Always, ImVec2(1, 0));
+  ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - sidebarWidth() - 8, 8), ImGuiCond_Always, ImVec2(1, 0));
   ImGui::SetNextWindowBgAlpha(0.85f);
   ImGui::Begin("Controls (F1)", &showHelp_,
                ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove);
@@ -3155,7 +3168,7 @@ void GameScene::drawHelp() {
 }
 
 void GameScene::drawDebug() {
-  ImGui::SetNextWindowPos(ImVec2(editor_->active() ? Editor::panelWidth() + 16 : 8, 170), ImGuiCond_FirstUseEver);
+  ImGui::SetNextWindowPos(ImVec2(editor_->active() ? editor_->leftWidth() + 8 : 8, 170), ImGuiCond_FirstUseEver);
   ImGui::SetNextWindowBgAlpha(0.88f);
   ImGui::Begin("Debug & spawn tools (F3)", &showDebug_, ImGuiWindowFlags_AlwaysAutoResize);
   ImGui::Text("%.0f fps  (%.2f ms)%s", app_.fps(), app_.frameMs(), app_.simBehind() ? "  SIM SLOWED" : "");

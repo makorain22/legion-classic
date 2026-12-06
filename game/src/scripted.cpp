@@ -3,6 +3,7 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <filesystem>
 #include <cmath>
 #include <map>
 #include <set>
@@ -10,6 +11,7 @@
 
 #include "editor.hpp"
 #include "game_scene.hpp"
+#include "pioneer/sim/script_registry.hpp"
 
 #include <nlohmann/json.hpp>
 #include "pioneer/core/jobs.hpp"
@@ -52,6 +54,84 @@ void GameScene::runEditorDemo() {
 
 // Drives the real editor through place / undo / redo / delete / move / give
 // and checks the battlefield after each step. Run with --editor-selftest.
+// The Mission Maker end to end (9.21): a mission from a template, a script
+// edit undone and redone, a test from the second phase and back, saved and
+// read back. Steps run every 8 frames, so commands are applied between them.
+void GameScene::runMakerSelfTest() {
+  auto check = [&](bool ok, const std::string& what) {
+    if (!ok) ++selfTestFailures_;
+    PNR_INFO("MAKER SELFTEST %s: %s", ok ? "ok  " : "FAIL", what.c_str());
+  };
+  static size_t triggers = 0, units = 0;
+  static std::string script;
+  if (frame_ % 8 != 0) return;
+  switch (frame_ / 8) {
+    case 1:
+      editor_->openMissionMaker(false);
+      editor_->makerDemo(1, -1);  // an attack
+      break;
+    case 2: {
+      check(editor_->makerOpen(), "the Mission Maker is open, with no sidebar");
+      check(sidebarWidth() == 0.0f, "the map has the sidebar's room");
+      check(scenario_.phases.size() == 2 && scenario_.goals.size() == 2, "the attack template: two phases, two goals");
+      check(sim_->unitCount() >= 20, "both forces placed (" + std::to_string(sim_->unitCount()) + " units)");
+      triggers = scenario_.triggers.size();
+      script = scenarioJson();
+      // A script edit, as the Story page makes one.
+      Trigger t;
+      t.name = "Self-test";
+      t.conditions.push_back(script::makeCondition(CondType::Timer));
+      t.actions.push_back(script::makeAction(ActionType::Message));
+      scenario_.triggers.push_back(t);
+      editor_->makerEdited();
+      break;
+    }
+    case 3:
+      check(editor_->canUndo(), "the edit is an undo step");
+      editor_->undo();
+      break;
+    case 4:
+      check(scenario_.triggers.size() == triggers, "undo takes the new trigger away");
+      editor_->redo();
+      break;
+    case 5:
+      check(scenario_.triggers.size() == triggers + 1, "redo brings it back");
+      units = sim_->unitCount();
+      editor_->startMakerTest(1);
+      break;
+    case 6:
+      check(editor_->makerTesting() && !editor_->makerOpen(), "testing: the editor is closed");
+      break;
+    case 8:
+      check(sim_->missionPhase() == 1, "the test began in the second phase (phase " + std::to_string(sim_->missionPhase()) + ", tick " + std::to_string(sim_->tickCount()) + (paused_ ? ", paused" : "") + ")");
+      check(sim_->goalState(0) == 2, "the first phase's goal counts as met");
+      editor_->endMakerTest();
+      break;
+    case 9:
+      check(editor_->makerOpen() && !editor_->makerTesting(), "back in the Mission Maker");
+      check(scenario_.triggers.size() == triggers + 1, "the script is as it was");
+      check(sim_->unitCount() == units, "the forces are as they were (" + std::to_string(sim_->unitCount()) + ")");
+      check(editor_->canUndo(), "script undo survives the test");
+      editor_->undo();
+      break;
+    case 10: {
+      check(scenarioJson() == script, "undo after the test gives the script from before the edit");
+      const std::string path = mapsDir_ + "maker_selftest.lmap";
+      check(editor_->save(path), "saved");
+      MapFile f;
+      std::string err;
+      check(loadMap(path, f, err) && f.scriptJson == script, "read back the same");
+      std::error_code ec;
+      std::filesystem::remove(path, ec);
+      PNR_INFO("MAKER SELFTEST %s (%d failures)", selfTestFailures_ ? "FAILED" : "PASSED", selfTestFailures_);
+      quit_ = true;
+      break;
+    }
+    default:
+      break;
+  }
+}
+
 void GameScene::runEditorSelfTest() {
   Registry& reg = sim_->registry();
   auto count = [&]() { return static_cast<int>(reg.pool<CUnit>().size()); };

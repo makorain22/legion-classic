@@ -176,7 +176,7 @@ void GameScene::drawWorldOverlays() {
   };
   auto onScreen = [&](ImVec2 p) { return p.x > -60 && p.y > -60 && p.x < vw / ps + 60 && p.y < vh / ps + 60; };
   // Nothing drawn under the sidebar.
-  dl->PushClipRect(ImVec2(0, 0), ImVec2((vw - Sidebar::kWidth * ps) / ps, vh / ps), true);
+  dl->PushClipRect(ImVec2(0, 0), ImVec2((vw - sidebarWidth() * ps) / ps, vh / ps), true);
   struct PopClip {
     ImDrawList* d;
     ~PopClip() { d->PopClipRect(); }

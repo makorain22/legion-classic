@@ -160,10 +160,15 @@ TEST_CASE("script check: every mission that ships has no errors") {
   REQUIRE(types.loadFactionsFile(rules + "factions.json", err));
   int missions = 0, triggers = 0, warnings = 0, notes = 0, errors = 0;
   std::map<std::string, int> kinds;
-  for (const auto& entry : std::filesystem::recursive_directory_iterator(std::string(LEGION_CONTENT_DIR))) {
-    if (entry.path().extension() != ".lmap") continue;
+  // The shipped content and the shelved campaigns (extras, 9.21).
+  std::vector<std::filesystem::path> files;
+  for (const std::string root : {std::string(LEGION_CONTENT_DIR), std::string(LEGION_CONTENT_DIR) + "../extras/"})
+    for (const auto& e : std::filesystem::recursive_directory_iterator(root))
+      if (e.path().extension() == ".lmap") files.push_back(e.path());
+  std::sort(files.begin(), files.end());
+  for (const std::filesystem::path& path : files) {
     MapFile mf;
-    REQUIRE_MESSAGE(loadMap(entry.path().string(), mf, err), err);
+    REQUIRE_MESSAGE(loadMap(path.string(), mf, err), err);
     if (mf.scriptJson.empty()) continue;
     const ScenarioScript s = scriptFromJson(nlohmann::json::parse(mf.scriptJson), &types);
     if (s.triggers.empty()) continue;
@@ -177,7 +182,7 @@ TEST_CASE("script check: every mission that ships has no errors") {
     for (const script::Issue& i : script::check(s, ctx)) {
       if (i.severity == script::Issue::Error) {
         ++errors;
-        FAIL_CHECK(entry.path().filename().string(), " trigger ", i.trigger, ": ", i.text);
+        FAIL_CHECK(path.filename().string(), " trigger ", i.trigger, ": ", i.text);
       } else if (i.severity == script::Issue::Warning) {
         ++warnings;
         // Group by the message with names and numbers taken out.
@@ -235,4 +240,75 @@ TEST_CASE("script registry: any line can be put into words") {
   Action bad;
   bad.type = ActionType::Count;
   CHECK(script::describe(bad) == "unknown action");
+}
+
+TEST_CASE("sentences: every condition and action reads as a sentence whose blanks are its fields") {
+  using namespace pioneer::script;
+  int lines = 0;
+  for (const std::vector<Entry>* list : {&conditions(), &actions()})
+    for (const Entry& e : *list) {
+      const std::string id = e.id;
+      INFO(id);
+      REQUIRE(std::string(sentence(e)).size() > 0);
+      ++lines;
+      std::set<int> named;
+      bool units = false;
+      for (const SentencePart& p : sentenceParts(e)) {
+        CHECK_MESSAGE(p.field != -2, (id + ": a blank names no field: {" + p.text + "}"));
+        if (p.field >= 0) {
+          named.insert(p.field);
+          const Field& f = e.fields[static_cast<size_t>(p.field)];
+          if (!p.words.empty()) {
+            // Words by value: one for each value the field can take.
+            CHECK((f.kind == Kind::Bool || f.kind == Kind::Choice || f.kind == Kind::Int || f.kind == Kind::Seconds));  // numbers: words for the first few values
+            if (f.kind == Kind::Bool) CHECK(p.words.size() == 2);
+            if (f.kind == Kind::Choice) CHECK(static_cast<int>(p.words.size()) == f.max - f.min + 1);
+          }
+        }
+        units |= p.units;
+      }
+      CHECK_MESSAGE(units == e.takesUnits, (id + ": {units} is for the actions that pick units"));
+      std::vector<int> pick = unitPickFields(e);
+      // Every field a mission maker must set is in the sentence (or chosen with the units).
+      for (size_t i = 0; i < e.fields.size(); ++i) {
+        const Field& f = e.fields[i];
+        if (f.optional || f.slot == Slot::Scaled) continue;
+        const bool inPick = std::find(pick.begin(), pick.end(), static_cast<int>(i)) != pick.end();
+        CHECK_MESSAGE((named.count(static_cast<int>(i)) || inPick), (id + ": field '" + std::string(f.key) + "' is not in the sentence"));
+      }
+    }
+  CHECK(lines == static_cast<int>(CondType::Count) + static_cast<int>(ActionType::Count));
+
+  // Filled in from a script.
+  ScenarioScript s;
+  s.areas.push_back({"Bridge", 10, 10, 14, 14});
+  s.phases.push_back({});
+  s.phases.push_back({});
+  s.phases[1].name = "Across the river";
+  SentenceContext ctx;
+  ctx.script = &s;
+  ctx.sideNames = {"Germany", "Soviet Union"};
+  Condition c = makeCondition(CondType::UnitsInArea);
+  c.player = 0;
+  c.area = 0;
+  c.value = 3;
+  CHECK(sentenceText(c, ctx) == "Germany has at least 3 units in Bridge");
+  Condition t = makeCondition(CondType::Timer);
+  t.value = 150;
+  CHECK(sentenceText(t, ctx) == "2 min 30 s have passed");
+  Action go = makeAction(ActionType::GotoPhase);
+  go.value = 1;
+  CHECK(sentenceText(go, ctx) == "phase 'Across the river' begins");
+  Action inv = makeAction(ActionType::SetInvulnerable);
+  inv.text = "Tiger";
+  inv.value = 1;
+  CHECK(sentenceText(inv, ctx) == "the units called 'Tiger' can't be hurt");
+  inv.text.clear();
+  inv.player = 1;
+  inv.area = 0;
+  CHECK(sentenceText(inv, ctx) == "Soviet Union's units in Bridge can't be hurt");
+  Trigger tr;
+  tr.conditions = {c, t};
+  tr.actions = {go};
+  CHECK(triggerSentence(tr, ctx) == "When Germany has at least 3 units in Bridge and 2 min 30 s have passed: phase 'Across the river' begins.");
 }

@@ -14,7 +14,9 @@
 // go through simulation commands, so they stay deterministic.
 
 #include "pioneer/ui/fonts.hpp"
+#include "pioneer/ui/script_fields.hpp"
 #include "pioneer/sim/script_registry.hpp"
+#include "pioneer/map/map_io.hpp"
 #include <SDL3/SDL.h>
 
 #include <memory>
@@ -46,6 +48,24 @@ class Editor {
  public:
   // The editor panel's width: it grows with the interface size.
   static float panelWidth() { return 310.0f * pioneer::ui::scale(); }
+  // What the editor covers on the left of the screen now (the battle's own
+  // panels go to the right of it).
+  float leftWidth() const;
+
+  // --- The Mission Maker (9.21, mission_maker.cpp) -----------------------------
+  // The editor laid out for making missions: a top bar, a full-height mission
+  // panel on the left, the phase board along the bottom, and no game sidebar.
+  void openMissionMaker(bool wizard);
+  bool missionMaker() const { return maker_; }        // the editor is in its Mission Maker layout
+  bool makerOpen() const { return active_ && maker_; }
+  bool makerTesting() const { return makerTesting_; }  // playing the mission from the Mission Maker
+  void startMakerTest(int fromPhase);
+  void endMakerTest();       // back to the Mission Maker exactly as it was
+  void drawMakerTestBar();   // the bar shown while a test runs (the scene draws it with the editor closed)
+  void setMakerPage(int page);
+  void showMakerWizard(int step = 0);
+  void makerDemo(int kind, int trigger);  // a mission from a template at once, that trigger chosen (screenshots)
+  void makerEdited();        // the script was changed from code: an undo step as the panels make one
 
   explicit Editor(GameScene& scene);
   ~Editor();
@@ -64,7 +84,7 @@ class Editor {
   void update(float dt);
   void renderWorld(pioneer::SpriteRenderer& r);  // brush outline, ghosts, in the world pass
   void imgui();
-  void onWorldReplaced();  // new or loaded map: clear history
+  void onWorldReplaced();  // new or loaded map: clear history (a play-test's return keeps terrain and script steps)
   void onSimTick(const std::vector<pioneer::SpawnRecord>& spawned);
   // While the select tool is out, box and click selection pick any side's units.
   bool selectsAnyOwner() const { return active_ && tool_ == Tool::SelectUnits; }
@@ -83,6 +103,8 @@ class Editor {
   bool load(const std::string& path);
   void undo();
   void redo();
+  bool canUndo() const { return history_.canUndo(); }
+  bool canRedo() const { return history_.canRedo(); }
   // Unit operations on the scene's selection (all undoable).
   void deleteSelection();
   void duplicateSelection();
@@ -161,6 +183,37 @@ class Editor {
   void pushEdit(const std::string& label, std::vector<pioneer::UnitEdit> before, std::vector<pioneer::UnitEdit> after);
   bool facingPicker(const char* id, int& facing);
   void unitIcon(int type, uint8_t owner, float size);
+
+  // The Mission Maker (mission_maker.cpp, mission_story.cpp, mission_wizard.cpp).
+  struct Maker;
+  friend struct ScriptStep;
+  std::unique_ptr<Maker> mk_;
+  bool maker_ = false;
+  bool makerTesting_ = false;
+  bool keepHistory_ = false;  // the next world replacement keeps terrain and script undo
+  void drawMissionMaker();
+  void drawMakerTopBar();
+  void drawMakerPanel();
+  void drawMakerMissionPage(bool& changed);
+  void drawMakerMapPage();
+  void drawMakerPlacesPage(bool& changed);
+  void drawMakerStoryPage(bool& changed);
+  void drawMakerGoalsPage(bool& changed);
+  void drawMakerWavesPage(bool& changed);
+  void drawMakerCampaignPage();
+  void drawPhaseBoard(bool& changed);
+  void drawPhaseEditor(bool& changed);
+  void drawMakerWizard();
+  void drawMakerChecks();
+  bool drawTriggerSentences(pioneer::Trigger& t, bool& changed);
+  bool lineMenu(bool action, int& pickedType);  // the "+ when..." / "+ then..." menus
+  void makerCommit();        // end of frame: a finished script edit becomes an undo step
+  void makerAutosave(float dt);
+  void createFromWizard();
+  void remapPhases(const std::vector<int>& oldToNew);
+  pioneer::MapFile currentFile();
+  pioneer::ui::ScriptFieldContext fieldContext() const;
+  pioneer::script::SentenceContext sentenceContext() const;
 
   GameScene& scene_;
   History history_;
