@@ -101,6 +101,16 @@ void checkRules(Context& c) {
     if (!t.faction.empty() && armies.find(t.faction) < 0) unlisted.insert(t.faction);
   for (const std::string& f : unlisted)
     c.warning("rules/factions.json", "units of '" + f + "' but no such faction: it plays with the default doctrine");
+  // A type that needs another army's building can never be made (9.20: Japan's
+  // Chi-Ha, Ho-Ni and Type 92 took "requires" from the British types they are
+  // based on, so nobody could ever build them).
+  for (const UnitTypeDef& t : rules->types.all())
+    for (int need : t.prereqs) {
+      const UnitTypeDef& r = rules->types.get(need);
+      if (!t.faction.empty() && !r.faction.empty() && r.faction != t.faction)
+        c.error("rules/units.json", "'" + t.id + "' (" + t.faction + ") requires '" + r.id + "', which belongs to " + r.faction +
+                                        ": it can never be built (a \"requires\" taken over from its \"base\"?)");
+    }
 }
 
 // Is `id` an army a player may pick (factions.json)?

@@ -360,9 +360,12 @@ freely licensed (CC0 / CC BY) recordings are found.
 light and khaki-brown under green and earth camouflage with the hinomaru, its
 soldiers in Type 90 helmets with their cloth neck flaps; its base is the British
 pattern under Japanese names (Arsenal, Lookout Tower, Log Bunker, Liaison Post),
-and it digs **spider holes**. Its computer player feeds big infantry waves into
-an attack as they come, goes in at night, charges with the banzai, and digs in
-and hides everywhere it holds.
+and it digs **spider holes**. Its infantry have **resolve** (9.20): they shrug
+off two-fifths of the suppression and of the morale loss others suffer under
+fire (the Naval Landing Force half), so they keep their heads up and fight on
+where others go to ground or break. Its computer player builds mostly
+infantry, goes in at night, charges with the banzai over the last few tiles,
+and digs in and hides everywhere it holds.
 
 | Unit | Slot | Cost | Notes |
 | --- | --- | --- | --- |
@@ -377,9 +380,9 @@ and hides everywhere it holds.
 | Type 97 Te-Ke | Scout Car | 380 | A tracked tankette with a 37 mm. |
 | Type 1 Ho-Ha | Half-track | 420 | A machine gun and thin plates. |
 | Type 95 Ha-Go | Light Tank | 450 | Quick and reliable, 37 mm; nothing against a Sherman's front. |
-| Type 97 Chi-Ha | Medium Tank | 620 | The Shinhoto with the 47 mm: hurts a Sherman from the side. |
-| Type 1 Ho-Ni I | Tank Destroyer | 800 | A 75 mm in an open casemate: keep infantry away from it. |
-| Type 92 10 cm Gun | Artillery | 950 | 32 tiles behind its tractor. |
+| Type 97 Chi-Ha | Medium Tank (needs a Supply Depot) | 620 | The Shinhoto with the 47 mm: hurts a Sherman from the side. |
+| Type 1 Ho-Ni I | Tank Destroyer (needs a Supply Depot) | 800 | A 75 mm in an open casemate: keep infantry away from it. |
+| Type 92 10 cm Gun | Artillery (needs a Lookout Tower) | 950 | 32 tiles behind its tractor. |
 | Reservists | Post Office | 4 | Levy infantry, night-trained, banzai. |
 | **Spider Hole** | Field works (needs a Barracks) | 25 | A covered hole for two men (70 % cover). **The enemy sees neither it nor the men in it** until he comes within two tiles, a scout looks at it, or they open fire. Holes within 14 tiles of each other are **joined by tunnels**: men in one ordered into another (right-click it) go underground and come up there, unseen; they can't fire until they have crawled the distance. |
 
@@ -1210,8 +1213,8 @@ computer players; add `--side 1` to watch from the Soviet side, `--sides 3` for 
 for two against two, and `--factions gbr,rus` (or `ger,gbr,rus,gbr` with four
 sides) to choose who plays each side, `--personalities blitz,raider` to choose how -
 `combined`, `blitz`, `broad_front`, `raider`, `defence`, `artillery`, `infantry`, `air_power`;
-with `--bench 30` it plays the battle without drawing and prints each side's fronts, groups
-and a `RESULT` line), `--gallery` (every unit and building lined up, for looking
+with `--bench 30` it plays the battle without drawing and prints each side's fronts, groups,
+a `RESULT` line and what each side has and lost by type), `--gallery` (every unit and building lined up, for looking
 at the art; with `--factions gbr` one army only), `--works-demo` (trenches and sandbag walls
 manned by every kind of infantry), `--town-demo` (every civilian building), `--village-demo` (the camera on the biggest village or town), `--bridge-demo`
 (with `--ai-battle --layout 0`: a column crossing a bridge), `--org-demo` (a platoon, an armoured platoon, a held building and

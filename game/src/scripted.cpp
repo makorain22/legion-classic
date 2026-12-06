@@ -856,6 +856,7 @@ void GameScene::runBench() {
     int64_t unitTicks = 0;                  // ... in a unit bigger than a fireteam (squad, platoon, battle group...)
     int64_t bonusTicks = 0;                 // ... times the firepower bonus (percent) the unit gives
     int64_t fireOn[MAX_PLAYERS] = {};       // shots fired at ground held by each other side
+    std::map<std::string, int> lostByType;  // units lost, by type id (the bench's breakdown)
   };
   std::array<Tally, MAX_PLAYERS> tally{};
   auto home = [&](uint8_t p) { return Vec2i{players_[p].startX, players_[p].startY}; };
@@ -1016,6 +1017,7 @@ void GameScene::runBench() {
         const UnitTypeDef& d = types_.get(ev.unitType);
         (d.isStructure() ? t.lostStructures : d.infantry() ? t.lostMen : t.lostVehicles) += 1;
         if (d.category != UnitCategory::Fortification) t.lostCost += d.cost;
+        if (!d.isStructure()) ++t.lostByType[d.id];
       } else if (ev.type == EventType::Fire) {
         // Whose ground was it aimed at? The side whose base is nearest the aim point.
         int best = -1;
@@ -1110,6 +1112,18 @@ void GameScene::runBench() {
     std::printf("RESULT side %u team %u %s %s %s worth %lld lost %lld fronts %zu groups %zu\n", p, sim_->team(p), players_[p].faction.c_str(),
                 aiPersonalityId(ai.personality), sim_->playerState(p).defeated ? "defeated" : "standing", static_cast<long long>(worth),
                 static_cast<long long>(tally[p].lostCost), ai.fronts.size(), ai.groups.size());
+    // What each side has and what it lost, by type (for balance work).
+    std::map<std::string, int> standingByType;
+    for (uint32_t e : reg.pool<CUnit>().entities()) {
+      const CUnit& u = reg.pool<CUnit>().get(e);
+      const UnitTypeDef& d = types_.get(u.type);
+      if (u.owner == p && !d.isStructure()) ++standingByType[d.id];
+    }
+    std::string line;
+    for (const auto& [id, n] : standingByType) line += " " + id + " " + std::to_string(n) + "/" + std::to_string(tally[p].lostByType[id]);
+    for (const auto& [id, n] : tally[p].lostByType)
+      if (!standingByType.count(id)) line += " " + id + " 0/" + std::to_string(n);
+    std::printf("TYPES side %u (standing/lost):%s\n", p, line.c_str());
   }
   if (measured > 0) {
     const double budget = 1000.0 / TICKS_PER_SECOND;

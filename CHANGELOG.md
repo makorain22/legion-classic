@@ -51,10 +51,23 @@
   ones cheaper; the supply drop is no longer free (300) and the strafing run
   costs 450; light tanks fight with the armour instead of raiding. After six
   rounds seven of the eight armies score between 0.49 and 0.53 (from
-  0.43-0.55); Japan stays behind at 0.41 whatever its prices - the next
-  thing to look at. A test holds the strongest and weakest pairs in a band.
+  0.43-0.55); Japan, behind at 0.41 whatever its prices, turned out to be
+  missing its armour (below). A test holds the strongest and weakest pairs in a band.
+- **Fix: Japan could never build its Chi-Ha, Ho-Ni or Type 92 gun** (6 Dec):
+  they took their `requires` from the British tanks they are based on, so
+  they waited for a British warehouse or tower no Japanese side can own -
+  for the computer and the player alike. They need Japan's own now; the
+  validator flags a type that needs another army's building, and a test
+  checks every army. With its real armour **Japan scores 0.51** against the
+  other seven (0.41): all eight armies now lie between 0.49 and 0.53.
+- **Resolve** (user, 6 Dec: "isnt there a way to boost the infantry?"): a new
+  unit stat, the share of suppression and morale loss shrugged off. Japanese
+  infantry have 40 (the Naval Landing Force 50, recruits 30): pinned less,
+  they keep firing and keep coming. The computer's banzai charge now goes in
+  from 5 tiles, not 8, so the men don't cross open ground into machine guns.
 - The bench (`--bench`) prints each computer's personality, fronts and
-  groups and a `RESULT` line per side; saves keep the commanders' fronts and
+  groups, a `RESULT` line per side and a `TYPES` line (each unit type
+  standing/lost); saves keep the commanders' fronts and
   groups (section AIC).
 - The roadmap is renumbered (user, 2 Dec): AI gameplay and unit balance are
   one milestone, 9.20; the Mission Maker is 9.21 ... tuning 9.27.

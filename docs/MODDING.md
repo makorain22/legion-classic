@@ -317,7 +317,10 @@ are resolved after the mods are merged, so a mod that changes
 says otherwise. The American army in the game's own files is written this way:
 most of it is the British entries with a new name, weapon and price. Mind
 the links a copy inherits: a British base's `requires`, `deploysTo` and
-`freeUnit` still name British buildings until the copy gives its own.
+`freeUnit` still name British buildings until the copy gives its own. The
+validator (`pioneer_tool validate`) flags a type that requires another army's
+building, since no side could ever make it (9.20: the game's own Chi-Ha,
+Ho-Ni and Type 92 gun had shipped that way).
 
 ## Armies: `rules/factions.json` (new in 0.9.5, Milestone 9.16)
 
@@ -439,6 +442,7 @@ computer player builds those by role and model.
 | `"spotter": true` | a unit | An observer: indirect fire on what it sees lands half as wide. |
 | `"flame": true` | a weapon | A flamethrower (9.17): drawn as a jet of fire with burning ground where it lands, and men in trenches, behind sandbags, dug in or in a building get no protection from it. Give it `"projectile": "shell"`, a short range and a little splash, and a warhead strong against infantry (the game's is `flame`). |
 | `"nightSight": percent` | a unit | Night-trained men (9.17): it keeps that share of the sight night and bad weather take away (60: at night, where others see 55 %, it sees 82 %). |
+| `"resolve": percent` | a unit | Men who fight to the last (9.20): that share of the suppression they take, and of the morale they lose under fire or when friends fall close by, is shrugged off (0-90). The Japanese infantry have 40 (the Naval Landing Force 50). |
 | `"escort": {"radius": tiles, "cover": percent}` | a unit | An armoured carrier (9.17): friendly infantry within the radius (up to 6 tiles) take that much less damage. The best escort counts; they don't add up. |
 | `"expend": true` | a weapon | Used once and the man with it (9.18): a lunge mine. The firer dies with the shot. |
 | `"stayHidden": true` | a unit | A tree sniper (9.18): hidden in woods and jungle (at their edge too) and firing doesn't give him away; enemies within three tiles, or scouts, still find him. |

@@ -10,7 +10,7 @@ the computer player: these numbers are for the 9.20 theatre commander.
   the random map of seed S, both sides Combined arms on hard, nothing drawn.
   The last lines are one `RESULT` line per side: personality, standing or
   defeated, what it still has (`worth`) and what it lost (`lost`), in
-  supplies.
+  supplies; then a `TYPES` line per side with each unit type standing/lost.
 - **Score** of a side: (its worth + what the other side lost) divided by the
   same for both sides - its share of the material at the end, counting what
   it destroyed. 0.5 is even. A defeated side scores 0.
@@ -21,7 +21,7 @@ the computer player: these numbers are for the 9.20 theatre commander.
 - The scripts that ran the batches (a matrix runner and a table) were
   scratch tools; the bench output above is all they read.
 
-## The pass so far (rounds 1-6)
+## The pass so far (rounds 1-9)
 
 Mean score of each army against the seven others (three seeds, except the
 baseline, which had one):
@@ -38,9 +38,12 @@ baseline, which had one):
 | Japan | 0.45 | 0.41 | 0.42 | 0.42 | 0.44 | 0.41 |
 
 (Rounds 5 and 7 benched only Japan's pairs: 0.42 and 0.41; Japan played
-by its favourite personality, Infantry, against Combined arms: 0.42.) Seven of the eight armies now
-lie between 0.49 and 0.53, close to the noise of the measure; Japan is the
-exception (below).
+by its favourite personality, Infantry, against Combined arms: 0.42.)
+
+**Round 9 (Japan's pairs, 42 games): Japan 0.51** - cw 0.48, fra 0.50, gbr
+0.50, ger 0.50, rus 0.49, usa 0.52, usmc 0.56. All eight armies now lie
+between 0.49 and 0.53 (Japan's opponents' means move by a hundredth or two
+with it), close to the noise of the measure.
 
 Round 6, army against army (row's score against the column):
 
@@ -94,16 +97,28 @@ much.
   their guns get a battery out first; men in spider holes use the tunnels.
 - **Round 7** (Japan only): the lunge mine 1.5 tiles, 95 % (1 tile, 85 %),
   the lunge man 13 (11), the Type 1 47 mm 80 damage (70).
+- **Round 8** (Japan only; user, 6 Dec: "isnt there a way to boost the
+  infantry?"): a new unit stat, **resolve** - the share of suppression and
+  of morale loss a unit shrugs off: Japanese infantry 40, the Naval Landing
+  Force 50, recruits 30. The computer's banzai charge goes in from 5 tiles
+  (8: the men ran into machine guns across open ground). 0.42. An infantry
+  share of 75 % without light and medium tanks made it worse (0.41) and was
+  dropped.
+- **Round 9 - the real cause**: the bench's new `TYPES` line showed Japan
+  building 89 Ha-Gos, 69 half-tracks, 38 tankettes - and not one Chi-Ha,
+  Ho-Ni or Type 92 gun. Those three took `requires` from the British types
+  they are `base`d on (`gbr_warehouse`, `gbr_tower`), buildings no Japanese
+  side can own, so nobody - computer or player - could ever build them, and
+  every price change to them in rounds 2-5 did nothing. They now require
+  Japan's own warehouse and tower; the validator and a test catch a type
+  that needs another army's building. With its real armour Japan scores
+  0.51 (0.41), its losses in vehicles even with Britain's instead of twice
+  them. The round 2-5 prices of those three stand as benched here.
 
 ### Still to do
 
-- **Japan** stays the weakest (0.41) whatever its prices (rounds 2-5 cut
-  them by a fifth), its anti-tank kit (round 7: the lunge mine reaches 1.5
-  tiles and hits 95 % of the time, its men run faster; the Chi-Ha's 47 mm
-  hits harder) or its personality (Infantry: 0.42). The cause looks deeper
-  than numbers - how its infantry army fights armour-heavy enemies (banzai
-  charges into machine guns, lunge men who must reach a tank) - and is the
-  first thing for the next session.
+- Japan settled (round 9); a full round of all 168 games with it, to be
+  sure the others haven't shifted, goes with the tuning milestone.
 - Call-ins: the supply drop and the strafing run repriced (round 4); the
   others and the abilities' costs untouched so far.
 
@@ -143,7 +158,7 @@ guns); Broad front got more guns (×0.7 → ×1.0); the Raider builds fewer raid
 | Britain | Methodical set-piece attacks behind guns (Sexton, 5.5-inch pit), a dug-in and wired front, saves lives (regroups at 40 %). | Slow to get going; the Churchill is slow even after round 1. |
 | US Marines | Amphibious assault: flamethrowers and demolitions, amtracs, the navy's guns and the air wing. | Inland, on dry maps, much of its kit (amtracs) is worth less. |
 | Germany | Quality armour (Panzer IV, tank destroyer, Tiger), MG and AT teams. | Fewer, dearer units; a slow start to its income. |
-| Japan | Cheap, tough, night-trained infantry, banzai charges, spider holes and hidden positions, ambushes in jungle. | Light armour and guns: little against a Sherman's front. |
+| Japan | Cheap, tough, night-trained infantry with resolve (shrugs off suppression), banzai charges, spider holes and hidden positions, ambushes in jungle; the Chi-Ha and Ho-Ni in support. | Light armour and guns: little against a Sherman's front. |
 
 ## The band test
 

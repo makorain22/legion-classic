@@ -32,6 +32,8 @@ void Simulation::suppress(uint32_t victim, int32_t amount) {
   if (!u || u->health <= 0 || !types_.get(u->type).infantry()) return;
   if (charging(victim)) return;  // deaf to it
   if (reg_.pool<CGarrisoned>().has(victim)) amount /= 2;  // walls and parapets
+  amount = amount * (100 - types_.get(u->type).resolve) / 100;  // men who fight to the last keep their heads up (9.20)
+  if (amount <= 0) return;
   CCondition& c = conditionOf(reg_.handle(victim));
   c.suppression = static_cast<uint16_t>(std::min<int32_t>(kMaxSuppression, c.suppression + amount));
   c.spare = (c.spare & 0xFFFF0000u) | (tick_ & 0xFFFFu);  // when last under fire (low half; the high half: hidden since)
@@ -127,7 +129,7 @@ void Simulation::shaken(Vec2i at, uint8_t owner) {
   });
   for (uint32_t o : near) {
     CCondition& c = conditionOf(reg_.handle(o));
-    c.morale = static_cast<uint16_t>(std::max(0, c.morale - 90));
+    c.morale = static_cast<uint16_t>(std::max(0, c.morale - 90 * (100 - types_.get(units.get(o).type).resolve) / 100));
   }
 }
 
@@ -181,7 +183,11 @@ void Simulation::stepCondition() {
     }
     (void)before;
     if ((tick_ + ei) % TICKS_PER_SECOND == 0) {
-      if (c.suppression > 600) c.morale = static_cast<uint16_t>(std::max(0, c.morale - (c.suppression - 600) / 8));
+      if (c.suppression > 600) {
+        const CUnit* cu = reg_.pool<CUnit>().tryGet(ei);
+        const int32_t resolve = cu ? types_.get(cu->type).resolve : 0;
+        c.morale = static_cast<uint16_t>(std::max(0, c.morale - (c.suppression - 600) / 8 * (100 - resolve) / 100));
+      }
       else if (c.suppression < 200) c.morale = static_cast<uint16_t>(std::min(1000, c.morale + 25));
       if (!(c.flags & CCondition::kRouting) && c.morale < 150 && !reg_.pool<CGarrisoned>().has(ei)) {
         c.flags |= CCondition::kRouting;

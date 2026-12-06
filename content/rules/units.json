@@ -2066,6 +2066,7 @@
       "id": "jpn_rifleman",
       "base": "gbr_rifleman",
       "faction": "jpn",
+      "resolve": 40,
       "requires": [],
       "weapons": [
         "rifle_arisaka"
@@ -2086,6 +2087,7 @@
       "id": "jpn_snlf",
       "base": "gbr_rifleman",
       "faction": "jpn",
+      "resolve": 50,
       "requires": [
         "jpn_tower"
       ],
@@ -2110,6 +2112,7 @@
       "id": "jpn_mg_team",
       "base": "gbr_mg_team",
       "faction": "jpn",
+      "resolve": 40,
       "requires": [],
       "weapons": [
         "mg_type92"
@@ -2124,6 +2127,7 @@
       "id": "jpn_knee_mortar",
       "base": "gbr_mg_team",
       "faction": "jpn",
+      "resolve": 40,
       "model": "knee_mortar",
       "requires": [],
       "weapons": [
@@ -2144,6 +2148,7 @@
       "id": "jpn_lunge",
       "base": "gbr_at_team",
       "faction": "jpn",
+      "resolve": 40,
       "model": "lunge_mine",
       "requires": [],
       "weapons": [
@@ -2165,6 +2170,7 @@
       "id": "jpn_satchel",
       "base": "gbr_at_team",
       "faction": "jpn",
+      "resolve": 40,
       "model": "satchel",
       "requires": [
         "jpn_tower"
@@ -2188,6 +2194,7 @@
       "id": "jpn_engineer",
       "base": "gbr_engineer",
       "faction": "jpn",
+      "resolve": 40,
       "requires": [],
       "name": "Engineer",
       "description": "Builds field works and spider holes, repairs vehicles and buildings, lays and lifts mines. Unarmed."
@@ -2196,6 +2203,7 @@
       "id": "jpn_sniper",
       "base": "gbr_sniper",
       "faction": "jpn",
+      "resolve": 40,
       "model": "tree_sniper",
       "requires": [
         "jpn_tower"
@@ -2249,6 +2257,7 @@
     {
       "id": "jpn_medium_tank",
       "base": "gbr_medium_tank",
+      "requires": ["jpn_warehouse"],
       "faction": "jpn",
       "weapons": [
         "cannon_47_type1",
@@ -2264,6 +2273,7 @@
     {
       "id": "jpn_tank_destroyer",
       "base": "gbr_tank_destroyer",
+      "requires": ["jpn_warehouse"],
       "faction": "jpn",
       "aiWeight": 3,
       "weapons": [
@@ -2278,6 +2288,7 @@
     {
       "id": "jpn_artillery",
       "base": "gbr_artillery",
+      "requires": ["jpn_tower"],
       "faction": "jpn",
       "weapons": [
         "gun_type92"
@@ -2294,6 +2305,7 @@
       "id": "jpn_recruit",
       "base": "gbr_recruit",
       "faction": "jpn",
+      "resolve": 30,
       "requires": [],
       "nightSight": 30,
       "abilities": [

@@ -95,6 +95,7 @@ struct UnitTypeDef {
   std::vector<int> abilities;           // ...resolved (AbilityRegistry indices)
   // The new armies (9.17).
   int32_t nightSight = 0;     // percent of the sight that night and bad weather take away which it keeps (night-trained men)
+  int32_t resolve = 0;        // 9.20: percent of suppression and of morale loss shrugged off (men who fight to the last)
   int32_t escortRadius = 0;   // an armoured carrier: friendly infantry within this many leptons...
   int32_t escortCover = 0;    // ...take this many percent less damage (the best escort counts, they don't add up)
   // The Pacific (9.18).

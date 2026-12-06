@@ -359,7 +359,8 @@ void SkirmishAi::useAbilities(Simulation& sim, uint8_t p) {
           use = friendsDown >= 2;
           break;
         case AbilityKind::Charge:
-          if (nearest != UINT32_MAX && nearestDist <= static_cast<uint32_t>(std::min(a.range, 8 * T)) && friendsClose >= 3 &&
+          // (Only the last few tiles: a long charge into a line that holds is a massacre, 9.20.)
+          if (nearest != UINT32_MAX && nearestDist <= static_cast<uint32_t>(std::min(a.range, 5 * T)) && friendsClose >= 3 &&
               (!cond || cond->suppression < 600) && sim.types_.get(units.get(nearest).type).infantry()) {
             at = {pos.get(nearest).x, pos.get(nearest).y};
             use = true;

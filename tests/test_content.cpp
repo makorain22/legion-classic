@@ -73,6 +73,19 @@ TEST_CASE("every army fields the full roster") {
   CHECK(R.types.get(R.t("ger_engineer")).weapons.empty());
 }
 
+TEST_CASE("every army can build what it fields: nothing needs another army's building (9.20)") {
+  // Japan's Chi-Ha, Ho-Ni and Type 92 once took "requires" from the British
+  // types they are based on, so no Japanese side could ever make them.
+  Rules R;
+  for (size_t i = 0; i < R.types.size(); ++i) {
+    const UnitTypeDef& d = R.types.get(static_cast<int>(i));
+    for (int need : d.prereqs) {
+      const UnitTypeDef& r = R.types.get(need);
+      CHECK_MESSAGE((d.faction.empty() || r.faction.empty() || r.faction == d.faction), d.id << " requires " << r.id);
+    }
+  }
+}
+
 TEST_CASE("the British: the same base, their own guns") {
   Rules R;
   // Every structure the other armies build, the British build too, with the same role and footprint.

@@ -128,6 +128,7 @@ bool UnitTypeRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
       d.spotter = u.value("spotter", false);
       if (u.contains("abilities")) d.abilityIds = u["abilities"].get<std::vector<std::string>>();
       d.nightSight = std::clamp(u.value("nightSight", 0), 0, 100);
+      d.resolve = std::clamp(u.value("resolve", 0), 0, 90);
       if (u.contains("escort")) {
         const auto& es = u["escort"];
         d.escortRadius = static_cast<int32_t>(es.value("radius", 0.0) * 256.0 + 0.5);

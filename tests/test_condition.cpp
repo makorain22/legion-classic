@@ -31,6 +31,10 @@ struct World {
     REQUIRE_MESSAGE(types.loadJson(nlohmann::json::parse(R"({"units":[
       {"id":"rifle","model":"rifleman","speed":12,"turnTicks":0,"radius":40,"health":100,"armor":"infantry",
        "sight":6,"weapons":["rifle"],"locomotor":"foot"},
+      {"id":"stubborn","model":"rifleman","speed":12,"turnTicks":0,"radius":40,"health":100000,"armor":"infantry",
+       "sight":6,"weapons":["rifle"],"locomotor":"foot","resolve":50},
+      {"id":"plain","model":"rifleman","speed":12,"turnTicks":0,"radius":40,"health":100000,"armor":"infantry",
+       "sight":6,"weapons":["rifle"],"locomotor":"foot"},
       {"id":"mg","model":"mg_team","speed":10,"turnTicks":0,"radius":40,"health":100000,"armor":"infantry",
        "sight":10,"weapons":["mg"],"locomotor":"foot"},
       {"id":"at","model":"at_team","speed":10,"turnTicks":0,"radius":40,"health":100,"armor":"infantry",
@@ -215,4 +219,23 @@ TEST_CASE("an observer on the target halves the guns' scatter; night and mist cu
   sim.setTimeOfDay(12 * 3600, 0);
   sim.setWeather(7, 0);  // mist
   CHECK(sim.weatherSightPercent() == 50);
+}
+
+TEST_CASE("resolve: men who fight to the last shrug off part of the suppression (9.20)") {
+  World w;
+  Simulation sim(w.map, w.types, w.weapons, 3);
+  CHECK(w.types.get(w.t("stubborn")).resolve == 50);
+  const Entity tough = spawn(sim, w.t("stubborn"), 0, tile(20, 20));
+  const Entity soft = spawn(sim, w.t("plain"), 0, tile(20, 40));
+  // The same machine gun on each, from the same distance.
+  spawn(sim, w.t("mg"), 1, tile(26, 20));
+  spawn(sim, w.t("mg"), 1, tile(26, 40));
+  int toughMax = 0, softMax = 0;
+  for (int i = 0; i < 15 * 6; ++i) {
+    sim.tick();
+    if (const CCondition* c = cond(sim, tough)) toughMax = std::max<int>(toughMax, c->suppression);
+    if (const CCondition* c = cond(sim, soft)) softMax = std::max<int>(softMax, c->suppression);
+  }
+  CHECK(softMax > 0);
+  CHECK(toughMax < softMax * 3 / 4);
 }
