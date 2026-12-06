@@ -1,6 +1,42 @@
 # Changelog
 
-## 0.9.9 – in progress (Milestone 9.20: AI gameplay and unit balance)
+## 0.9.10 (Milestone 9.21: the Mission Maker)
+
+- **The Mission Maker** (main menu): the editor laid out for making missions,
+  with no game sidebar - a top bar, a mission panel down the left (Mission,
+  Map, Places, Story, Goals, Waves, Campaign) and the phase board along the
+  bottom. **Simple / Advanced**: the everyday pieces, or every line there is
+  and the mission's Lua script. Guide: `docs/MISSION_MAKER.md`.
+- **New-mission wizard and templates**: the kind of mission, the map (new or
+  existing), the sides, a name. Attack, defend, hold until relieved,
+  breakthrough, escort, beach landing, raid, last stand (or empty) build the
+  places, phases, goals, waves, triggers and both forces, for any army.
+- **Triggers as sentences**: "When *Germany* has at least *3 units* in *the
+  Bridge*: *phase 2* begins". The gold words are picked from lists; nothing is
+  typed but the words players read.
+- **Phases as columns**: goals and triggers as cards, dragged between phases;
+  each phase's start and opening actions edited in place.
+- **Places by click and drag**: areas drawn, moved and resized on the map;
+  paths drawn point by point. **Waves** with easy / normal / hard counts side
+  by side.
+- **Test** from the start or any phase, on any difficulty; F2 comes back
+  exactly as you left it. **Undo everywhere** (the script too, and across
+  tests); **autosave**.
+- **The checker** shows problems where they are and fixes the common ones in
+  one click.
+- **Checkpoints**: after a defeat, restart from the start of the latest phase.
+- **Difficulty done once**: new missions make easy and hard by numbers of
+  units; enemy computers no longer also step up on hard unless the mission
+  asks for it.
+- **Campaign editor**: missions in order or branching on campaign flags,
+  briefings with a live preview, the flags carried between missions drawn
+  as links, checks before sending, one-click pack export (a zip) and import.
+- **A guided tour** (Help → Take the tour): a small mission made step by step.
+- The three campaigns of 9.10-9.12 are **shelved** in `extras/campaign-drafts`
+  (a mod, not shipped); campaigns now come as packs.
+- Mission kit: river banks and ford approaches graded up to the land.
+
+## 0.9.9 (Milestone 9.20: AI gameplay and unit balance)
 
 - **Field camps** (user, 6 Dec, with pictures of Company of Heroes bases: "it
   kinda doesnt fit the theme of armies in foreign fronts"). An army fighting

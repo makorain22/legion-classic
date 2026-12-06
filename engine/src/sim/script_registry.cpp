@@ -1277,6 +1277,8 @@ std::string referenceMarkdown() {
       for (const Entry& e : list) {
         if (g != e.group) continue;
         md += std::string("\n#### ") + e.name + " (`" + e.id + "`)\n\n" + e.summary + "\n\n";
+        // How the Mission Maker writes it (9.21): the sentence, its blanks in braces.
+        if (*sentence(e)) md += std::string("*Reads:* ") + (e.action ? "then " : "when ") + sentence(e) + "\n\n";
         if (!e.fields.empty()) {
           md += "| Field | In files | Kind | What |\n| --- | --- | --- | --- |\n";
           for (const Field& f : e.fields)

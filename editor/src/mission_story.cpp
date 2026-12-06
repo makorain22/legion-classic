@@ -596,6 +596,9 @@ void Editor::drawPhaseBoard(bool& changed) {
   ImGui::SetNextWindowBgAlpha(0.9f);
   ImGui::Begin("##board", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_HorizontalScrollbar);
+  if (mk_->tour >= 0)
+    mk_->marks["board"] = {ImGui::GetWindowPos().x, ImGui::GetWindowPos().y, ImGui::GetWindowPos().x + ImGui::GetWindowSize().x,
+                           ImGui::GetWindowPos().y + ImGui::GetWindowSize().y};
   const script::SentenceContext sc = sentenceContext();
   const float colW = ui::px(232);
   const int current = makerTesting_ ? scene_.sim().missionPhase() : -9;

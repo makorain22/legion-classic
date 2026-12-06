@@ -259,6 +259,7 @@ bool GameScene::init(const std::string& contentDir, std::string& error) {
     }
     editor_->setMakerPage(opt_.missionMaker);
     if (opt_.makerWizard >= 0) editor_->showMakerWizard(opt_.makerWizard);
+    if (opt_.makerTour >= 0) editor_->startMakerTour(opt_.makerTour);
   }
   if (!opt_.encyclopedia.empty()) encyclopedia_->open(types_.find(opt_.encyclopedia));
   if (!opt_.tool.empty()) {

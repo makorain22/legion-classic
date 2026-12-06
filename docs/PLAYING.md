@@ -68,8 +68,21 @@ players on a random map.
 - **Play a scenario.** Missions that come with the game (*Kalach Crossing*:
   take a village in the snow, hold it, then destroy the Soviet base) and any
   map you saved in the editor.
+- **Mission Maker** (9.21): make missions and campaigns. A wizard builds a
+  mission from a template (attack, defend, hold until relieved,
+  breakthrough, escort, beach landing, raid, last stand); triggers read as
+  sentences whose gold words are picked from lists; phases are columns on a
+  board; Test plays it and F2 comes back. **Help → Take the tour** shows you
+  round. The guide: [`MISSION_MAKER.md`](MISSION_MAKER.md).
 - **Load game**, **Replays**, **Scenario editor** (opens the editor on a fresh
   map) and **Quit**.
+- **Campaigns** come as packs made with the Mission Maker: put one in the mods
+  folder and switch it on under *Mods and creation tools*. (The campaigns of
+  9.10-9.12 are shelved for now.)
+
+**Checkpoints.** In a mission with phases the battle is kept as each phase
+begins; after a defeat you can restart from that checkpoint instead of from
+the beginning.
 
 In a game, **Esc** (or F10) opens the menu: resume, save, load, save a replay
 of this game, restart, back to the main menu, or quit. **Tab** switches the

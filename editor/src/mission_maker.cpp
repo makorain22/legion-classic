@@ -228,6 +228,7 @@ void Editor::drawMissionMaker() {
   drawPhaseEditor(changed);
   drawMakerWizard();
   drawMakerChecks();
+  drawMakerTour();
   if (changed) mk_->dirty = true;
   if (mk_->dirty && mk_->sinceCheck < 0) mk_->sinceCheck = 0;  // check again two seconds after the edits stop
   makerCommit();
@@ -257,6 +258,7 @@ void Editor::drawMakerTopBar() {
   ImGui::TextDisabled("%s%s", scene_.map().name.c_str(), scene_.currentMapPath().empty() ? "  (not saved yet)" : "");
   ImGui::SameLine(0, ui::px(18));
   if (ImGui::Button(ICON_FILE " File")) ImGui::OpenPopup("##file");
+  tourMark("file");
   if (ImGui::BeginPopup("##file")) {
     if (ImGui::MenuItem(ICON_PLUS " New mission...")) showMakerWizard(0);
     if (ImGui::MenuItem(ICON_FOLDER_OPEN " Open...")) {
@@ -322,6 +324,7 @@ void Editor::drawMakerTopBar() {
   ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.24f, 0.42f, 0.22f, 1));
   ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.30f, 0.54f, 0.28f, 1));
   if (ImGui::Button(ICON_PLAY " Test")) startMakerTest(0);
+  tourMark("test");
   ImGui::PopStyleColor(2);
   if (ImGui::IsItemHovered())
     ImGui::SetTooltip("Play the mission from the start, as a player would. F2 or the bar on top brings you back\n"
@@ -355,6 +358,7 @@ void Editor::drawMakerTopBar() {
                                                      (errors + warnings == 1 ? " problem" : " problems")
                                                : std::string(ICON_CIRCLE_CHECK " No problems");
   if (ImGui::Button(check.c_str())) mk_->showChecks = !mk_->showChecks;
+  tourMark("check");
   ImGui::PopStyleColor();
   if (ImGui::IsItemHovered()) ImGui::SetTooltip("The checker looks over the mission as you work. Click for the list, with fixes.");
 
@@ -362,8 +366,14 @@ void Editor::drawMakerTopBar() {
   if (ImGui::Button(mk_->board ? ICON_LAYERS " Phases" : ICON_LAYERS " Phases")) mk_->board = !mk_->board;
   if (ImGui::IsItemHovered()) ImGui::SetTooltip("Show or hide the phase board along the bottom.");
   ImGui::SameLine();
-  if (ImGui::Button(ICON_CIRCLE_HELP " Reference")) showScriptRef_ = !showScriptRef_;
-  if (ImGui::IsItemHovered()) ImGui::SetTooltip("Every condition and action: what it does, an example, the usual mistakes.");
+  if (ImGui::Button(ICON_CIRCLE_HELP " Help")) ImGui::OpenPopup("##help");
+  if (ImGui::BeginPopup("##help")) {
+    if (ImGui::MenuItem(ICON_PLAY " Take the tour (five minutes)")) startMakerTour();
+    if (ImGui::MenuItem(ICON_BOOK_OPEN " Script reference")) showScriptRef_ = true;
+    ImGui::Separator();
+    ImGui::TextDisabled("The guide: docs/MISSION_MAKER.md");
+    ImGui::EndPopup();
+  }
   ImGui::End();
   drawScriptReference();
 }
@@ -382,7 +392,9 @@ void Editor::drawMakerPanel() {
     const bool on = mk_->page == i;
     ImGui::PushStyleColor(ImGuiCol_Button, on ? ImVec4(0.55f, 0.45f, 0.22f, 1) : ImVec4(0.20f, 0.20f, 0.17f, 1));
     ImGui::PushID(i);
-    if (ImGui::Button(kPageIcons[i], ImVec2(bw, ui::px(30)))) {
+    const bool clicked = ImGui::Button(kPageIcons[i], ImVec2(bw, ui::px(30)));
+    tourMark(i == kPagePlaces ? "page2" : i == kPageStory ? "page3" : "page");
+    if (clicked) {
       mk_->page = i;
       // Each page brings its own tool.
       if (i == kPagePlaces) tool_ = Tool::Area;

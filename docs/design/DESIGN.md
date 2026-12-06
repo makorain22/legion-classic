@@ -726,7 +726,14 @@ recognition flash on vehicles and a roundel in the interface.
      shipped skirmish maps with road crossings were made again for the new
      bridges (user, 5 Dec), and the computer uses the spider holes' tunnels.
      Mission balance stays with the last milestone.
-   - **9.21 Mission Maker foundation** - **simple and intuitive first** (user,
+   - **9.21 Mission Maker foundation - done (7 Dec 2026).** Built as asked
+     below, with nine templates (the eight plus an empty mission), a guided
+     tour for the tutorial, checkpoints, test from any phase on any
+     difficulty, the checker's problems shown in place with eight one-click
+     fixes, branching campaigns on flags and packs exported as zips; the
+     code-built campaigns shelved in `extras/campaign-drafts`. Guide:
+     `docs/MISSION_MAKER.md`. As planned:
+     **9.21 Mission Maker foundation** - **simple and intuitive first** (user,
      25 Nov: it is what the campaigns will be made with, so it comes first
      among the mission tools): a **new-mission wizard** (map, sides, the
      kind of mission, objectives) and **templates** (attack, defend, hold

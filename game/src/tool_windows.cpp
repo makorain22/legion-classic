@@ -191,7 +191,8 @@ void GameScene::runToolsSelfTest() {
     tools::AssetBrowserModel& m = assetWin_.model();
     m.attach(assets_);
     m.refresh();
-    check(m.nodes().size() > 100 && m.nodes()[0].files > 300, "the browser shows the content: " + std::to_string(m.nodes()[0].files) + " files");
+    // (fewer since the code-built campaigns moved to extras in 9.21)
+    check(m.nodes().size() > 100 && m.nodes()[0].files > 200, "the browser shows the content: " + std::to_string(m.nodes()[0].files) + " files");
     check(m.select("campaigns/tutorial/campaign.json"), "select a campaign");
     const assets::Record* camp = assets_.get("campaigns/tutorial/campaign.json");
     check(camp && camp->uses.size() == 8, "it uses its four maps and four briefings");

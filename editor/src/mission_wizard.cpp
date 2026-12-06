@@ -229,6 +229,13 @@ void Editor::drawMakerWizard() {
     w.wizard = false;
     ImGui::CloseCurrentPopup();
   }
+  if (w.wizStep == 0 && w.tour < 0) {
+    ImGui::SameLine();
+    if (ImGui::Button(ICON_CIRCLE_HELP " New here? Take the tour")) {
+      startMakerTour();
+      ImGui::CloseCurrentPopup();
+    }
+  }
   ImGui::SameLine(ImGui::GetContentRegionAvail().x - ui::px(230) + ImGui::GetCursorPosX());
   ImGui::BeginDisabled(w.wizStep == 0);
   if (ImGui::Button(ICON_ARROW_LEFT " Back", ImVec2(ui::px(110), 0))) --w.wizStep;
@@ -301,6 +308,7 @@ void Editor::createFromWizard() {
   mk_->page = kPageMission;
   mk_->board = true;
   mk_->sinceCheck = 99;
+  ++mk_->created;
   w.wizTitleEdited = false;
   // Look at where the fighting will be.
   const ScenarioScript& s = scene_.scenario();

@@ -64,6 +64,7 @@ class Editor {
   void endMakerTest();       // back to the Mission Maker exactly as it was
   void drawMakerTestBar();   // the bar shown while a test runs (the scene draws it with the editor closed)
   void setMakerPage(int page);
+  void startMakerTour(int step = 0);  // the guided tour of the Mission Maker
   void showMakerWizard(int step = 0);
   void makerDemo(int kind, int trigger);  // a mission from a template at once, that trigger chosen (screenshots)
   void makerEdited();        // the script was changed from code: an undo step as the panels make one
@@ -216,6 +217,9 @@ class Editor {
   void drawPhaseEditor(bool& changed);
   void drawMakerWizard();
   void drawMakerChecks();
+  // The guided tour of the Mission Maker (mission_tour.cpp): steps that wait for you to do each thing.
+  void drawMakerTour();
+  void tourMark(const char* id);  // remembers where the last item was drawn, for the tour to point at
   // The checker's findings about one trigger, phase, wave, goal, path or area, where it is edited, with fix buttons.
   bool drawIssuesHere(int where, int index);
   int issueCount(int where, int index) const;

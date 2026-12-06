@@ -12,6 +12,8 @@ A trigger fires when all its conditions hold (or any one, if set so) and then ru
 
 True from the first moment of the mission.
 
+*Reads:* when the mission begins
+
 *Example:* A trigger with only this condition runs its actions at the start: the opening radio message, the first objectives.
 
 *Watch out:* On a repeating trigger it fires once a second for ever.
@@ -19,6 +21,8 @@ True from the first moment of the mission.
 #### Timer (`timer`)
 
 True once this many seconds have passed since the mission began; on a repeating trigger, since it last fired.
+
+*Reads:* when {value} have passed
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -31,6 +35,8 @@ True once this many seconds have passed since the mission began; on a repeating 
 #### Chance (`chance`)
 
 True this share of the times it is checked. The dice are the simulation's, so a replay rolls the same.
+
+*Reads:* when a {value} chance comes up
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -45,6 +51,8 @@ True this share of the times it is checked. The dice are the simulation's, so a 
 #### Units in area (`units_in_area`)
 
 True while the side has at least this many units in the area.
+
+*Reads:* when {player} has at least {value} {unit} in {area}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -61,6 +69,8 @@ True while the side has at least this many units in the area.
 
 True while the side has no unit (of the type) in the area.
 
+*Reads:* when {player} has no {unit} left in {area}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 or everyone | The side it counts, or every side together. |
@@ -74,6 +84,8 @@ True while the side has no unit (of the type) in the area.
 #### Unit count at most (`unit_count_at_most`)
 
 True while the side has at most this many units on the whole map.
+
+*Reads:* when {player} has at most {value} {unit} left on the map
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -89,6 +101,8 @@ True while the side has at most this many units on the whole map.
 
 True while the side has at least this many units on the whole map.
 
+*Reads:* when {player} has at least {value} {unit} on the map
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 or everyone | The side it counts, or every side together. |
@@ -102,6 +116,8 @@ True while the side has at least this many units on the whole map.
 #### Units in area at most (`units_in_area_at_most`)
 
 True while the side has at most this many units in the area.
+
+*Reads:* when {player} has at most {value} {unit} in {area}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -118,6 +134,8 @@ True while the side has at most this many units in the area.
 
 True while the side and its allies have at least this many units in the area and no enemy has any.
 
+*Reads:* when {player} holds {area} with at least {value} units and no enemy there
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | The side it is about. |
@@ -131,6 +149,8 @@ True while the side and its allies have at least this many units in the area and
 #### Health below (`health_below`)
 
 True while the side's units (of the type) in the area have, together, less than this share of their full health.
+
+*Reads:* when {player}'s {unit} in {area} are below {value} health together
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -149,6 +169,8 @@ True while the side's units (of the type) in the area have, together, less than 
 
 True once the side has been defeated (nothing left, or a script said so).
 
+*Reads:* when {player} is defeated
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | The side it is about. |
@@ -159,6 +181,8 @@ True once the side has been defeated (nothing left, or a script said so).
 #### Supplies at least (`supplies`)
 
 True while the side has at least this many supplies.
+
+*Reads:* when {player} has at least {value} supplies
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -171,6 +195,8 @@ True while the side has at least this many supplies.
 #### Kills at least (`kills_at_least`)
 
 True once the side has destroyed at least this many enemy units and structures.
+
+*Reads:* when {player} has destroyed at least {value} enemies
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -185,6 +211,8 @@ True once the side has destroyed at least this many enemy units and structures.
 
 True once the side has lost at least this many units and structures.
 
+*Reads:* when {player} has lost at least {value} units
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | The side it is about. |
@@ -198,6 +226,8 @@ True once the side has lost at least this many units and structures.
 
 True while the side has at most this many supplies.
 
+*Reads:* when {player} has at most {value} supplies
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | The side it is about. |
@@ -209,6 +239,8 @@ True while the side has at most this many supplies.
 #### Allied with (`allied_with`)
 
 True while the side is allied with another.
+
+*Reads:* when {player} is allied with {value}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -224,6 +256,8 @@ True while the side is allied with another.
 
 True once another trigger has fired, at least so many seconds ago.
 
+*Reads:* when {trigger} fired at least {value} ago
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Trigger | `trigger` | trigger | The trigger that must have fired. |
@@ -237,6 +271,8 @@ True once another trigger has fired, at least so many seconds ago.
 
 True once the countdown of this name has run out.
 
+*Reads:* when the clock {text} runs out
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Countdown | `text` | text | The countdown's name. |
@@ -248,6 +284,8 @@ True once the countdown of this name has run out.
 #### Countdown below (`countdown_below`)
 
 True while the countdown is running with at most this many seconds left.
+
+*Reads:* when the clock {text} has at most {value} left
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -262,6 +300,8 @@ True while the countdown is running with at most this many seconds left.
 
 True while a mission counter is at least this value.
 
+*Reads:* when counter {text} is at least {value}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Counter | `text` | text | The counter's name. |
@@ -274,6 +314,8 @@ True while a mission counter is at least this value.
 #### Counter at most (`counter_at_most`)
 
 True while a mission counter is at most this value.
+
+*Reads:* when counter {text} is at most {value}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -288,6 +330,8 @@ True while a mission counter is at most this value.
 
 True once the objective is done.
 
+*Reads:* when {value} is done
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Objective | `value` | objective number | Its number: the first objective a script adds is 0, the next 1... |
@@ -299,6 +343,8 @@ True once the objective is done.
 
 True once the objective has failed.
 
+*Reads:* when {value} has failed
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Objective | `value` | objective number | Its number: the first objective a script adds is 0, the next 1... |
@@ -309,6 +355,8 @@ True once the objective has failed.
 #### Difficulty at least (`difficulty_at_least`)
 
 True if the mission is played at this difficulty or harder.
+
+*Reads:* when the mission is played on {value} or harder
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -323,6 +371,8 @@ True if the mission is played at this difficulty or harder.
 
 True while the side has at least this many men inside buildings, bunkers or trenches.
 
+*Reads:* when {player} has at least {value} men in cover
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | The side it is about. |
@@ -334,6 +384,8 @@ True while the side has at least this many men inside buildings, bunkers or tren
 #### Order given (`order_given`)
 
 True once the (human) side has given at least this many orders of a kind.
+
+*Reads:* when {player} has given {order} orders at least {value} times
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -348,6 +400,8 @@ True once the (human) side has given at least this many orders of a kind.
 #### Campaign flag at least (`flag_at_least`)
 
 True if a campaign flag is at least this value. Flags are kept from mission to mission.
+
+*Reads:* when campaign flag {text} is at least {value}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -364,6 +418,8 @@ True if a campaign flag is at least this value. Flags are kept from mission to m
 
 True while a unit with this name is alive.
 
+*Reads:* when {text} is alive
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Unit name | `text` | text | The name the units were given (Name units, Spawn named, or in the editor's inspector). |
@@ -375,6 +431,8 @@ True while a unit with this name is alive.
 #### Named unit dead (`named_dead`)
 
 True when no unit with this name is alive.
+
+*Reads:* when {text} is dead
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -388,6 +446,8 @@ True when no unit with this name is alive.
 
 True while at least this many units with the name are in the area.
 
+*Reads:* when at least {value} of {text} are in {area}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Unit name | `text` | text | The name the units were given (Name units, Spawn named, or in the editor's inspector). |
@@ -400,6 +460,8 @@ True while at least this many units with the name are in the area.
 #### Named unit hurt (`named_health_below`)
 
 True while a unit with the name has less than this share of its health.
+
+*Reads:* when {text} is below {value} health
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -415,6 +477,8 @@ True while a unit with the name has less than this share of its health.
 
 True while the side has at most this many structures (of the type) in the area or on the map.
 
+*Reads:* when {player} has at most {value} {unit} buildings in {area}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 or everyone | The side, or every side. |
@@ -429,6 +493,8 @@ True while the side has at most this many structures (of the type) in the area o
 #### Structures at least (`structures_at_least`)
 
 True while the side has at least this many structures (of the type) in the area or on the map.
+
+*Reads:* when {player} has at least {value} {unit} buildings in {area}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -447,6 +513,8 @@ True while the side has at least this many structures (of the type) in the area 
 
 True while the mission is in this phase.
 
+*Reads:* when the mission is in phase {value}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Phase | `value` | phase number | The phase's number: the first phase is 0. |
@@ -458,6 +526,8 @@ True while the mission is in this phase.
 #### Phase running for (`phase_elapsed`)
 
 True once the current phase has been running this many seconds.
+
+*Reads:* when the phase has run for {value}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -471,6 +541,8 @@ True once the current phase has been running this many seconds.
 
 True once a goal of the mission model is done.
 
+*Reads:* when the goal {value} is done
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Goal | `value` | goal number | The goal's number: the first goal is 0. |
@@ -483,6 +555,8 @@ True once a goal of the mission model is done.
 
 True once a goal of the mission model has failed.
 
+*Reads:* when the goal {value} has failed
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Goal | `value` | goal number | The goal's number: the first goal is 0. |
@@ -493,6 +567,8 @@ True once a goal of the mission model has failed.
 #### Script says (`script_says`)
 
 True when a function of the mission's Lua script returns true.
+
+*Reads:* when the Lua function {text} says yes
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -508,6 +584,8 @@ True when a function of the mission's Lua script returns true.
 
 True while a side's call-in is open and has a charge ready to use.
 
+*Reads:* when {player}'s call-in {text} is ready
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | Whose call-in. |
@@ -520,6 +598,8 @@ True while a side's call-in is open and has a charge ready to use.
 #### Call-in used (`support_used`)
 
 True once a side has called a call-in (or any, if left empty) this many times.
+
+*Reads:* when {player} has called {text} at least {value} times
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -538,6 +618,8 @@ True once a side has called a call-in (or any, if left empty) this many times.
 
 Shows a line of text to a side, or to everyone.
 
+*Reads:* then {player} reads {text}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 or everyone | The side it is for, or everyone. |
@@ -550,6 +632,8 @@ Shows a line of text to a side, or to everyone.
 #### Radio message (`transmission`)
 
 A radio message: the speaker's name and words appear in the radio panel, typed out, with the radio sound.
+
+*Reads:* then {player} hears on the radio {text}, shown {value:as long as it needs}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -567,6 +651,8 @@ A radio message: the speaker's name and words appear in the radio panel, typed o
 
 Adds an objective to a side's list. With an area it is marked on the map while open.
 
+*Reads:* then {player} gets the {value:main|optional} objective {text} at {area}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 or everyone | The side it is for, or everyone. |
@@ -582,6 +668,8 @@ Adds an objective to a side's list. With an area it is marked on the map while o
 
 Marks an objective as done.
 
+*Reads:* then {value} is done
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Objective | `value` | objective number | Its number: the first objective a script adds is 0, the next 1... |
@@ -593,6 +681,8 @@ Marks an objective as done.
 
 Marks an objective as failed.
 
+*Reads:* then {value} fails
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Objective | `value` | objective number | Its number: the first objective a script adds is 0, the next 1... |
@@ -603,6 +693,8 @@ Marks an objective as failed.
 #### Hide objective (`hide_objective`)
 
 Takes an objective off the list.
+
+*Reads:* then {value} is taken off the list
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -617,6 +709,8 @@ Takes an objective off the list.
 
 The side and its allies win the mission.
 
+*Reads:* then {player} wins
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | Who wins. |
@@ -628,6 +722,8 @@ The side and its allies win the mission.
 #### Defeat (`defeat`)
 
 The side loses the mission.
+
+*Reads:* then {player} loses
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -641,6 +737,8 @@ The side loses the mission.
 #### Spawn units (`spawn_units`)
 
 Creates units for a side in an area.
+
+*Reads:* then {value} {unit} of {player} appear in {area}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -658,6 +756,8 @@ Creates units for a side in an area.
 
 The units go over to another side.
 
+*Reads:* then {units} go over to {player2}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Unit name | `text` | text (may be empty) | Act on the units with this name. Leave empty to pick them by side, area and type instead. |
@@ -672,6 +772,8 @@ The units go over to another side.
 #### Destroy units (`kill_units`)
 
 Destroys the units as if killed in battle (wrecks and bodies remain).
+
+*Reads:* then {units} are destroyed
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -690,6 +792,8 @@ Destroys the units as if killed in battle (wrecks and bodies remain).
 
 Adds supplies to a side (a negative number takes them away).
 
+*Reads:* then {player} gets {value} supplies
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | The side it is about. |
@@ -701,6 +805,8 @@ Adds supplies to a side (a negative number takes them away).
 #### Set alliance (`set_alliance`)
 
 Makes two sides allies, or enemies.
+
+*Reads:* then {player} becomes {value:the enemy|an ally} of {player2}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -714,6 +820,8 @@ Makes two sides allies, or enemies.
 #### Income rate (`set_income_rate`)
 
 The side's income runs at this share of normal.
+
+*Reads:* then {player}'s income runs at {value}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -729,6 +837,8 @@ The side's income runs at this share of normal.
 
 The side sees the area from now on.
 
+*Reads:* then {player} can see {area}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 or everyone | The side it is for, or everyone. |
@@ -741,6 +851,8 @@ The side sees the area from now on.
 #### Move camera (`camera_to`)
 
 Jumps a side's view to an area.
+
+*Reads:* then {player}'s view jumps to {area}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -755,6 +867,8 @@ Jumps a side's view to an area.
 
 Letterbox bars and no orders for a side, or back to play.
 
+*Reads:* then {player}'s screen {value:goes back to play|turns cinematic}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 or everyone | The side it is for, or everyone. |
@@ -768,6 +882,8 @@ Letterbox bars and no orders for a side, or back to play.
 
 A side's view glides to an area over some seconds.
 
+*Reads:* then {player}'s view glides to {area} over {value}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 or everyone | The side it is for, or everyone. |
@@ -780,6 +896,8 @@ A side's view glides to an area over some seconds.
 #### Mark area (`mark_area`)
 
 Puts a named marker on an area and the minimap.
+
+*Reads:* then {player} sees a {value:goal|danger|note} marker {text} on {area}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -795,6 +913,8 @@ Puts a named marker on an area and the minimap.
 
 Removes a marker (empty name: all of them).
 
+*Reads:* then the marker {text} is taken away
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Name | `text` | text (may be empty) | The marker's name. |
@@ -805,6 +925,8 @@ Removes a marker (empty name: all of them).
 #### Play sound (`play_sound`)
 
 Plays a sound for a side, at an area or everywhere.
+
+*Reads:* then {player} hears {text} at {area}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -819,6 +941,8 @@ Plays a sound for a side, at an area or everywhere.
 
 Plays a piece or a mood, held until released.
 
+*Reads:* then {player} hears the music {text}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 or everyone | The side it is for, or everyone. |
@@ -832,6 +956,8 @@ Plays a piece or a mood, held until released.
 #### Attack-move units (`attack_move`)
 
 The units attack-move to an area: they march there and fight what they meet.
+
+*Reads:* then {units} attack towards {area2}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -849,6 +975,8 @@ The units attack-move to an area: they march there and fight what they meet.
 
 The units move to an area without stopping to fight.
 
+*Reads:* then {units} move to {area2}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Unit name | `text` | text (may be empty) | Act on the units with this name. Leave empty to pick them by side, area and type instead. |
@@ -865,6 +993,8 @@ The units move to an area without stopping to fight.
 
 The units take a stance.
 
+*Reads:* then {units} {value:are aggressive|hold their ground|hold their fire}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Unit name | `text` | text (may be empty) | Act on the units with this name. Leave empty to pick them by side, area and type instead. |
@@ -879,6 +1009,8 @@ The units take a stance.
 #### Patrol (`patrol`)
 
 The units walk between two areas until given other orders.
+
+*Reads:* then {units} patrol to {area2} and back
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -895,6 +1027,8 @@ The units walk between two areas until given other orders.
 
 The infantry go into buildings, bunkers or trenches in an area (their side's or empty).
 
+*Reads:* then {units} take cover in {area2}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Unit name | `text` | text (may be empty) | Act on the units with this name. Leave empty to pick them by side, area and type instead. |
@@ -910,6 +1044,8 @@ The infantry go into buildings, bunkers or trenches in an area (their side's or 
 
 Men inside buildings in the area come out.
 
+*Reads:* then the men of {player} in {area} come out of their buildings
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | Whose men. |
@@ -921,6 +1057,8 @@ Men inside buildings in the area come out.
 #### Bind units (`bind_units`)
 
 The units are bound into one fighting unit (squad, platoon...).
+
+*Reads:* then {units} are bound into one fighting unit
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -938,6 +1076,8 @@ The units are bound into one fighting unit (squad, platoon...).
 
 Switches a trigger on.
 
+*Reads:* then {trigger} is switched on
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Trigger | `trigger` | trigger | The trigger to switch on. |
@@ -948,6 +1088,8 @@ Switches a trigger on.
 #### Disable trigger (`disable_trigger`)
 
 Switches a trigger off: it is not checked until switched on again.
+
+*Reads:* then {trigger} is switched off
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -960,6 +1102,8 @@ Switches a trigger off: it is not checked until switched on again.
 
 Runs another trigger's actions now; it counts as fired.
 
+*Reads:* then {trigger} runs now
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Trigger | `trigger` | trigger | The trigger to run. |
@@ -971,6 +1115,8 @@ Runs another trigger's actions now; it counts as fired.
 #### Reset trigger (`reset_trigger`)
 
 A trigger can fire again as if it never had, and is switched on.
+
+*Reads:* then {trigger} can fire again
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -985,6 +1131,8 @@ A trigger can fire again as if it never had, and is switched on.
 
 Hands a side to the computer at a difficulty, or back to a human.
 
+*Reads:* then {player} is played by {value:a human|the computer (easy)|the computer (normal)|the computer (hard)}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | The side it is about. |
@@ -997,6 +1145,8 @@ Hands a side to the computer at a difficulty, or back to a human.
 #### Computer: attack area (`ai_attack`)
 
 The computer playing a side sends its main force against an area, at once, with what it has.
+
+*Reads:* then the computer playing {player} attacks {area}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1011,6 +1161,8 @@ The computer playing a side sends its main force against an area, at once, with 
 
 The computer playing a side keeps its main force in an area and defends it.
 
+*Reads:* then the computer playing {player} defends {area}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | The side it is about. |
@@ -1023,6 +1175,8 @@ The computer playing a side keeps its main force in an area and defends it.
 
 The computer playing a side chooses its own targets again.
 
+*Reads:* then the computer playing {player} picks its own targets
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | The side it is about. |
@@ -1033,6 +1187,8 @@ The computer playing a side chooses its own targets again.
 #### Computer: behaviour (`ai_behaviour`)
 
 Allows or forbids one thing the computer does: build, train, attack, raid, capture, fortify, scout, repair.
+
+*Reads:* then the computer playing {player} {value:may not|may} {text}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1046,6 +1202,8 @@ Allows or forbids one thing the computer does: build, train, attack, raid, captu
 #### Computer: attack size (`ai_wave_size`)
 
 The computer playing a side attacks with this share of its usual force.
+
+*Reads:* then the computer playing {player} attacks with {value} of its force
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1061,6 +1219,8 @@ The computer playing a side attacks with this share of its usual force.
 
 Shows text in a side's hint panel until the next hint. The first line is the title; empty text closes the panel.
 
+*Reads:* then {player} sees the hint {text}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 or everyone | The side it is for, or everyone. |
@@ -1072,6 +1232,8 @@ Shows text in a side's hint panel until the next hint. The first line is the tit
 #### Highlight interface (`highlight`)
 
 Makes an interface element glow for a side (empty: none).
+
+*Reads:* then {player}'s interface element {text} glows
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1085,6 +1247,8 @@ Makes an interface element glow for a side (empty: none).
 
 The side can't build a type (or anything).
 
+*Reads:* then {player} can no longer build {unit}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | The side it is about. |
@@ -1096,6 +1260,8 @@ The side can't build a type (or anything).
 #### Unlock building (`unlock_build`)
 
 The side can build a type (or everything) again.
+
+*Reads:* then {player} can build {unit} again
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1111,6 +1277,8 @@ The side can build a type (or everything) again.
 
 Sets a campaign flag. The campaign keeps it for later missions when this one is won.
 
+*Reads:* then campaign flag {text} becomes {value}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Flag | `text` | text | The flag's name. |
@@ -1124,6 +1292,8 @@ Sets a campaign flag. The campaign keeps it for later missions when this one is 
 
 Adds to a campaign flag.
 
+*Reads:* then campaign flag {text} goes up by {value}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Flag | `text` | text | Its name. |
@@ -1135,6 +1305,8 @@ Adds to a campaign flag.
 #### Spawn from campaign flag (`spawn_from_flag`)
 
 Creates as many units as a campaign flag says.
+
+*Reads:* then as many {unit} as flag {text} says (at most {value}) appear for {player} in {area}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1154,6 +1326,8 @@ Creates as many units as a campaign flag says.
 
 Starts (or restarts) a clock on screen that counts down.
 
+*Reads:* then a clock {text} starts at {value} for {player}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Countdown | `text` | text | Its name, shown beside the clock. |
@@ -1168,6 +1342,8 @@ Starts (or restarts) a clock on screen that counts down.
 
 Removes a clock.
 
+*Reads:* then the clock {text} is taken away
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Countdown | `text` | text | Its name. |
@@ -1179,6 +1355,8 @@ Removes a clock.
 #### Pause countdown (`pause_countdown`)
 
 Pauses a clock, or lets it run on.
+
+*Reads:* then the clock {text} {value:runs on|is paused}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1192,6 +1370,8 @@ Pauses a clock, or lets it run on.
 
 Sets a mission counter.
 
+*Reads:* then counter {text} becomes {value}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Counter | `text` | text | Its name. |
@@ -1203,6 +1383,8 @@ Sets a mission counter.
 #### Add to counter (`add_counter`)
 
 Adds to a mission counter (a negative number takes away).
+
+*Reads:* then counter {text} goes up by {value}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1218,6 +1400,8 @@ Adds to a mission counter (a negative number takes away).
 
 Confines the battle to an area for a side (or everyone): orders, building and the camera stay inside. No area: the whole map.
 
+*Reads:* then the battle for {player} is confined to {area}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 or everyone | The side it is for, or everyone. |
@@ -1231,6 +1415,8 @@ Confines the battle to an area for a side (or everyone): orders, building and th
 
 A new logistics point appears in the middle of an area.
 
+*Reads:* then a logistics point appears in {area}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Area | `area` | area | The area it looks at. |
@@ -1241,6 +1427,8 @@ A new logistics point appears in the middle of an area.
 #### Freeze water (`freeze_water`)
 
 The water in an area freezes: men and wheels can cross it, tracks can't. Shells break it.
+
+*Reads:* then the water in {area} freezes
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1253,6 +1441,8 @@ The water in an area freezes: men and wheels can cross it, tracks can't. Shells 
 
 The ice in an area breaks up; whatever stands on it goes into the water.
 
+*Reads:* then the ice in {area} breaks
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Area | `area` | area | The area it looks at. |
@@ -1263,6 +1453,8 @@ The ice in an area breaks up; whatever stands on it goes into the water.
 #### Flood the land (`flood_area`)
 
 The land in an area floods waist deep: men wade, vehicles can't cross.
+
+*Reads:* then {area} floods
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1276,6 +1468,8 @@ The land in an area floods waist deep: men wade, vehicles can't cross.
 
 Flooded land in an area is pumped dry again.
 
+*Reads:* then {area} is drained
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Area | `area` | area | The area it looks at. |
@@ -1288,6 +1482,8 @@ Flooded land in an area is pumped dry again.
 #### Name units (`name_units`)
 
 Gives a name to a side's units in an area (of a type). Named units can be picked by name in conditions and actions.
+
+*Reads:* then {value:all} of {player}'s {unit} in {area} are called {text}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1303,6 +1499,8 @@ Gives a name to a side's units in an area (of a type). Named units can be picked
 #### Invulnerable (`set_invulnerable`)
 
 The units take no damage, or can be hurt again. For set pieces that must survive until the story lets them die.
+
+*Reads:* then {units} {value:can be hurt again|can't be hurt}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1320,6 +1518,8 @@ The units take no damage, or can be hurt again. For set pieces that must survive
 
 The computer may command the units, or leaves them to the script.
 
+*Reads:* then {units} {value:are left to the script|are commanded by the computer}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Unit name | `text` | text (may be empty) | Act on the units with this name. Leave empty to pick them by side, area and type instead. |
@@ -1334,6 +1534,8 @@ The computer may command the units, or leaves them to the script.
 #### Targetable (`set_targetable`)
 
 Enemies pick the units as targets on their own, or ignore them.
+
+*Reads:* then {units} {value:are ignored by the enemy|are targets again}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1351,6 +1553,8 @@ Enemies pick the units as targets on their own, or ignore them.
 
 The owning player can't give the units orders, or can again.
 
+*Reads:* then {units} {value:take orders again|take no orders}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Unit name | `text` | text (may be empty) | Act on the units with this name. Leave empty to pick them by side, area and type instead. |
@@ -1365,6 +1569,8 @@ The owning player can't give the units orders, or can again.
 #### Set health (`set_health`)
 
 Sets the units' health to a share of their maximum.
+
+*Reads:* then {units} have {value} of their health
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1381,6 +1587,8 @@ Sets the units' health to a share of their maximum.
 
 The units lose a share of their maximum health; they can die of it.
 
+*Reads:* then {units} lose {value} of their health
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Unit name | `text` | text (may be empty) | Act on the units with this name. Leave empty to pick them by side, area and type instead. |
@@ -1396,6 +1604,8 @@ The units lose a share of their maximum health; they can die of it.
 
 Shells fall on an area.
 
+*Reads:* then {value} shells of {text} fired by {player} fall on {area}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Area | `area` | area | Where they fall. |
@@ -1409,6 +1619,8 @@ Shells fall on an area.
 #### Spawn named units (`spawn_named`)
 
 Creates units and gives them a name in one go.
+
+*Reads:* then {value} {unit} of {player} called {text} appear in {area}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1428,6 +1640,8 @@ Creates units and gives them a name in one go.
 
 The mission moves to a phase: its on-entry actions run, its triggers and goals begin.
 
+*Reads:* then phase {value} begins
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Phase | `value` | phase number | The phase's number: the first phase is 0. |
@@ -1440,6 +1654,8 @@ The mission moves to a phase: its on-entry actions run, its triggers and goals b
 
 Sends a wave of the mission model: after its delay its units arrive where it says, as often as it says, and carry out its orders.
 
+*Reads:* then the wave {value} is sent
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Wave | `value` | wave number | The wave's number: the first wave is 0. |
@@ -1451,6 +1667,8 @@ Sends a wave of the mission model: after its delay its units arrive where it say
 #### Follow path (`follow_path`)
 
 The units follow a path of the mission model point by point, to its end (or round and round, if the path loops).
+
+*Reads:* then {units} follow the path {value} {player2:without stopping|fighting on the way}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1469,6 +1687,8 @@ The units follow a path of the mission model point by point, to its end (or roun
 
 Calls a function of the mission's Lua script, passing it a number.
 
+*Reads:* then the Lua function {text} is called with {value}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Function | `text` | text | The name of a global function of the mission's Lua script. |
@@ -1484,6 +1704,8 @@ Calls a function of the mission's Lua script, passing it a number.
 
 The time of day jumps to the hour given, and from then on the clock runs at the speed given: the light, the sun's shadows and the mist follow it, from dawn through noon and dusk to moonlit night.
 
+*Reads:* then the time becomes {text}, the clock running {value} times as fast
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Time | `text` | time hh:mm | hh:mm on the 24-hour clock (05:30, 21:00). |
@@ -1496,6 +1718,8 @@ The time of day jumps to the hour given, and from then on the clock runs at the 
 #### Set the weather (`set_weather`)
 
 The weather turns to another over some seconds: the light, the mist, rain or snow in the air, wet or snowy ground.
+
+*Reads:* then the weather turns to {text} over {value}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1512,6 +1736,8 @@ The weather turns to another over some seconds: the light, the mist, rain or sno
 
 Opens a call-in to a side, closes it, or leaves it to the rules (open while the side has the structure it needs, such as a liaison post).
 
+*Reads:* then {player}'s call-in {text} is {value:closed|open|left to the rules}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | Whose call-in. |
@@ -1525,6 +1751,8 @@ Opens a call-in to a side, closes it, or leaves it to the rules (open while the 
 #### Set call-in charges (`support_charges`)
 
 Sets how many charges of a call-in a side holds (up to its most).
+
+*Reads:* then {player}'s call-in {text} holds {value} charges
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1540,6 +1768,8 @@ Sets how many charges of a call-in a side holds (up to its most).
 
 The call-in comes down on an area now, for a side: no supplies, no charge, whether open or not. For scripted bombardments, an air raid that opens the battle, paratroops dropping on a phase.
 
+*Reads:* then {player}'s call-in {text} comes down on {area}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | Whose planes or ships. |
@@ -1554,6 +1784,8 @@ The call-in comes down on an area now, for a side: no supplies, no charge, wheth
 
 Landing craft come in from the open sea, beach near the area, put the units ashore and pull back.
 
+*Reads:* then landing craft put {text} of {player} ashore near {area}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | Whose men. |
@@ -1567,6 +1799,8 @@ Landing craft come in from the open sea, beach near the area, put the units asho
 #### Planes fly over (`flyover`)
 
 Planes fly over an area: the look and the sound of air power, nothing more.
+
+*Reads:* then {value} {player2} planes of {player} fly over {area} from {area2}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
@@ -1583,6 +1817,8 @@ Planes fly over an area: the look and the sound of air power, nothing more.
 
 Fighters fight over an area for a while: tracer, engines, a plane falling now and then. Only the look.
 
+*Reads:* then fighters of {player} fight over {area} for {value}
+
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |
 | Side | `player` | side 0-7 | Whose army the friendly fighters belong to. |
@@ -1595,6 +1831,8 @@ Fighters fight over an area for a while: tracer, engines, a plane falling now an
 #### Plane comes down (`plane_crash`)
 
 A plane comes down in an area, trailing smoke, and burns where it falls. Only the look.
+
+*Reads:* then a {player2} plane of {player} comes down in {area} from {area2}
 
 | Field | In files | Kind | What |
 | --- | --- | --- | --- |

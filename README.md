@@ -30,11 +30,15 @@ battle and change anything, the rules included.
   roster: riflemen, MG and anti-tank teams, snipers, engineers, scout cars,
   half-tracks and carriers, light, medium and heavy tanks, tank destroyers,
   howitzers, rocket trucks and self-propelled guns.
-- **A tutorial and three campaigns of 25 missions each.** Four lessons to
-  learn the game, then Germany's *The Long Road Home*, Britain's *Hold Fast*
-  (the same war, from the other side of the Channel) and the Soviet Union's
-  *The Road West* (a what-if), with briefings, radio, set pieces, and what you
-  achieve carrying over from mission to mission.
+- **A tutorial, and campaigns as packs.** Four lessons to learn the game;
+  campaigns are made with the Mission Maker and shared as packs. (The three
+  campaigns built in code earlier are shelved in `extras/campaign-drafts`.)
+- **The Mission Maker.** A wizard builds a mission from a template (attack,
+  defend, hold until relieved, breakthrough, escort, beach landing, raid, last
+  stand); triggers read as sentences whose words are picked from lists;
+  phases are columns on a board; test from any phase and come straight back;
+  string missions into a branching campaign and export it in one click.
+  [docs/MISSION_MAKER.md](docs/MISSION_MAKER.md).
 - **Sound that follows the camera, and an orchestral score.** A fight on
   screen is loud and sharp; one across the map is a distant rumble. Nine
   pieces of music, written for the game, follow the fighting near you.
@@ -64,7 +68,7 @@ battle and change anything, the rules included.
 | | |
 | --- | --- |
 | ![A German base in winter](docs/images/winter-base.jpg) | ![The Live Scenario Editor](docs/images/live-editor.jpg) |
-| ![The rules editor over a running battle](docs/images/rules-editor.jpg) | |
+| ![The rules editor over a running battle](docs/images/rules-editor.jpg) | ![The Mission Maker](docs/images/mission-maker.jpg) |
 
 ## Play it
 

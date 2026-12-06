@@ -98,6 +98,7 @@ struct SceneOptions {
   int makerWizard = -1;          // --maker-wizard <step>: the new-mission wizard open on that step (screenshots)
   int makerTrigger = -1;         // --maker-trigger <n>: that trigger chosen on the Story page (screenshots)
   bool makerSelfTest = false;    // --maker-self-test: builds, tests and undoes a mission through the Mission Maker
+  int makerTour = -1;            // --maker-tour <step>: the guided tour open on that step (screenshots)
   std::string makerPack;         // --maker-pack <name>: the mission put into a new pack of that name (screenshots)
   std::string encyclopedia;      // open the encyclopedia on this unit id at start (screenshots)        // ignore content/art/blitzkrieg (compare with the built-in art)
   bool gallery = false;

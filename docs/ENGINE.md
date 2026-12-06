@@ -1980,3 +1980,29 @@ on several fronts; personalities as asked and drawn; guns before the
 assault; the free-for-all and save tests on fronts and groups),
 `tests/test_terrain2.cpp` (bridges two wide, ends level, deep water under,
 approach slopes, no ford beside a bridge).
+
+## After 9.20: the Mission Maker (Milestone 9.21)
+
+The editor laid out for making missions and campaigns (main menu: **Mission
+Maker**; guide: `docs/MISSION_MAKER.md`). Engine pieces stay game-agnostic;
+the Mission Maker itself is editor code (`editor/src/mission_*.cpp`).
+
+| Piece | Where | What |
+| --- | --- | --- |
+| Sentences | `script::sentence(entry)`, `sentenceParts`, `unitPickFields`, `blankWords`, `sentenceText`, `triggerSentence` (`engine/src/sim/script_sentences.cpp`) | Every condition and action has a sentence with blanks named by field key: `"{player} has at least {value} {unit} in {area}"`; `{key:a\|b}` gives the words for a yes/no or a choice by value (and for the first values of a number: `{value:all}`); `{units}` is an action's unit picking (by name, or by side, area and type). Blanks are filled from the script (area, phase, wave, path, goal names), the rules (unit and call-in names) and side names. A test checks every line has a sentence and every field a mission maker must set is in it. The script reference shows each sentence (*Reads:*). |
+| Sentence widget | `ui::sentenceLine(entry, line, ctx, lead)`, `ui::editField` (script_fields.cpp) | Draws a line as words and blanks (underlined gold; red while unset) that wrap at the window's edge; a click opens a picker for that field (or the four unit-picking fields), with its help. `ScriptFieldContext::sideNames` shows "Side 1 (Germany)". |
+| Checker, where and fixes | `script::Issue::{where, index, fix, fixArg}`, `script::applyFix`, `script::fixLabel` | Each finding says what it is about (trigger, phase, wave, goal, path, area) so it can be shown there, and eight have a one-click fix: switch a dormant trigger on, fire a trigger with no conditions at the start, send an unsent wave as the first phase begins, space a repeating wave a minute apart, move the trigger that waits on a clock before the one that stops it (references by number follow), pull an area onto the map, give a line the first area, win when every goal is done. A Victory in a phase's or goal's actions now counts. |
+| Test from a phase | `Simulation::startAtPhase(p)` (set before the first tick; `GameScene::setNextStartPhase`) | The phases before `p` are entered at once, in order (their on-entry actions run), their goals count as met and their triggers are never checked. Not saved: tests only. |
+| Difficulty done once | `ScenarioScript::computerFollowsDifficulty` (`"computer_follows_difficulty": false`, written only when off) | Whether enemy computers also play a step easier or harder on easy and hard, on top of the waves' counts and scaled spawns. Off for missions from the templates. |
+| Checkpoints | `GameScene::takeCheckpoint`, `restartFromCheckpoint` (the save format, in memory) | The battle is kept as each phase after the first begins (and at the start of a test from a later phase); after a defeat, scenarios, the campaign debriefing and tests offer to restart from it. |
+| Templates | `legion::buildMission(kind, map, types, sides, keepClear)` (`editor/src/mission_templates.cpp`) | Nine kinds. Unit types are picked from each army by what they are (`nato`: infantry, mg, antitank, armour; supply lorries; bunkers; depots), so every army fills every template. Areas run from your edge to the enemy's (bottom to top on tall maps) and move to dry ground. Tested for every kind and army: no checker errors, both forces placed, ninety seconds of play. |
+| Undo across tests | `History::Action::survivesReload`, `History::keepReloadable`, `History::serial` | Script edits are undo steps (`ScriptStep`: the script before and after, committed when no field is being typed in). A test reloads the same map, so terrain and script steps are kept and unit steps (which hold units' handles) dropped. |
+| Campaigns | `MissionInfo::next`, `branches`; `nextMission`, `readCampaign`, `writeCampaign`, `missionFlags`, `checkCampaign` (game/src/campaign.cpp) | Branches on campaign flags; which missions open follows the branch taken. A pack being made is a mod folder in the user's mods; export uses `pack::build` (a zip with `pack.json`), import `pack::extract`. |
+| The shelved campaigns | `extras/campaign-drafts/` (a mod) | Germany, the Soviet Union, Britain (75 missions) moved out of `content/`; `make_content` writes them there, the tests still load and play them, the validator checks them as a mod. The mission kit grades river banks up to the land (`Builder::gradeBanks`). |
+
+Command line for pictures and checks: `--mission-maker`, `--maker-page N`,
+`--maker-demo KIND [--maker-trigger N]`, `--maker-wizard STEP`,
+`--maker-tour STEP`, `--maker-pack NAME`, `--maker-self-test` (builds a
+mission from a template, undoes and redoes an edit, tests from the second
+phase, restarts from the checkpoint, comes back, saves, makes and exports a
+pack).

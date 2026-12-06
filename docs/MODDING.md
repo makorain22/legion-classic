@@ -109,7 +109,33 @@ player commands in it), both shown on the list and the briefing. The player
 picks a difficulty on the briefing page (not for a campaign marked
 `"tutorial": true`): enemy computer sides play a step easier or harder than
 the map says, and *Spawn units* actions ticked "more on hard, fewer on easy"
-bring 70% / 100% / 135% of their number.
+bring 70% / 100% / 135% of their number. A mission whose script says
+`"computer_follows_difficulty": false` (the Mission Maker's *Enemy computers
+also play a step easier or harder*, off for new missions) keeps its
+computers' level and makes the difference by numbers alone.
+
+**What comes next (9.21).** After a mission is won the campaign goes on to
+the next mission in the list, unless the mission says otherwise:
+
+```json
+{"id": "m1", "title": "The Bridge", "map": "m1.lmap", "briefing": "m1.md",
+ "branches": [{"flag": "bridge_blown", "at_least": 1, "next": "m3"}],
+ "next": "m2"}
+```
+
+The first branch whose campaign flag is at least its number wins; else
+`"next"` (a mission's id, or `"end"`: the campaign ends there); else the next
+in the list. The missions a player can choose are the first, every one won,
+and the one each won mission led to, so a branch not taken stays shut.
+Campaigns without `next` or `branches` play as before.
+
+The **Mission Maker** (main menu) writes all of this for you: see
+[`MISSION_MAKER.md`](MISSION_MAKER.md). Its packs are mod folders in your mods
+folder, exported as a zip with a `pack.json` manifest.
+
+The three campaigns built in 9.10-9.12 were shelved in 9.21: they live on in
+`extras/campaign-drafts/`, laid out as a mod (not shipped; copy it into the
+mods folder to play them).
 
 ## Making missions: the trigger language (Milestone 9.9)
 

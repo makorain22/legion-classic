@@ -7,6 +7,8 @@
 // the bottom and the map in the middle, with no game sidebar. Every script
 // edit is an undo step; the mission is saved to an autosave file now and then.
 
+#include <array>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -85,6 +87,13 @@ struct Editor::Maker {
   std::string newPackName = "My campaign";
   std::string lastExport, packError;
   std::vector<std::string> packFiles;  // packs to import (exports folder)
+  // The guided tour.
+  int tour = -1;  // the step, -1: off
+  int tourAreas = 0, tourLines = 0, tourCreated = 0;
+  int created = 0;  // missions made with the wizard
+  uint64_t tourSerial = 0;
+  bool tourTested = false;
+  std::map<std::string, std::array<float, 4>> marks;  // where widgets were drawn this frame: x0, y0, x1, y1
   // The new-mission wizard.
   bool wizard = false;
   int wizStep = 0;
