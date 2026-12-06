@@ -1194,6 +1194,12 @@ void GameScene::runBench() {
     line.clear();
     for (size_t i = 0; i < by.size() && i < 14; ++i) line += " " + by[i].second + " " + std::to_string(by[i].first);
     std::printf("LOSTTO side %u:%s\n", p, line.c_str());
+    by.clear();
+    for (const auto& [w, v] : sim_->worthHitBy(p)) by.push_back({v, weapons_.get(w).id});
+    std::sort(by.rbegin(), by.rend());
+    line.clear();
+    for (size_t i = 0; i < by.size() && i < 20; ++i) line += " " + by[i].second + " " + std::to_string(by[i].first);
+    std::printf("HITBY side %u:%s\n", p, line.c_str());
     line.clear();
     for (const auto& [id, n] : tally[p].calledIn) line += " " + id + " " + std::to_string(n);
     std::printf("CALLED side %u:%s\n", p, line.c_str());

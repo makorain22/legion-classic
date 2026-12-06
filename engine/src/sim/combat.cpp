@@ -417,6 +417,9 @@ void Simulation::damage(uint32_t victim, int32_t amount, Entity shooter) {
   const int64_t total = static_cast<int64_t>(amount) + u.damageFrac;
   const int64_t whole = total / 100;
   u.damageFrac = static_cast<uint8_t>(total % 100);
+  // The worth of what each weapon tears off (9.20, for pricing call-ins; read by no rule).
+  if (hitWeapon_ >= 0 && u.owner < MAX_PLAYERS && vd.maxHealth > 0 && vd.category != UnitCategory::Fortification)
+    worthHit_[u.owner][hitWeapon_] += std::min<int64_t>(whole, std::max(0, u.health)) * vd.cost / vd.maxHealth;
   u.health = static_cast<int32_t>(std::max<int64_t>(static_cast<int64_t>(u.health) - whole, -1000000));
   if (u.health > 0) return;
   dead_.push_back(victim);

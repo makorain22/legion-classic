@@ -717,7 +717,12 @@ recognition flash on vehicles and a roundel in the interface.
      bunkers - and one at home or long settled builds in brick and concrete;
      which is data (factions.json `camp`). **Smoother models** (user, 6 Dec:
      the jagged edges): staircases of voxels are drawn as the slopes and
-     diagonals they stand for. Still to come: the abilities' costs. The
+     diagonals they stand for. **Call-ins priced by the damage they deal**
+     (strafing had returned a quarter of its price, the warship two and a
+     half times; now all about 0.8-1.7); the personalities within 0.48-0.52
+     of each other and the armies within 0.48-0.52 (14 rounds); the intel
+     chips twice as large (user, 6 Dec). The abilities keep their cooldowns
+     (they cost nothing). The
      shipped skirmish maps with road crossings were made again for the new
      bridges (user, 5 Dec), and the computer uses the spider holes' tunnels.
      Mission balance stays with the last milestone.

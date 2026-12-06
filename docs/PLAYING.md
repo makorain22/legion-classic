@@ -242,7 +242,7 @@ the same either way.
 
 | Unit | Built at | Cost | Notes |
 | --- | --- | --- | --- |
-| Rifleman / Grenadier | Barracks | 8 / 10 | Cheap, hit 7 shots in 10. Only scratch armour: it takes about thirty of them to wear down a heavy tank. |
+| Rifleman / Grenadier | Barracks | 9 / 8 | Cheap, hit 7 shots in 10. Only scratch armour: it takes about thirty of them to wear down a heavy tank. |
 | MG Team | Barracks | 40 / 36 | A heavy machine gun: shreds infantry at 6.5 tiles. |
 | AT Team | Barracks | 50 | Panzerschreck (Germany: big hit, short range) or anti-tank rifle (Russia: longer range, small hits that only bite on light armour and flanks). Hunts tanks from cover. |
 | Engineer (Pioneer / Sapper) | Barracks | 30 | Unarmed. Repairs friendly vehicles and buildings: right-click them; idle engineers repair anything damaged nearby. In a bunker, tower, trench or wall of sandbags they keep it, and the field works right round it, in repair. |
@@ -418,7 +418,7 @@ suppression and morale loss others suffer under fire.
 | Unit | Slot | Cost | Notes |
 | --- | --- | --- | --- |
 | Marine Rifleman | Rifleman | 9 | The Garand; a little tougher than a GI. |
-| BAR Team, .30 cal Team, Bazooka Team | Infantry | 35-45 | As the Army's. |
+| BAR Team, .30 cal Team, Bazooka Team | Infantry | 32, 36, 45 | As the Army's (a little cheaper, 9.20). |
 | Flamethrower Team | Infantry | 40 | An M2 flamethrower: three tiles, and no cover helps against it - spider holes, bunkers and caves included. |
 | Demolition Team | Infantry (needs an Observation Post) | 35 | Satchel and pole charges for bunkers and tanks. |
 | Pioneer, Scout-Sniper | Specialists | 30, 80 | As the others. |
@@ -730,11 +730,11 @@ use it. Click one, then click the battlefield:
 | Call-in | What comes |
 | --- | --- |
 | Reconnaissance | A plane over the target: you see everything there for a while, men in woods included. |
-| Ground attack | Stukas, Il-2s or Typhoons on one point: tanks, guns, strongpoints. |
-| Bombing raid, strafing run | Bombers or fighters along a line. Click, or **drag** to choose the line they fly. |
+| Ground attack | Stukas, Il-2s or Typhoons on one point: tanks, guns, strongpoints (each Stuka drops two bombs since 9.20). |
+| Bombing raid, strafing run | Bombers or fighters along a line. Click, or **drag** to choose the line they fly. Since 9.20 a strafing run costs 400, fires half as many rounds again over a wider spread, and its guns tear into men in the open and light vehicles (tanks shrug most of it off). |
 | Paratroopers | A platoon dropped where you point. |
 | Supply drop | Crates: whoever reaches one first gets its supplies (four crates of 300 for 300; since 9.20 it is no longer free). |
-| Warship | Shells on targets near the open sea. |
+| Warship | Shells on targets near the open sea (1100 since 9.20; the Marines' battleship 1500). |
 | Landing | Landing craft put a company ashore on the nearest beach. |
 
 Shift-click to call again without picking it from the tab; right-click or

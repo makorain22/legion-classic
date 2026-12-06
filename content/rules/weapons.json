@@ -9,6 +9,14 @@
       "heavy": 3,
       "structure": 3
     },
+    "strafe": {
+      "_comment": "Aircraft guns raking a column (9.20): heavy machine guns and light cannon from above - men in the open and soft or lightly armoured vehicles suffer; tanks shrug most of it off.",
+      "infantry": 100,
+      "light": 60,
+      "medium": 12,
+      "heavy": 4,
+      "structure": 15
+    },
     "ap_light": {
       "infantry": 25,
       "soft": 100,
@@ -634,13 +642,13 @@
     {
       "id": "strafe_mg",
       "name": "Aircraft machine guns",
-      "warhead": "bullet",
-      "damage": 30,
+      "warhead": "strafe",
+      "damage": 50,
       "range": 1.0,
       "cooldown": 1,
       "projectile": "shell",
       "speed": 400,
-      "splash": 0.45,
+      "splash": 0.75,
       "muzzle": 0,
       "sound": "",
       "impact": ""
@@ -648,13 +656,13 @@
     {
       "id": "strafe_cannon",
       "name": "Aircraft cannon",
-      "warhead": "ap_light",
-      "damage": 70,
+      "warhead": "strafe",
+      "damage": 65,
       "range": 1.0,
       "cooldown": 1,
       "projectile": "shell",
       "speed": 400,
-      "splash": 0.5,
+      "splash": 0.75,
       "muzzle": 0,
       "sound": "",
       "impact": "explosion_small"
@@ -663,7 +671,7 @@
       "id": "rocket_aircraft",
       "name": "Air-to-ground rockets",
       "warhead": "ap",
-      "damage": 260,
+      "damage": 220,
       "range": 1.0,
       "cooldown": 1,
       "projectile": "shell",

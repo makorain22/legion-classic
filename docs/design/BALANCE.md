@@ -11,8 +11,9 @@ the computer player: these numbers are for the 9.20 theatre commander.
   The last lines are one `RESULT` line per side: personality, standing or
   defeated, what it still has (`worth`) and what it lost (`lost`), in
   supplies; then a `TYPES` line per side with each unit type standing/lost,
-  `LOSTTO` (the worth it lost, by the weapon of the killing blow) and
-  `CALLED` (the support powers it used).
+  `LOSTTO` (the worth it lost, by the weapon of the killing blow), `HITBY`
+  (the worth of health each weapon took from it) and `CALLED` (the support
+  powers it used).
 - **Score** of a side: (its worth + what the other side lost) divided by the
   same for both sides - its share of the material at the end, counting what
   it destroyed. 0.5 is even. A defeated side scores 0.
@@ -23,7 +24,7 @@ the computer player: these numbers are for the 9.20 theatre commander.
 - The scripts that ran the batches (a matrix runner and a table) were
   scratch tools; the bench output above is all they read.
 
-## The pass so far (rounds 1-12)
+## The pass so far (rounds 1-14)
 
 Mean score of each army against the seven others (three seeds, except the
 baseline, which had one):
@@ -53,6 +54,13 @@ five were lost to a full machine while pictures were taken):** cw 0.52, usa
 Japan whole the Marines lost what they had won from it (0.56 → 0.42 against
 Japan). **Rounds 11-12 (the Marines' pairs, 41 games): 0.48** - cw 0.48, fra
 0.49, gbr 0.47, ger 0.52, jpn 0.46, rus 0.46, usa 0.48.
+
+**Round 13 (7 Dec, after the call-ins were repriced, all 112 games):** usa
+0.52, rus 0.52, gbr 0.52, cw 0.51, fra 0.51, jpn 0.49, usmc 0.48, **ger 0.47**
+(the cheaper, deadlier strafing run favours the armies with many cheap men).
+**Round 14 (the pairs of Germany and the Marines, 28 games each):** the German
+grenadier 10 → 9: **Germany 0.48**; the Marines' .30 cal team 40 → 36 and BAR
+team 35 → 32: **the Marines 0.48**. All eight armies within 0.48-0.52.
 
 Round 10, army against army (row's score against the column):
 
@@ -144,8 +152,9 @@ much.
 
 ### Still to do
 
-- The Marines (0.48) sit a little under the others; their armour is thin
-  next to the US Army's. For the tuning milestone, with a third seed.
+- Germany and the Marines (0.48) sit a little under the others (Germany
+  weakest against the Soviets and Americans, 0.41-0.44). For the tuning
+  milestone, with a third seed.
 - Call-ins: the supply drop and the strafing run repriced (round 4); the
   others and the abilities' costs untouched so far.
 
@@ -176,6 +185,35 @@ guns); Broad front got more guns (×0.7 → ×1.0); the Raider builds fewer raid
 ×1.65) and more armour (×0.9 → ×1.1), its raids a vehicle smaller; Defence in
 depth fewer infantry (×1.1 → ×1.05), guns (×1.3 → ×1.2) and support guns
 (×1.5 → ×1.2). All eight now lie within 0.48-0.52.
+
+## The call-ins (9.20)
+
+Measured by what each call-in tears off the enemy for what it costs: ten
+30-minute games across the armies, one side of each by the Air power
+personality (which calls them most), the bench's `HITBY` (the worth of
+health each weapon took) against `CALLED` (what was spent). Damage, not
+killing blows: a machine gun wounds many men whom a rifle then finishes, and
+counted by kills the strafing run looked worthless.
+
+| Call-in | Before (6 Dec) | After |
+| --- | --- | --- |
+| Ground attack | 1.51 (the Stuka's single bomb 0.75 by kills) | 1.42 |
+| Bombing raid | 1.22 | 1.36 |
+| Warship | 2.60 | 1.65 |
+| Strafing run | 0.23 by kills; the American and Marine runs almost nothing | about 0.8 |
+
+What changed: strafing - 18 rounds a plane instead of 12 (the American and
+Marine Thunderbolts and Hellcats 20 instead of 14), a wider spread (0.75 tiles
+from 0.45-0.5), a warhead of its own (`strafe`: men 100 %, light vehicles
+60 %, tanks little), cannon 65 and machine guns 50 damage, 400 instead of 450;
+the Soviet Il-2 strafes with its 23 mm cannon instead of machine guns; the
+Stuka attack drops two 250 kg bombs a plane instead of one 500 kg; aircraft
+rockets 220 damage (260); the warship 1100 (900) with five-sixths of the
+shells, the Marines' battleship 1500 (1300). Recon, paratroopers, supplies and
+landings do their work by other means and were left as they are. A strafing
+run caught in the open still wipes out most of a platoon (test in
+`tests/test_support.cpp`); in battle it mostly finds men in cover, and part
+of its worth is the pinning, which no number here counts.
 
 ## Each army's strengths (as the computer plays them)
 

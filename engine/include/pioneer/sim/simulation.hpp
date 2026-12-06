@@ -396,6 +396,9 @@ class Simulation {
   bool canCallSupport(uint8_t player, int power, Vec2i at, std::string* why = nullptr) const;
   int32_t supportRechargeLeft(uint8_t player, int power) const;  // ticks until the next charge (0: full)
   const std::vector<Strike>& strikes() const { return strikes_; }
+  // Statistics (9.20, the bench): the supplies' worth of health each weapon has taken from a side's units
+  // (health lost x cost / full health). Read by no rule; not saved.
+  const std::map<int, int64_t>& worthHitBy(uint8_t owner) const { return worthHit_[owner < MAX_PLAYERS ? owner : 0]; }
   const std::vector<SupplyCrate>& crates() const { return crates_; }
   const std::vector<DownedPlane>& downedPlanes() const { return downed_; }
   // Tiles from `at` to the open sea (deep water joined to the map's edge), -1 if none.
@@ -893,6 +896,7 @@ class Simulation {
   bool scriptDamage_ = false;
   bool burning_ = false;  // a flame weapon's round is landing: cover, garrisons and digging in don't count (9.17)
   int hitWeapon_ = -1;    // the weapon whose round is landing (9.20: named in UnitDied), -1 outside impact()
+  std::array<std::map<int, int64_t>, MAX_PLAYERS> worthHit_{};  // supplies' worth of health each weapon took from each side (9.20; statistics only)
   bool scriptCommand_ = false;  // a script is giving the orders: locks and computer control don't apply  // a script is hurting units: invulnerability doesn't count
   SkirmishAi ai_;
   bool recording_ = false;

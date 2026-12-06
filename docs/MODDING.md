@@ -383,7 +383,10 @@ against each. `soft` is new: before 9.4 cars were `light`, light tanks
 loads (a warhead without a `soft` column uses its `light` one for soft
 vehicles), but its units keep the class they name, so check them against the
 new meanings. Armour-piercing guns now use one of three warheads: `ap_light`,
-`ap` or `ap_heavy`.
+`ap` or `ap_heavy`. Since 9.20 the aircraft guns of strafing runs use their own warhead,
+`strafe` (men 100 %, light vehicles 60 %, medium 12 %, heavy 4 %, buildings
+15 %): armour-piercing rounds did a quarter damage to men and bullets nothing
+to vehicles, so neither suited guns raking a column.
 
 ## Income, logistics and levies (new in 0.9.1, Milestone 9.6)
 

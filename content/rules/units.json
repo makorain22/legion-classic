@@ -17,7 +17,7 @@
       "weapons": [
         "rifle"
       ],
-      "cost": 10,
+      "cost": 9,
       "buildTime": 1.5,
       "builtAt": "barracks",
       "requires": [],
@@ -2349,6 +2349,7 @@
     {
       "id": "usmc_bar_team",
       "base": "usa_bar_team",
+      "cost": 32,
       "resolve": 30,
       "faction": "usmc",
       "requires": [],
@@ -2358,6 +2359,7 @@
     {
       "id": "usmc_mg_team",
       "base": "usa_mg_team",
+      "cost": 36,
       "resolve": 30,
       "faction": "usmc",
       "requires": [],

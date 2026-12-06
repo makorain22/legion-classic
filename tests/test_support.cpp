@@ -434,3 +434,49 @@ TEST_CASE("the computer calls in strikes on enemies it can see, clear of its own
   }
   CHECK(called);
 }
+
+TEST_CASE("every army's strafing run hurts men in the open (9.20)") {
+  auto read = [](const char* f) {
+    std::ifstream in(std::string(LEGION_RULES_DIR) + f);
+    return nlohmann::json::parse(in);
+  };
+  WeaponRegistry weapons;
+  UnitTypeRegistry types;
+  std::string err;
+  REQUIRE_MESSAGE(loadRuleSet(read("weapons.json"), read("units.json"), read("buildings.json"), read("factions.json"), weapons, types, err), err);
+  for (const char* army : {"ger", "rus", "gbr", "usa", "cw", "fra", "jpn", "usmc"}) {
+    INFO(army);
+    Map map(64, 64, 300);
+    Simulation sim(map, types, weapons, 7);
+    auto place = [&](const std::string& id, uint8_t owner, Vec2i at, int n = 1) {
+      Command c;
+      c.type = CommandType::SpawnList;
+      for (int i = 0; i < n; ++i)
+        c.spawns.push_back({static_cast<uint16_t>(types.find(id)), owner, {at.x + (i % 5) * 96, at.y + (i / 5) * 96}, 0, -1});
+      sim.queue(c);
+      sim.tick();
+    };
+    const std::string a = army;
+    place(a + "_yard", 0, tile(8, 32));
+    place(a + "_air_post", 0, tile(8, 26));
+    credits(sim, 0, 20000);
+    place("ger_rifleman", 1, tile(40, 31), 15);
+    run(sim, 20);
+    const int power = types.support().find(a + "_strafing");
+    REQUIRE(power >= 0);
+    sim.setSupportCharges(0, power, 1);
+    sim.tick();
+    std::string why;
+    REQUIRE_MESSAGE(sim.canCallSupport(0, power, tile(41, 32), &why), why);
+    int64_t before = 0;
+    for (uint32_t e : sim.registry().pool<CUnit>().entities())
+      if (sim.registry().pool<CUnit>().get(e).owner == 1) before += sim.registry().pool<CUnit>().get(e).health;
+    call(sim, 0, power, tile(41, 32));
+    run(sim, 15 * 40);
+    int64_t after = 0;
+    for (uint32_t e : sim.registry().pool<CUnit>().entities())
+      if (sim.registry().pool<CUnit>().get(e).owner == 1) after += sim.registry().pool<CUnit>().get(e).health;
+    MESSAGE(a << ": " << before << " -> " << after);
+    CHECK(after < before * 3 / 4);  // a quarter of the platoon's health, at least
+  }
+}

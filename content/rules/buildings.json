@@ -3460,8 +3460,8 @@
       "recharge": 150,
       "cooldown": 20,
       "planes": 3,
-      "shots": 1,
-      "weapon": "bomb_500",
+      "shots": 2,
+      "weapon": "bomb_250",
       "radius": 1.3,
       "speed": 120
     },
@@ -3495,12 +3495,12 @@
         "ger_air_post"
       ],
       "description": "Fighters rake a line with their guns: deadly to men and lorries in the open. Drag to choose the line.",
-      "cost": 450,
+      "cost": 400,
       "charges": 2,
       "recharge": 120,
       "cooldown": 15,
       "planes": 2,
-      "shots": 12,
+      "shots": 18,
       "weapon": "strafe_cannon",
       "length": 8,
       "speed": 150,
@@ -3556,11 +3556,11 @@
         "ger_air_post"
       ],
       "description": "A warship off the coast shells the target. Only within reach of the open sea.",
-      "cost": 900,
+      "cost": 1100,
       "charges": 1,
       "recharge": 300,
       "cooldown": 30,
-      "shots": 12,
+      "shots": 10,
       "weapon": "naval_shell",
       "radius": 3.0,
       "duration": 20,
@@ -3658,13 +3658,13 @@
         "rus_air_post"
       ],
       "description": "Fighters rake a line with their guns: deadly to men and lorries in the open. Drag to choose the line.",
-      "cost": 450,
+      "cost": 400,
       "charges": 2,
       "recharge": 120,
       "cooldown": 15,
       "planes": 2,
-      "shots": 12,
-      "weapon": "strafe_mg",
+      "shots": 18,
+      "weapon": "strafe_cannon",
       "length": 8,
       "speed": 150,
       "aaChance": 8
@@ -3719,11 +3719,11 @@
         "rus_air_post"
       ],
       "description": "A warship off the coast shells the target. Only within reach of the open sea.",
-      "cost": 900,
+      "cost": 1100,
       "charges": 1,
       "recharge": 300,
       "cooldown": 30,
-      "shots": 12,
+      "shots": 10,
       "weapon": "naval_shell",
       "radius": 3.0,
       "duration": 20,
@@ -3821,12 +3821,12 @@
         "gbr_air_post"
       ],
       "description": "Fighters rake a line with their guns: deadly to men and lorries in the open. Drag to choose the line.",
-      "cost": 450,
+      "cost": 400,
       "charges": 2,
       "recharge": 120,
       "cooldown": 15,
       "planes": 2,
-      "shots": 12,
+      "shots": 18,
       "weapon": "strafe_cannon",
       "length": 8,
       "speed": 150,
@@ -3882,11 +3882,11 @@
         "gbr_air_post"
       ],
       "description": "A warship off the coast shells the target. Only within reach of the open sea.",
-      "cost": 900,
+      "cost": 1100,
       "charges": 1,
       "recharge": 300,
       "cooldown": 30,
-      "shots": 16,
+      "shots": 13,
       "weapon": "naval_shell",
       "radius": 3.0,
       "duration": 20,
@@ -3962,7 +3962,7 @@
       "name": "Mustang strafing run",
       "description": "P-51s rake a line with their .50s: deadly to men and lorries in the open. Drag to choose the line.",
       "weapon": "strafe_mg",
-      "shots": 14
+      "shots": 20
     },
     {
       "id": "usa_paradrop",
@@ -4348,7 +4348,7 @@
       "name": "Hellcat strafing run",
       "description": "F6F Hellcats rake a line with their .50s: deadly to men in the open. Drag to choose the line.",
       "weapon": "strafe_mg",
-      "shots": 14
+      "shots": 20
     },
     {
       "id": "usmc_paradrop",
@@ -4386,9 +4386,9 @@
       ],
       "name": "Battleship bombardment",
       "description": "The old battleships off the coast fire their 14-inch guns on the target: longer and heavier than a destroyer's shoot. Only within reach of the open sea.",
-      "shots": 24,
+      "shots": 20,
       "duration": 26,
-      "cost": 1300,
+      "cost": 1500,
       "model": "usmc_warship"
     },
     {
