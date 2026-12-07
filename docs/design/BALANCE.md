@@ -234,3 +234,24 @@ of its worth is the pinning, which no number here counts.
 Germany and Japan, the Commonwealth against Germany, Britain against Japan)
 both ways round on a small map for 14 minutes and checks each pair's score
 stays between 0.3 and 0.7: a change that tips the balance far fails it.
+
+## Round 15 (9.22): after concealment, towed guns, cover and the new maps
+
+Three seeds (11, 23, 37), every pair both ways, 168 games, on the 9.22 part 5
+build (concealment in woods gone, towed guns that set up, long-range guns that
+hold their ground, ground cover and units taking it, thinner woods). No unit
+numbers were changed: every army is inside the band.
+
+| Army | Score |
+| --- | --- |
+| United States | 0.510 |
+| Commonwealth | 0.511 |
+| Soviet Union | 0.482 |
+| France | 0.506 |
+| Britain | 0.498 |
+| Germany | 0.491 |
+| US Marines | 0.494 |
+| Japan | 0.503 |
+
+The Soviet Union is nearest the edge (its infantry masses lost the woods'
+concealment); watch it in tuning. Japan rose from the bottom.
