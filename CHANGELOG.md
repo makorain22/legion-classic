@@ -21,6 +21,14 @@
   reaches 20 tiles or more starts on Hold and never drives off after what
   shoots it; the computer keeps its batteries where they are and moves them
   only when the enemy is out of reach, too close, or unknown.
+- **Part 4 - using cover.** The ground gives cover now: 25 % deep in a wood,
+  35 % at its edge, rocks 35 %, logs and crates 30 %, rubble 25 %, fences
+  and undergrowth 20 %, hay, bushes and stumps a little. Vehicles get half of
+  it, hull-down. **Idle units in a fight take cover**: shot at, pinned or with
+  an enemy in reach, men in the open run a few paces to the best spot within
+  three tiles (spreading over several rather than crowding one), vehicles
+  within two. Units on Hold, guns, flamethrowers, scouts and men inside stay
+  where they are.
 
 ## 0.9.10 (Milestone 9.21: the Mission Maker)
 

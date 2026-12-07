@@ -305,7 +305,10 @@ class Simulation {
   // Structure entity on a tile, or kNullEntity.
   Entity structureAt(int tx, int ty) const;
   // Damage reduction (percent) infantry gets on a tile from fortifications.
-  uint8_t coverAt(int tx, int ty) const;
+  uint8_t coverAt(int tx, int ty) const;  // percent less damage for men there: works, buildings, and the ground (9.22)
+  uint8_t groundCoverAt(int tx, int ty) const;  // the ground's share: woods, their edge, rocks, logs, fences (9.22)
+  // Idle units under fire or in a fight step to the best cover close by (9.22).
+  void stepCover();
   const Vision& vision() const { return vision_; }
   Vision& vision() { return vision_; }
   // --- Vision 2.0 -----------------------------------------------------------------
@@ -795,6 +798,7 @@ class Simulation {
   std::array<PlayerState, MAX_PLAYERS> players_{};
   std::vector<uint32_t> tileStructure_;  // entity index per tile, UINT32_MAX = none
   std::vector<uint8_t> cover_;
+  std::vector<uint8_t> groundCover_;  // derived from the props and the wood layer (rebuildGround), not saved
   bool coverDirty_ = false;
   std::array<bool, MAX_PLAYERS> playedOnce_{};
   int32_t structureReach_ = 0;  // how far a structure's edge reaches beyond its centre (largest standing)

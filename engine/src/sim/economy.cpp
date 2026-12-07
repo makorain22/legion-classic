@@ -99,7 +99,14 @@ Entity Simulation::structureAt(int tx, int ty) const {
 
 uint8_t Simulation::coverAt(int tx, int ty) const {
   if (!map_.inBounds(tx, ty)) return 0;
-  return cover_[static_cast<size_t>(ty) * map_.width() + tx];
+  const size_t i = static_cast<size_t>(ty) * map_.width() + tx;
+  return std::max(cover_[i], i < groundCover_.size() ? groundCover_[i] : uint8_t{0});
+}
+
+uint8_t Simulation::groundCoverAt(int tx, int ty) const {
+  if (!map_.inBounds(tx, ty)) return 0;
+  const size_t i = static_cast<size_t>(ty) * map_.width() + tx;
+  return i < groundCover_.size() ? groundCover_[i] : 0;
 }
 
 void Simulation::occupy(uint32_t e, const UnitTypeDef& def, Vec2i o) {

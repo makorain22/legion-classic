@@ -706,6 +706,10 @@ guns and towers are built and placed like other structures.
   they pack up first. Every gun that reaches 20 tiles or more starts on
   *Hold*: it answers fire from where it stands and never drives off after
   an attacker.
+- **Cover** (9.22): woods (more at their edge), rocks, logs, crates, rubble
+  and fences shelter men; vehicles get half of it, hull-down. Idle units that
+  come under fire run a few paces to the best cover near by - put them on
+  *Hold* to keep them exactly where they are.
 
 ### The unit bar, idle units, photo mode and the replay camera (9.15)
 

@@ -369,6 +369,12 @@ void Simulation::damage(uint32_t victim, int32_t amount, Entity shooter) {
   const UnitTypeDef& vd = types_.get(u.type);
   if (!vd.targetable) return;
   if (!scriptDamage_ && invulnerable(victim)) return;  // a set piece: only the script can hurt it
+  // Vehicles hull-down (9.22): behind rocks, a wall, a hedge or the edge of a wood, half the cover men get there.
+  if (!vd.infantry() && !vd.isStructure() && !burning_ && vd.locomotor != Locomotor::Amphibious) {
+    const CPosition& vp = reg_.pool<CPosition>().get(victim);
+    const uint8_t cover = coverAt(vp.x >> LEPTON_SHIFT, vp.y >> LEPTON_SHIFT) / 2;
+    if (cover) amount = std::max(1, static_cast<int32_t>(static_cast<int64_t>(amount) * (100 - cover) / 100));
+  }
   // Infantry in a trench or behind sandbags take less; inside a building, half.
   if (vd.infantry()) {
     const CPosition& vp = reg_.pool<CPosition>().get(victim);

@@ -255,6 +255,74 @@ void Simulation::stepCondition() {
 
 // Minefields, every five ticks: a charge goes off under the first enemy of the
 // kind it is laid for; an enemy engineer right beside it lifts it instead.
+// Taking cover (9.22): once a second, idle units in a fight - shot at lately, pinned down, or with a target in
+// range - that stand in poor cover step to the best spot within a few tiles: the edge of a wood, rocks, logs, a
+// wall, a building's side; vehicles go hull-down behind the same, nearer by. Men spread over several spots rather
+// than crowd one. Units told to hold their ground, guns that hold theirs, men inside and marching bodies stay put.
+void Simulation::stepCover() {
+  if (tick_ % TICKS_PER_SECOND != 7) return;
+  const int32_t T = LEPTONS_PER_TILE;
+  auto& units = reg_.pool<CUnit>();
+  struct Step {
+    Entity unit;
+    Vec2i to;
+  };
+  std::vector<Step> steps;
+  std::vector<uint16_t> crowd;  // men already making for each tile this round (by tile index)
+  crowd.assign(static_cast<size_t>(map_.width()) * map_.height(), 0);
+  reg_.each<CUnit, COrder, CMover, CPosition, CCombat>([&](uint32_t ei, CUnit& u, COrder& o, CMover& m, CPosition& p, CCombat& c) {
+    if (u.health <= 0 || u.owner >= MAX_PLAYERS || o.type != OrderType::Idle || m.active || m.request) return;
+    if (u.stance == Stance::HoldGround) return;
+    const UnitTypeDef& def = types_.get(u.type);
+    if (def.isStructure() || def.speed <= 0 || def.towed() || holdsGround(def) || def.scout) return;
+    if (maxRange(def) < 3 * LEPTONS_PER_TILE) return;  // mines, satchels: they close in, not go to ground
+    for (int w : def.weapons)
+      if (weapons_.get(w).flame) return;  // so do flamethrowers
+    if (def.locomotor == Locomotor::Amphibious) return;
+    if (reg_.pool<CGarrisoned>().has(ei) || routing(ei) || formationOf(reg_.handle(ei))) return;
+    const CCondition* cond = reg_.pool<CCondition>().tryGet(ei);
+    const bool shotAt = c.hurtTick != 0 && tick_ - c.hurtTick < 8 * TICKS_PER_SECOND;
+    const bool fighting = c.target.valid() || shotAt || (cond && cond->suppression > 150);
+    if (!fighting) return;
+    const int tx = p.x >> LEPTON_SHIFT, ty = p.y >> LEPTON_SHIFT;
+    const int here = def.infantry() ? coverAt(tx, ty) : coverAt(tx, ty) / 2;
+    if (here >= (def.infantry() ? 25 : 15)) return;  // good enough where it is
+    const int reach = def.infantry() ? 3 : 2;
+    int best = here + (def.infantry() ? 15 : 8), bx = -1, by = -1;
+    for (int y = ty - reach; y <= ty + reach; ++y)
+      for (int x = tx - reach; x <= tx + reach; ++x) {
+        if (!map_.inBounds(x, y) || (x == tx && y == ty) || !map_.passable(x, y, def.locomotor)) continue;
+        const int d = std::max(std::abs(x - tx), std::abs(y - ty));
+        const int cover = def.infantry() ? coverAt(x, y) : coverAt(x, y) / 2;
+        if (!cover) continue;
+        const uint16_t taken = crowd[static_cast<size_t>(y) * map_.width() + x];
+        if (!def.infantry() && taken) continue;  // one vehicle to a spot
+        const int score = cover - d * 3 - taken * 12;
+        if (score > best) {
+          best = score;
+          bx = x;
+          by = y;
+        }
+      }
+    if (bx < 0) return;
+    ++crowd[static_cast<size_t>(by) * map_.width() + bx];
+    // Each man to his own place in the tile, so a squad doesn't stand on one point.
+    const uint32_t h = ei * 2654435761u;
+    const Vec2i to{bx * T + 48 + static_cast<int32_t>((h >> 8) % 160), by * T + 48 + static_cast<int32_t>((h >> 20) % 160)};
+    steps.push_back({reg_.handle(ei), to});
+  });
+  for (const Step& s : steps) {
+    if (!reg_.alive(s.unit) || !units.has(s.unit.index)) continue;
+    COrder& o = reg_.get<COrder>(s.unit);
+    const int32_t face = o.faceTo;  // still facing its front when it gets there
+    o.type = OrderType::Move;
+    o.goal = s.to;
+    o.forced = true;  // a few paces at a run: not stopped by fire on the way (it would halt in the open)
+    o.faceTo = face;
+    requestPath(s.unit, s.to);
+  }
+}
+
 void Simulation::stepMines() {
   if (tick_ % 5 != 1) return;
   bool any = false;

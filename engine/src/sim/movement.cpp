@@ -443,6 +443,34 @@ void Simulation::rebuildGround() {
           if (wood(x, y) && !(wood(x + 1, y) && wood(x - 1, y) && wood(x, y + 1) && wood(x, y - 1)))
             g[static_cast<size_t>(y) * W + x] |= Vision::kWoodEdge;
     }
+    // The cover the ground gives (9.22), in percent less damage: deep in a wood a little, at its edge more (the
+    // trees in front, open ground to shoot over); rocks, logs, crates and rubble best; fences and hay a little.
+    groundCover_.assign(g.size(), 0);
+    for (size_t i = 0; i < g.size(); ++i)
+      groundCover_[i] = (g[i] & Vision::kWoodEdge) ? 35 : (g[i] & Vision::kWood) ? 25 : 0;
+    for (const Prop& p : map_.props()) {
+      uint8_t c = 0;
+      switch (p.kind) {
+        case PropKind::Rock:
+        case PropKind::SandRock: c = 35; break;
+        case PropKind::Logs:
+        case PropKind::Crates: c = 30; break;
+        case PropKind::Debris: c = 25; break;
+        case PropKind::Undergrowth:
+        case PropKind::Fence: c = 20; break;
+        case PropKind::Haystack: c = 15; break;
+        case PropKind::Bush:
+        case PropKind::Stump:
+        case PropKind::DeadTree:
+        case PropKind::Scrub: c = 10; break;
+        default: break;
+      }
+      const int tx = p.x >> LEPTON_SHIFT, ty = p.y >> LEPTON_SHIFT;
+      if (c && map_.inBounds(tx, ty)) {
+        uint8_t& v = groundCover_[static_cast<size_t>(ty) * W + tx];
+        v = std::max(v, c);
+      }
+    }
   }
   // Smoke: clouds that have blown away go; the rest lie on their tiles.
   const bool had = vision_.anySmoke();
