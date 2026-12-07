@@ -324,7 +324,7 @@ void GameAudio::onEvent(const SimEvent& ev, const Simulation& sim, uint8_t playe
       else if (!d.infantry()) play("vehicle_destroyed", at);
       if (playing && ev.owner == player && !d.isStructure()) {
         if (!d.infantry()) say("vehicle_lost");
-        else if (now_ - lastManDown_ > 1.5 && hear(at, ear_).gain > 0.3f) {
+        else if (now_ - lastManDown_ > 4.0 && hear(at, ear_).gain > 0.3f) {  // one cry now and then, not one per man (9.22)
           lastManDown_ = now_;
           say("man_down", at);
         }

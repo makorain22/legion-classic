@@ -511,7 +511,7 @@ void Simulation::applyCommandBody(const Command& cmd) {
       break;
     case CommandType::SetVisionRules:
       // (Until 9.17 this mask left out kWeatherSight, so the skirmish option "night and weather" never took effect.)
-      visionRules_.flags = static_cast<uint16_t>(cmd.count & (VisionRules::kWoodland | VisionRules::kLineOfSight | VisionRules::kWeatherSight));
+      visionRules_.flags = static_cast<uint16_t>(cmd.count & (VisionRules::kLineOfSight | VisionRules::kWeatherSight));
       visionRules_.sightPercent = static_cast<uint16_t>(std::clamp(cmd.amount <= 0 ? 100 : cmd.amount, 10, 200));
       groundDirty_ = true;
       break;

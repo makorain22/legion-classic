@@ -694,9 +694,10 @@ guns and towers are built and placed like other structures.
   the enemy's mines within three tiles.
 - **Observers:** snipers and scout cars watching a target halve the scatter
   of your artillery on it.
-- Skirmish options: *Concealment in woods* (infantry deep in a wood is seen
-  only by scouts close by), *Hills hide*, *Night and weather* (darkness, rain,
-  snow and mist shorten everyone's sight).
+- Skirmish options: *Hills hide*, *Night and weather* (darkness, rain, snow
+  and mist shorten everyone's sight). Woods hide nobody (9.22): what is in
+  sight is seen, trees or not. Only Japan's tree snipers and spider holes stay
+  hidden until someone comes close.
 
 ### The unit bar, idle units, photo mode and the replay camera (9.15)
 

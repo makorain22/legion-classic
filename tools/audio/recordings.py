@@ -477,6 +477,19 @@ def main():
         voice_files[name or src] = rel
         return rel
 
+    def pieces(src, cuts, text):
+        """One recording of several cries cut into one line each (9.22: the whole 4 s of grunts for every man
+        lost was heard as one long squeal, over and over)."""
+        x = trim(highpass(load_src(src), 90), -45)[:int(4.0 * RATE)]
+        out = []
+        for i, (a, b) in enumerate(cuts):
+            rel = f'rec/voice/{src}_{i}.ogg'
+            write_ogg(os.path.join(audio, rel), level(fade(x[int(a * RATE):int(b * RATE)], 2, 60), 0.16))
+            voice_files[f'{src}_{i}'] = rel
+            out.append({'file': rel, 'text': text})
+        used.add(src)
+        return out
+
     def L(src, text, meaning='', **kw):
         return {'file': line(src, **kw), 'text': text, **({'meaning': meaning} if meaning else {})}
 
@@ -570,7 +583,7 @@ def main():
         }),
         # Sounds with no words, for every side: what a man makes when he is hit.
         'battle': {'language': '', 'speaker': '', 'cues': {
-            'man_down': {'cooldown': 8, 'priority': 3, 'lines': [L('vo_pain', '(a cry of pain)')]},
+            'man_down': {'cooldown': 8, 'priority': 3, 'lines': pieces('vo_pain', [(0.0, 0.71), (0.96, 1.52), (1.71, 2.36), (2.72, 3.30), (3.59, 3.98)], '(a cry of pain)')},
         }},
     }
 

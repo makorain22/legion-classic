@@ -178,7 +178,7 @@ TEST_CASE("the computer uses the tunnels: men about to be overrun go underground
   CHECK(through);
 }
 
-TEST_CASE("a tree sniper stays hidden in the woods when he fires; an ordinary rifleman gives himself away") {
+TEST_CASE("a tree sniper stays hidden in the woods when he fires; an ordinary rifleman in the woods is seen (9.22)") {
   World w;
   Map map(96, 96, 300);
   for (int y = 30; y <= 50; ++y)
@@ -186,12 +186,6 @@ TEST_CASE("a tree sniper stays hidden in the woods when he fires; an ordinary ri
   for (const char* who : {"sniper", "rifle"}) {
     CAPTURE(who);
     Simulation sim(map, w.types, w.weapons, 6);
-    Command vr;
-    vr.type = CommandType::SetVisionRules;
-    vr.count = Simulation::VisionRules::kWoodland;
-    vr.amount = 100;
-    sim.queue(vr);
-    sim.tick();
     const Entity s = spawn(sim, w.t(who), 1, tile(40, 40));  // deep in the jungle
     spawn(sim, w.t("man"), 0, tile(45, 40));                  // in the open, in his range, beyond the reveal
     bool seen = false;

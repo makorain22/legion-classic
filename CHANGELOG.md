@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.11 (Milestone 9.22: battlefield and interface revamp - in progress)
+
+- **Part 1 - quick fixes.** The cry when one of your men falls was a 4-second
+  clip of five grunts back to back, heard as one long squeal over and over
+  (Germany, the Soviet Union and Japan used it); it is now five single cries,
+  one at a time, at most one every four seconds. **Concealment in woods is
+  gone**: men among the trees are seen like anyone else in sight (the skirmish
+  option and `sim.vision woodland` are removed; old files asking for it are
+  read and ignored). Japan's tree snipers and spider holes still hide.
+
 ## 0.9.10 (Milestone 9.21: the Mission Maker)
 
 - **The Mission Maker** (main menu): the editor laid out for making missions,

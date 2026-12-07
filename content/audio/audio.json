@@ -1130,8 +1130,24 @@
      "priority": 3,
      "lines": [
       {
-       "file": "rec/voice/vo_pain.ogg",
-       "text": "(a cry of pain)"
+        "file": "rec/voice/vo_pain_0.ogg",
+        "text": "(a cry of pain)"
+      },
+      {
+        "file": "rec/voice/vo_pain_1.ogg",
+        "text": "(a cry of pain)"
+      },
+      {
+        "file": "rec/voice/vo_pain_2.ogg",
+        "text": "(a cry of pain)"
+      },
+      {
+        "file": "rec/voice/vo_pain_3.ogg",
+        "text": "(a cry of pain)"
+      },
+      {
+        "file": "rec/voice/vo_pain_4.ogg",
+        "text": "(a cry of pain)"
       }
      ]
     }

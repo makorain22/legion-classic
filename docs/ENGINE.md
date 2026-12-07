@@ -567,8 +567,11 @@ will lay it; `sim.smoke` does from the console.
 
 `Simulation::unitVisibleTo(player, unit)` is the one question to ask ("does
 this side see that unit"); targeting, scouts, the computer player and the
-game's drawing ask it. `concealed(unit)` says whether the rules hide a unit
-where it stands.
+game's drawing ask it. `concealed(unit)` says whether a unit is hidden
+where it stands: since 9.22 only a spider hole (and the men in it) and a tree
+sniper in a wood. The woodland rule (men in woods seen only by scouts) is
+retired: its flag bit (`kRetiredWoodland`) is ignored, and the wood layer of
+`Vision::ground` is always mapped (snipers and cover use it).
 
 ### Unit condition (`CCondition`)
 
@@ -1835,7 +1838,7 @@ call-in free. Tests: `tests/test_support.cpp` (9).
 | Piece | Where | What |
 | --- | --- | --- |
 | Fire at the ground | `CommandType::AttackGround`, `OrderType::AttackGround` | Into range of a point, then firing at it (HE against the open; instant weapons scatter round it). |
-| Gun flash | `CCondition::kGunFlash`, `kRevealTicks` | Indirect fire (`WeaponDef::indirect()`: shells reaching 12+ tiles) shows the gun to every enemy for 45 ticks; concealed men who fire are seen for as long. Counter-battery fire follows from ordinary targeting. |
+| Gun flash | `CCondition::kGunFlash`, `kRevealTicks` | Indirect fire (`WeaponDef::indirect()`: shells reaching 12+ tiles) shows the gun to every enemy for 45 ticks; men hidden in a spider hole who fire give it away for as long. Counter-battery fire follows from ordinary targeting. |
 | Group answer, alert, retreat | `damage()`, `EventType::UnderAttack`, `CommandType::Retreat` | A hit alerts the victim's whole group; the alert is throttled per side and place (not saved: presentation); retreat is a forced march to the nearest own yard. |
 | Suppression and morale | `sim/condition.cpp`, `CCondition` | Rounds landing near infantry add suppression (decays when the firing stops); prone at 400, pinned at 850 (speed, damage taken and fire rate scaled); morale falls under heavy fire and with deaths close by; broken men retreat (`UnitBroke`). |
 | Ambush | `CCondition::kAmbush` | Ten seconds unseen while holding fire or concealed: the first shot opens a 45-tick volley at 3x damage, 6x against armour the warhead is made for (`Ambush`). |
@@ -1899,7 +1902,7 @@ What the engine gained, all of it general:
 | --- | --- | --- |
 | Hidden positions | `UnitTypeDef::revealRadius` (`"spiderHole": {"reveal"}`), `Simulation::hiddenWorkOf()`, `revealReach()`, `concealed()`, `unitVisibleTo()` | A structure (and anyone garrisoned in it) is concealed whatever the woodland rule says, until it fires - an occupant's shot sets the hole's `CCondition::revealedTick`; hidden for `2 * kRevealTicks` after. A concealed unit is still seen where the viewer's side has scouted the tile or (new) has a unit within its reveal reach - the hole's radius, three tiles for a tree sniper, none for men in the woods. The game shows enemy holes only while they are seen (`GameScene::structureKnown`), never remembered. |
 | Tunnels | `UnitTypeDef::tunnelRange` (`"spiderHole": {"tunnel"}`), `Simulation::applyOccupy()` | Men garrisoned in a hole told to occupy another hole of the same owner within both holes' reach are moved there at once (still concealed); their weapon cooldowns are set to the crawl (distance / a third of their speed). |
-| Tree snipers | `UnitTypeDef::stayHidden` | Concealed at the wood's edge too, and `openFire()` doesn't reveal him. |
+| Tree snipers | `UnitTypeDef::stayHidden` | Concealed anywhere in a wood, edge included (since 9.22 the only men woods hide), and `openFire()` doesn't reveal him. |
 | One-shot weapons | `WeaponDef::expend` | The firer takes a killing blow after `fireShot()` (a lunge mine). |
 | Amphibians | `Locomotor::Amphibious` (`kLocomotorCount` = 4) | Tracks on land (`kRough` has a fourth column), any water depth (`TerrainRules::maxWaterDepth` 30000), half speed afloat. Its own pathfinder layer (sector hashes, parts, regions); a structure that blocks tracks blocks it. Formations put amphibians behind tracks. The game floats them on the water when drawn. The script checker leaves them out (tracks cover them). |
 | Transports | `UnitTypeDef::transport()` (`garrison` on a unit), `Simulation::transportExit()` | The garrison code takes a vehicle: men walk up to it (radius + 200 leptons) and board; they ride at its position; `leaveBuilding()` refuses while it lives and has no dry tile within one of it (afloat); `damage()` bails the men out of a knocked-out transport at half health, or kills them at sea. |

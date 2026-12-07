@@ -239,7 +239,7 @@ void GameScene::startSkirmish(const SkirmishSetup& s) {
   {
     Command v;
     v.type = CommandType::SetVisionRules;
-    v.count = (s.concealment ? Simulation::VisionRules::kWoodland : 0) | (s.lineOfSight ? Simulation::VisionRules::kLineOfSight : 0) |
+    v.count = (s.lineOfSight ? Simulation::VisionRules::kLineOfSight : 0) |
               (s.weatherSight ? Simulation::VisionRules::kWeatherSight : 0);
     v.amount = 100;
     sim_->queue(v);

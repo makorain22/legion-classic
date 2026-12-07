@@ -396,7 +396,7 @@ void Simulation::stepSeparation() {
   }
 }
 
-// Woodland from the map's trees, and smoke from the clouds drifting now.
+// Woodland from the map's trees (always: tree snipers and cover use it; 9.22), and smoke from the clouds drifting now.
 void Simulation::rebuildGround() {
   const int W = map_.width(), H = map_.height();
   std::vector<uint8_t>& g = vision_.groundData();
@@ -405,7 +405,7 @@ void Simulation::rebuildGround() {
     groundDirty_ = false;
     groundProps_ = static_cast<uint32_t>(map_.props().size());
     for (uint8_t& v : g) v &= static_cast<uint8_t>(~(Vision::kWood | Vision::kWoodEdge));
-    if (visionRules_.woodland()) {
+    {
       // A tile with a tree on it, with trees on at least three of the tiles round it, is woodland.
       std::vector<uint8_t> trees(g.size(), 0);
       for (const Prop& p : map_.props()) {
@@ -466,9 +466,10 @@ bool Simulation::concealed(uint32_t unit) const {
     const CCondition* c = reg_.pool<CCondition>().tryGet(hole);
     return !(c && c->revealedTick && tick_ - c->revealedTick < kRevealTicks * 2);
   }
-  if (!visionRules_.woodland()) return false;
+  // Men in the woods are no longer hidden from all but scouts (9.22: the user found it hid too much); only tree
+  // snipers (9.18), up in the canopy, still are.
   const UnitTypeDef& def = types_.get(u->type);
-  if (!def.infantry()) return false;
+  if (!def.infantry() || !def.stayHidden) return false;
   if (reg_.pool<CGarrisoned>().has(unit)) return false;  // in a building or a trench: that is seen as itself
   // Opening fire gives a hidden man away for a few seconds (9.15).
   if (const CCondition* c = reg_.pool<CCondition>().tryGet(unit); c && c->revealedTick && tick_ - c->revealedTick < kRevealTicks)
@@ -476,11 +477,11 @@ bool Simulation::concealed(uint32_t unit) const {
   const CPosition& p = reg_.pool<CPosition>().get(unit);
   const uint8_t g = vision_.ground(p.x >> LEPTON_SHIFT, p.y >> LEPTON_SHIFT);
   // Tree snipers (9.18) are up in the canopy: hidden at the edge of the woods too.
-  return (g & Vision::kWood) && (!(g & Vision::kWoodEdge) || def.stayHidden);
+  return (g & Vision::kWood) != 0;
 }
 
 // How close an enemy must come to see a hidden unit for himself (9.18): a spider hole's reveal radius, a few
-// paces for a tree sniper; 0 for men hidden in the woods (only scouts find them).
+// paces for a tree sniper.
 int32_t Simulation::revealReach(uint32_t unit) const {
   if (const uint32_t hole = hiddenWorkOf(unit); hole != UINT32_MAX)
     return types_.get(reg_.pool<CUnit>().get(hole).type).revealRadius;

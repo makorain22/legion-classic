@@ -311,13 +311,12 @@ class Simulation {
   // always did. Changed by a SetVisionRules command (scripts, the console).
   struct VisionRules {
     enum : uint16_t {
-      kWoodland = 1,     // infantry inside woodland is seen only by scouts (its outskirts are seen as usual)
+      kRetiredWoodland = 1,  // 9.22: retired (men in woods hidden from all but scouts); ignored, kept so old files read
       kLineOfSight = 2,  // rising ground hides what lies behind it
       kWeatherSight = 4, // night, twilight and bad weather cut sight further (9.15; see weatherSightPercent)
     };
     uint16_t flags = 0;
     uint16_t sightPercent = 100;  // weather and time of day: every sight radius scaled
-    bool woodland() const { return flags & kWoodland; }
     bool lineOfSight() const { return flags & kLineOfSight; }
     bool weatherSight() const { return flags & kWeatherSight; }
   };

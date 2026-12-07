@@ -1,4 +1,4 @@
-// Pioneer part 3: vision 2.0 (scouted sight, line of sight, smoke, woodland)
+// Pioneer part 3: vision 2.0 (scouted sight, line of sight, smoke; woodland mapped, its rule retired in 9.22)
 // and the unit condition fields.
 #include <doctest/doctest.h>
 
@@ -172,7 +172,7 @@ TEST_CASE("smoke blinds: nobody shoots through it, and it blows away") {
   CHECK((!sim.registry().alive(b) || sim.registry().get<CUnit>(b).health < health || !sim.registry().alive(a)));  // the fight is on again
 }
 
-TEST_CASE("woodland rule: men inside a wood are seen only by scouts; the outskirts and vehicles as ever") {
+TEST_CASE("woods hide nobody (9.22: the woodland rule is retired); the wood layer is still mapped") {
   Rules R;
   Map map(64, 64, 100);
   // A wood of 12 x 12 tiles, a tree on every tile.
@@ -186,59 +186,26 @@ TEST_CASE("woodland rule: men inside a wood are seen only by scouts; the outskir
     }
   Simulation sim(map, R.types, R.weapons, 1);
   const Entity deep = one(sim, R.t("rus_rifleman"), 1, tc(35, 32));  // well inside
-  const Entity edge = one(sim, R.t("rus_rifleman"), 1, tc(30, 32));  // on the outskirts
   const Entity tank = one(sim, R.t("rus_medium_tank"), 1, tc(36, 30));
-  const Entity watcher = one(sim, R.t("ger_rifleman"), 0, tc(26, 32));
+  const Entity watcher = one(sim, R.t("ger_rifleman"), 0, tc(29, 32));
   Command hold;
   hold.type = CommandType::SetStance;
   hold.stance = Stance::HoldFire;
-  hold.units = {deep, edge, tank, watcher};
+  hold.units = {deep, tank, watcher};
   sim.queue(hold);
+  // An old save or script asking for the retired rule: ignored.
+  rules(sim, Simulation::VisionRules::kRetiredWoodland);
   for (int i = 0; i < 8; ++i) sim.tick();
-  // Without the rule: all in view (the rifleman sees 7 tiles... check what he does see).
-  const bool sawDeepBefore = sim.unitVisibleTo(0, deep.index);
-  CHECK_FALSE(sim.concealed(deep.index));
-  CHECK(sim.vision().ground(35, 32) == 0);
-
-  rules(sim, Simulation::VisionRules::kWoodland);
-  for (int i = 0; i < 8; ++i) sim.tick();
-  CHECK(sim.visionRules().woodland());
+  CHECK(sim.visionRules().flags == 0);
   CHECK((sim.vision().ground(35, 32) & Vision::kWood) != 0);
   CHECK((sim.vision().ground(35, 32) & Vision::kWoodEdge) == 0);
   CHECK((sim.vision().ground(30, 32) & Vision::kWoodEdge) != 0);
   CHECK(sim.vision().ground(20, 20) == 0);
-  CHECK(sim.concealed(deep.index));
-  CHECK_FALSE(sim.concealed(edge.index));
-  CHECK_FALSE(sim.concealed(tank.index));  // a tank is no man
-  // Bring the watcher right up to the wood: the man on the edge is seen, the one inside is not.
-  Command mv;
-  mv.type = CommandType::Edit;
-  UnitEdit ed;
-  ed.unit = watcher;
-  ed.move = true;
-  ed.pos = tc(29, 32);
-  mv.edits = {ed};
-  sim.queue(mv);
-  for (int i = 0; i < 8; ++i) sim.tick();
-  CHECK(sim.vision().visible(0, 35, 32));  // the ground itself is in sight
-  CHECK(sim.unitVisibleTo(0, edge.index));
-  CHECK(sim.unitVisibleTo(0, tank.index));
-  CHECK_FALSE(sim.unitVisibleTo(0, deep.index));
-  CHECK(sim.unitVisibleTo(1, deep.index));  // his own side knows where he is
-  // A scout car looks: now he is seen.
-  const Entity scout = one(sim, R.t("ger_scout_car"), 0, tc(22, 32));
-  Command hs = hold;
-  hs.units = {scout};
-  sim.queue(hs);
-  for (int i = 0; i < 8; ++i) sim.tick();
-  CHECK(sim.vision().scouted(0, 35, 32));
-  CHECK(sim.unitVisibleTo(0, deep.index));
-  // The rule off again: as before.
-  rules(sim, 0);
-  for (int i = 0; i < 8; ++i) sim.tick();
   CHECK_FALSE(sim.concealed(deep.index));
-  CHECK(sim.vision().ground(35, 32) == 0);
-  (void)sawDeepBefore;
+  CHECK_FALSE(sim.concealed(tank.index));
+  CHECK(sim.vision().visible(0, 35, 32));
+  CHECK(sim.unitVisibleTo(0, deep.index));  // in sight is in sight, trees or not
+  CHECK(sim.unitVisibleTo(0, tank.index));
 }
 
 TEST_CASE("weather: sight scaled for the whole battle") {

@@ -329,18 +329,17 @@ void GameScene::registerConsoleCommands() {
     c.printFmt("%zu errors; %zu KB of memory in use", sim_->scriptErrors().size(), sim_->lua()->memory() / 1024);
   });
   con.addCommand("sim.vision",
-                 "sim.vision [woodland 0|1] [los 0|1] [sight percent] - how sight works in this battle: men inside "
-                 "woods seen only by scouts, rising ground hiding what is behind it, and every sight radius scaled "
+                 "sim.vision [los 0|1] [sight percent] - how sight works in this battle: rising ground hiding what is "
+                 "behind it, and every sight radius scaled "
                  "(weather). Without arguments: what is set now.",
                  [this, inBattle](const ConsoleArgs& a, Console& c) {
                    if (!inBattle(c)) return;
                    Simulation::VisionRules r = sim_->visionRules();
                    for (size_t i = 1; i + 1 < a.size(); i += 2) {
                      const std::string key = a.str(i);
-                     if (key == "woodland") r.flags = static_cast<uint16_t>((r.flags & ~Simulation::VisionRules::kWoodland) | (a.flag(i + 1) ? Simulation::VisionRules::kWoodland : 0));
-                     else if (key == "los") r.flags = static_cast<uint16_t>((r.flags & ~Simulation::VisionRules::kLineOfSight) | (a.flag(i + 1) ? Simulation::VisionRules::kLineOfSight : 0));
+                     if (key == "los") r.flags = static_cast<uint16_t>((r.flags & ~Simulation::VisionRules::kLineOfSight) | (a.flag(i + 1) ? Simulation::VisionRules::kLineOfSight : 0));
                      else if (key == "sight") r.sightPercent = static_cast<uint16_t>(std::clamp(a.integer(i + 1), 10, 200));
-                     else return c.error("sim.vision [woodland 0|1] [los 0|1] [sight percent]");
+                     else return c.error("sim.vision [los 0|1] [sight percent]");
                    }
                    if (a.size() > 1) {
                      Command cmd;
@@ -351,8 +350,7 @@ void GameScene::registerConsoleCommands() {
                      if (online()) return c.error("Not in a multiplayer game: it would change only your battle");
                      sim_->queue(cmd);
                    }
-                   c.printFmt("woodland %d  line of sight %d  sight %u%%  smoke clouds %zu", r.woodland() ? 1 : 0,
-                              r.lineOfSight() ? 1 : 0, r.sightPercent, sim_->smoke().size());
+                   c.printFmt("line of sight %d  sight %u%%  smoke clouds %zu", r.lineOfSight() ? 1 : 0, r.sightPercent, sim_->smoke().size());
                  });
   con.addCommand("sim.smoke", "sim.smoke <tile x> <tile y> [radius tiles] [seconds] - lays a smoke cloud nobody sees through.",
                  [this, inBattle](const ConsoleArgs& a, Console& c) {
