@@ -198,6 +198,19 @@ void Simulation::stepMovement() {
         anim.moving = false;
         if (!m.active) return;
         const UnitTypeDef& def = types_.get(unit.type);
+        // A towed gun set up (or setting up) packs up first, and goes when it is limbered (9.22).
+        if (def.towed())
+          if (CDeploy* dp = reg_.pool<CDeploy>().tryGet(ei); dp && dp->state != CDeploy::kLimbered) {
+            if (dp->state == CDeploy::kDeployed) {
+              dp->state = CDeploy::kPacking;
+              dp->ticks = static_cast<uint16_t>(def.packTicks);
+            } else if (dp->state == CDeploy::kDeploying) {  // half set up: as long to undo as it had done
+              dp->state = CDeploy::kPacking;
+              dp->ticks = static_cast<uint16_t>(std::max<int32_t>(1, def.packTicks * (def.deployTicks - dp->ticks) / def.deployTicks));
+            }
+            m.stuckTicks = 0;
+            return;
+          }
         if (m.index >= m.path.size()) {
           m.active = false;
           return;
@@ -456,6 +469,61 @@ uint32_t Simulation::hiddenWorkOf(uint32_t unit) const {
       types_.get(reg_.pool<CUnit>().get(g->building.index).type).hiddenWork())
     return g->building.index;
   return UINT32_MAX;
+}
+
+bool Simulation::deployed(uint32_t unit) const {
+  const CDeploy* d = reg_.pool<CDeploy>().tryGet(unit);
+  return !d || d->state == CDeploy::kDeployed;
+}
+
+// Towed guns (9.22): a second after they stop they unhitch and set up; packing up (movement) runs its time down
+// here too.
+void Simulation::stepDeploy() {
+  reg_.each<CDeploy, CUnit, CMover, CPosition>([&](uint32_t ei, CDeploy& d, CUnit& u, CMover& m, CPosition& p) {
+    if (u.health <= 0) return;
+    const UnitTypeDef& def = types_.get(u.type);
+    if (!def.towed()) return;
+    auto event = [&](EventType t) {
+      SimEvent ev;
+      ev.type = t;
+      ev.owner = u.owner;
+      ev.unitType = u.type;
+      ev.at = {p.x, p.y};
+      events_.push_back(ev);
+    };
+    switch (d.state) {
+      case CDeploy::kPacking:
+        if (d.ticks > 1) {
+          --d.ticks;
+          return;
+        }
+        d.state = CDeploy::kLimbered;
+        d.ticks = 0;
+        d.idle = 0;
+        event(EventType::GunPacked);
+        return;
+      case CDeploy::kDeploying:
+        if (d.ticks > 1) {
+          --d.ticks;
+          return;
+        }
+        d.state = CDeploy::kDeployed;
+        d.ticks = 0;
+        event(EventType::GunDeployed);
+        return;
+      case CDeploy::kLimbered:
+        if (m.active || m.request || reg_.pool<CGarrisoned>().has(ei)) {
+          d.idle = 0;
+          return;
+        }
+        if (++d.idle < TICKS_PER_SECOND) return;
+        d.state = CDeploy::kDeploying;
+        d.ticks = static_cast<uint16_t>(def.deployTicks);
+        return;
+      default:
+        return;
+    }
+  });
 }
 
 bool Simulation::concealed(uint32_t unit) const {

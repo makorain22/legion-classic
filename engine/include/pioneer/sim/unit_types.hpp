@@ -104,6 +104,10 @@ struct UnitTypeDef {
   int32_t tunnelRange = 0;    // ...and joined by tunnels to its side's holes within this many leptons: men in one
                               // go underground to another when told to occupy it
   bool stayHidden = false;    // men who keep hidden in woods and jungle when they fire (tree snipers)
+  // A towed gun (9.22, "towed": {"deploy": s, "pack": s}): it unhitches and deploys this many ticks after it
+  // stops, fires only deployed, and packs up for this many before it moves.
+  int32_t deployTicks = 0, packTicks = 0;
+  bool towed() const { return deployTicks > 0; }
   bool hiddenWork() const { return revealRadius > 0; }
   // A transport (9.18): a vehicle with room for infantry ("garrison" on a unit): men board it, ride and get out.
   bool transport() const { return garrison > 0 && !isStructure(); }

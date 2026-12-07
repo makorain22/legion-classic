@@ -58,6 +58,15 @@ struct CCondition {
   uint32_t spare = 0;
 };
 
+// A towed gun's state (9.22): it stops, unhitches and deploys before it can fire, and packs up again before it
+// moves. Units whose type is towed carry one from the start.
+struct CDeploy {
+  enum : uint8_t { kLimbered = 0, kDeploying, kDeployed, kPacking };
+  uint8_t state = kLimbered;
+  uint8_t idle = 0;    // ticks it has stood limbered (it deploys after a second)
+  uint16_t ticks = 0;  // left of deploying or packing up
+};
+
 // What a mission script has said about a unit: its name (an index into the
 // simulation's name table, 0 = none) and ScriptFlag bits. Only units a script
 // or the scenario editor has touched carry one.

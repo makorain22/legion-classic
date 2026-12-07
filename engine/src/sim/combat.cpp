@@ -87,6 +87,7 @@ void Simulation::reactToFire(uint32_t ei, CCombat& c, CUnit& u, const CPosition&
     return;
   const UnitTypeDef& def = types_.get(u.type);
   if (def.speed <= 0 || def.scout) return;  // scouts fall back instead (stepScouts)
+  if (holdsGround(def)) return;             // long-range guns answer from where they stand (9.22)
   const CPosition& ap = reg_.get<CPosition>(attacker);
   if (o.type == OrderType::Move) {
     o.type = OrderType::AttackMove;  // same destination, but fight on the way
@@ -137,6 +138,7 @@ void Simulation::stepWeapons() {
           aligned = turnToward(f.angle, desired, f.turnWait, def.turnTicks);
         }
         if (!aligned || (!ground && !unitVisibleTo(u.owner, c.target.index))) return;
+        if (def.towed() && !deployed(ei)) return;  // limbered up: it sets up first (9.22)
 
         const uint32_t d = ground ? distance(aim.x - p.x, aim.y - p.y)
                                   : static_cast<uint32_t>(effectiveDistance(distance(aim.x - p.x, aim.y - p.y), c.target.index));

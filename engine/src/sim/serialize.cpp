@@ -59,7 +59,8 @@ void loadPool(ByteReader& r, Registry& reg) {
   X(CGroupMember, "CGRM")   \
   X(CGarrisoned, "CGAR")    \
   X(CCondition, "CCND")      \
-  X(CAbilities, "CABL")
+  X(CAbilities, "CABL")     \
+  X(CDeploy, "CDEP")
 
 template <class T>
 void savePoolTagged(ByteWriter& w, Registry& reg, uint32_t tag) {
@@ -493,7 +494,7 @@ bool Simulation::loadSection(uint32_t tag, ByteReader& r, int version, std::stri
       } else {
         // The old stream: the fourteen pools it had, in its order.
 #define PNR_LOAD(T, TAG) \
-  if (fourcc(TAG) != fourcc("CCND") && fourcc(TAG) != fourcc("CABL")) loadPool<T>(r, reg_);
+  if (fourcc(TAG) != fourcc("CCND") && fourcc(TAG) != fourcc("CABL") && fourcc(TAG) != fourcc("CDEP")) loadPool<T>(r, reg_);
         PNR_POD_POOLS(PNR_LOAD)
 #undef PNR_LOAD
       }

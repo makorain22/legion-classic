@@ -1,5 +1,5 @@
 {
-  "_comment": "Unit types. speed: leptons per tick (256 leptons = 1 tile, 15 ticks = 1 second). turnTicks: ticks per 1/16 turn (0 = instant). sight in tiles. armor: infantry, soft (cars, carriers, lorries, self-propelled guns: bullets hurt them), light (light tanks), medium (medium tanks), heavy (heavy tanks and casemate tank destroyers) or structure. Health scale: a medium tank has half its army's heavy tank, a light tank a quarter. cost in supplies; buildTime in seconds at full power; builtAt: the structure role that makes it (barracks, factory); requires: structures the side must own first. capacity: supplies a supply truck brings from a logistics office to the headquarters each trip. deploysTo: the structure a construction truck unfolds into. repair: hit points per tick an engineer restores to a friendly structure. nato: the symbol on unit cards and chips (infantry, mg, antitank, engineer, sniper, recon, mech, armour, antitank_armour, artillery, hq); recon units are scouts: they fall back by themselves when an enemy comes close. nightSight (9.17): percent of the sight that night and bad weather take away which the unit keeps (night-trained men). escort (9.17): {radius in tiles, cover percent} - friendly infantry that close take that much less damage (an armoured carrier).",
+  "_comment": "Unit types. speed: leptons per tick (256 leptons = 1 tile, 15 ticks = 1 second). turnTicks: ticks per 1/16 turn (0 = instant). sight in tiles. armor: infantry, soft (cars, carriers, lorries, self-propelled guns: bullets hurt them), light (light tanks), medium (medium tanks), heavy (heavy tanks and casemate tank destroyers) or structure. Health scale: a medium tank has half its army's heavy tank, a light tank a quarter. cost in supplies; buildTime in seconds at full power; builtAt: the structure role that makes it (barracks, factory); requires: structures the side must own first. capacity: supplies a supply truck brings from a logistics office to the headquarters each trip. deploysTo: the structure a construction truck unfolds into. repair: hit points per tick an engineer restores to a friendly structure. nato: the symbol on unit cards and chips (infantry, mg, antitank, engineer, sniper, recon, mech, armour, antitank_armour, artillery, hq); recon units are scouts: they fall back by themselves when an enemy comes close. nightSight (9.17): percent of the sight that night and bad weather take away which the unit keeps (night-trained men). escort (9.17): {radius in tiles, cover percent} - friendly infantry that close take that much less damage (an armoured carrier). towed (9.22): {deploy, pack} in seconds - a gun behind a tractor that unhitches and sets up that long after it stops, fires only when set up, and packs up that long before it moves.",
   "units": [
     {
       "id": "ger_rifleman",
@@ -1596,6 +1596,7 @@
       "speed": 12,
       "health": 150,
       "cost": 1800,
+      "towed": {"deploy": 5, "pack": 4},
       "buildTime": 28,
       "aiWeight": 1,
       "abilities": [],
@@ -1603,7 +1604,7 @@
         "usa_depot",
         "usa_tower"
       ],
-      "description": "The 155 mm M1 gun behind its high-speed tractor. Reaches deeper than any other gun on the field; slow and blind, it needs observers."
+      "description": "The 155 mm M1 gun behind its high-speed tractor. Reaches deeper than any other gun on the field; it unhitches and sets up before it fires and packs up before it moves. Slow and blind, it needs observers."
     },
     {
       "id": "usa_replacement",
@@ -2295,6 +2296,7 @@
       ],
       "speed": 14,
       "cost": 950,
+      "towed": {"deploy": 4, "pack": 3},
       "name": "Type 92 10 cm Gun",
       "description": "A long-barrelled 105 mm gun behind its tracked tractor: outranges most field guns. It must stop and set up to fire.",
       "abilities": [

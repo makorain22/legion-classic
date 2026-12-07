@@ -5,6 +5,10 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 
+namespace {
+constexpr int kTicksPerSecond = 15;  // the simulation's TICKS_PER_SECOND (checked in simulation.cpp)
+}
+
 namespace pioneer {
 
 const char* categoryName(UnitCategory c) {
@@ -148,6 +152,16 @@ bool UnitTypeRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
         }
       }
       d.stayHidden = u.value("stayHidden", false);
+      if (u.contains("towed")) {
+        const auto& tw = u["towed"];
+        d.deployTicks = static_cast<int32_t>(tw.value("deploy", 4.0) * kTicksPerSecond + 0.5);
+        d.packTicks = static_cast<int32_t>(tw.value("pack", 3.0) * kTicksPerSecond + 0.5);
+        if (d.deployTicks < kTicksPerSecond / 2 || d.deployTicks > 30 * kTicksPerSecond || d.packTicks < kTicksPerSecond / 2 ||
+            d.packTicks > 30 * kTicksPerSecond) {
+          error = "unit '" + d.id + "': \"towed\" needs \"deploy\" and \"pack\" of 0.5 to 30 seconds";
+          return false;
+        }
+      }
       if (d.abilityIds.size() > static_cast<size_t>(kMaxAbilities)) {
         error = "unit '" + d.id + "': at most four abilities";
         return false;

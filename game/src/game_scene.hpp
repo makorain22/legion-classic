@@ -749,6 +749,7 @@ class GameScene final : public pioneer::Scene {
   // sandbags (bit 2, bagArt_), by unit type index.
   std::vector<uint8_t> postArt_;
   std::vector<pioneer::UnitArt> dugArt_, bagArt_;
+  std::vector<pioneer::UnitArt> deployArt_;  // towed guns set up to fire (9.22); empty frames where none
   bool artPack_ = false;
   bool pickUnitArt(std::string& error);
   struct CardHit {

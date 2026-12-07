@@ -332,6 +332,12 @@ void GameAudio::onEvent(const SimEvent& ev, const Simulation& sim, uint8_t playe
       addHeat(at.x, at.y, d.infantry() ? 0.5f : 6.0f);
       break;
     }
+    case EventType::GunDeployed:  // spades dug in, the gun laid (9.22)
+      play("construction", at);
+      break;
+    case EventType::GunPacked:  // the tractor's engine as it moves off
+      play("engine_rev", at);
+      break;
     case EventType::StructurePlaced:
       if (ev.unitType < sim.types().size() && sim.types().get(ev.unitType).category != UnitCategory::Fortification)
         play("construction", at);

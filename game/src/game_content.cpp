@@ -262,8 +262,16 @@ bool GameScene::pickUnitArt(std::string& error) {
   postArt_.assign(types_.size(), 0);
   dugArt_.assign(types_.size(), UnitArt{});
   bagArt_.assign(types_.size(), UnitArt{});
+  deployArt_.assign(types_.size(), UnitArt{});
   for (size_t i = 0; i < types_.size(); ++i) {
     const UnitTypeDef& t = types_.get(static_cast<int>(i));
+    if (t.towed()) {
+      UnitTypeDef v = t;
+      v.model = t.model + "_deployed";
+      if (!artFor(v, deployArt_[i])) deployArt_[i].body.facings = 0;  // none: drawn limbered throughout
+    } else {
+      deployArt_[i].body.facings = 0;
+    }
     if (!t.infantry()) continue;
     UnitTypeDef v = t;
     v.model = t.model + "_dug";

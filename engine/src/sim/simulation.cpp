@@ -44,6 +44,8 @@ void Simulation::rulesChanged() {
     else if (!armed && reg_.has<CCombat>(e)) reg_.remove<CCombat>(e);
     if (def.turret && !reg_.has<CTurret>(e)) reg_.add<CTurret>(e, {reg_.get<CFacing>(e).angle, 0});
     else if (!def.turret && reg_.has<CTurret>(e)) reg_.remove<CTurret>(e);
+    if (def.towed() && !reg_.has<CDeploy>(e)) reg_.add<CDeploy>(e, {});
+    else if (!def.towed() && reg_.has<CDeploy>(e)) reg_.remove<CDeploy>(e);
     if (def.isStructure()) {
       const bool makes = def.role == "barracks" || def.role == "factory" || def.role == "post" || def.role == "warehouse";
       if (makes && !reg_.has<CProducer>(e)) reg_.add<CProducer>(e, {});
@@ -56,6 +58,17 @@ void Simulation::rulesChanged() {
     }
   }
   coverDirty_ = true;
+}
+
+static_assert(TICKS_PER_SECOND == 15, "unit_types.cpp converts seconds with the same number");
+
+// Long-range guns hold their ground (9.22): they return fire from where they stand and never go off after
+// what shoots them. Not men (mortar teams move with their platoon).
+bool Simulation::holdsGround(const UnitTypeDef& def) const {
+  if (def.infantry() || def.isStructure() || def.speed <= 0) return false;
+  for (int w : def.weapons)
+    if (weapons_.get(w).range >= kLongRange) return true;
+  return false;
 }
 
 Entity Simulation::spawnUnit(uint16_t type, uint8_t player, Vec2i pos, Angle facing) {
@@ -133,6 +146,8 @@ Entity Simulation::spawnUnit(uint16_t type, uint8_t player, Vec2i pos, Angle fac
   reg_.add<CAnim>(e, {});
   if (!def.weapons.empty()) reg_.add<CCombat>(e, {});
   if (def.turret) reg_.add<CTurret>(e, {a, 0});
+  if (def.towed()) reg_.add<CDeploy>(e, {});
+  if (holdsGround(def)) reg_.get<CUnit>(e).stance = Stance::HoldGround;
   if (def.capacity > 0) {  // supply trucks go to work at once: to an office of their side that is short of one
     reg_.add<CHarvester>(e, {});
     reg_.get<COrder>(e).type = OrderType::Harvest;
@@ -187,6 +202,7 @@ void Simulation::tick() {
   {
     PNR_PROFILE("Sim: movement");
     stepMovement();
+    stepDeploy();
   }
   lap(stats_.msMove);
   {

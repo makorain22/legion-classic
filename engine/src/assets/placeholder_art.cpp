@@ -1071,6 +1071,7 @@ void addArmyArt(ArtOptions& o, const UnitTypeRegistry& types) {
     for (const std::string& id : ids) {
       o.used.push_back(t.model + "@" + id);
       if (t.isStructure()) o.used.push_back(t.model + "_camp@" + id);  // its field-camp form (9.20), where it has one
+      if (t.towed()) o.used.push_back(t.model + "_deployed@" + id);   // a towed gun set up to fire (9.22)
       if (t.infantry()) {  // the same men dug in
         o.used.push_back(t.model + "_dug@" + id);
         o.used.push_back(t.model + "_bags@" + id);

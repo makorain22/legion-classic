@@ -485,11 +485,14 @@ TEST_CASE("the guns of the computer's main front fire before its assault goes in
     const AiPlayer& ai = sim.ai().player(0);
     for (const AiFront& f : ai.fronts)
       if (f.role == FrontRole::Main && f.assaultTick > sim.tickCount()) {
-        // Preparing: are its batteries firing on the ground in front?
+        // Preparing: are its batteries firing - on the ground in front, or (9.22: a battery holds the place it
+        // found and keeps shooting) at enemies in reach?
         for (const AiTaskGroup& g : ai.groups)
           if (g.kind == TaskKind::Battery)
             for (Entity u : g.units)
-              if (reg.alive(u) && reg.get<COrder>(u).type == OrderType::AttackGround) gunsFired = true;
+              if (reg.alive(u) && (reg.get<COrder>(u).type == OrderType::AttackGround ||
+                                   (reg.has<CCombat>(u) && reg.get<CCombat>(u).target.valid())))
+                gunsFired = true;
         if (gunsFired) prepared = true;
       }
   }

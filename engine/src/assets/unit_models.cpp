@@ -127,6 +127,7 @@ UnitModel japaneseHoNi(const FactionLook&, int);
 UnitModel japaneseTeKe(const FactionLook&, int);
 UnitModel japaneseHoHa(const FactionLook&, int);
 UnitModel japaneseType92(const FactionLook&, int);
+UnitModel japaneseType92Deployed(const FactionLook&, int);
 
 UnitModel blank(int gx, int gy, int gz, bool turret) {
   UnitModel um;
@@ -466,6 +467,14 @@ UnitModel tankDestroyer(const FactionLook& look, int f) {
 // ---------------------------------------------------------------------------
 void truckWheel(VoxelModel& m, float cx, float r, float y0, float y1, int f) {
   roadWheel(m, cx, r, r, y0, y1, f, STEEL_DARK);
+}
+
+UnitModel artillery(const FactionLook& look, int f);
+// The "artillery" model set up to fire, for the armies whose gun is towed (9.22); the rest are self-propelled and
+// look the same either way.
+UnitModel artilleryDeployed(const FactionLook& look, int f) {
+  if (look.styleFor("artillery") == ArtStyle::Japanese) return japaneseType92Deployed(look, f);
+  return artillery(look, f);
 }
 
 UnitModel artillery(const FactionLook& look, int f) {
@@ -1670,25 +1679,49 @@ UnitModel americanWorkshop(const FactionLook& look, int f) {
 
 // The Long Tom: the 155 mm gun limbered up behind its M4 tractor, the barrel
 // drawn back along the trails.
+// The Long Tom's M4 high-speed tractor between x T0 and T0 + 30, its sides at y dy + 1 and dy + 23: tracks, a
+// high boxy body, a canvas top. `crew`: the driver and his mate aboard.
+void longTomTractor(VoxelModel& b, const FactionLook& look, int T0, int dy, int f, bool crew) {
+  const int T1 = T0 + 30;
+  for (float y0 : {1.0f, 18.0f}) tracks(b, {T0 + 0.0f, T1 + 0.0f, y0 + dy, y0 + dy + 5, 7, 4, 2.2f, true, true}, f);
+  b.box(T0 + 1, dy + 5, 2, T1 - 1, dy + 19, 8, BASE_DARK);
+  b.box(T0, dy + 1, 8, T1, dy + 23, 13, BASE);
+  b.box(T0 + 4, dy + 2, 13, T1 - 6, dy + 22, 17, CANVAS);            // the crew's canvas top
+  b.box(T1 - 6, dy + 3, 13, T1 - 5, dy + 21, 16, GLASS);
+  b.box(T1 - 1, dy + 6, 6, T1, dy + 18, 12, STEEL_DARK);             // radiator
+  b.box(T0 - 1, dy + 8, 6, T0 + 3, dy + 16, 9, WOOD);                // ammunition locker at the back
+  if (crew)
+    for (int i = 0; i < 2; ++i) crewman(b, look, T1 - 10 - i * 7, dy + (i ? 7 : 16), 13);
+  headlight(b, T1, dy + 3, 11);
+  headlight(b, T1, dy + 20, 11);
+  stampSide(b, T0 + 14, 12, false, nationalMark(look, true));
+  stampSide(b, T0 + 14, 12, true, nationalMark(look, true));
+  teamBand(b, 11, 12, T0, T1);
+}
+
+// A gunner standing at a towed gun, at the vehicles' scale (9.22): about 13 voxels tall, facing +X. `kneel` sets him
+// lower (laying the gun); `shell` gives him a round in his arms (the loader).
+void gunner(VoxelModel& m, float cx, float cy, bool kneel, bool shell) {
+  const int x = static_cast<int>(cx), y = static_cast<int>(cy);
+  const int legs = kneel ? 2 : 5;
+  m.box(x, y - 1, 0, x + 1, y, legs, UNIFORM_DARK);                  // legs
+  m.box(x, y + 1, 0, x + 1, y + 2, legs, UNIFORM_DARK);
+  m.box(x, y - 1, 0, x + 2, y + 2, 1, BOOT);
+  m.box(x - 1, y - 1, legs, x + 2, y + 2, legs + 4, UNIFORM);         // body
+  m.box(x - 1, y - 1, legs + 3, x + 2, y + 2, legs + 4, WEBBING);
+  m.box(x, y, legs + 4, x + 1, y + 1, legs + 6, SKIN);               // head
+  m.box(x - 1, y - 1, legs + 6, x + 2, y + 2, legs + 7, HELMET);     // helmet
+  if (shell) bar(m, x + 1.5f, y - 0.5f, legs + 2.5f, x + 1.5f, y + 1.5f, legs + 2.5f, 0.8f, MARK_YELLOW);
+  else m.box(x + 1, y - 2, legs + 2, x + 3, y - 1, legs + 3, UNIFORM);  // an arm out to the gun
+}
+
 UnitModel americanLongTom(const FactionLook& look, int f) {
   const int GX = 96, GY = 24, GZ = 20;
   UnitModel um = blank(GX, GY, GZ, false);
   VoxelModel& b = um.body;
-  // The tractor at the front: tracks, a high boxy body, a canvas top.
-  const int T0 = 62, T1 = 92;
-  for (float y0 : {1.0f, 18.0f}) tracks(b, {T0 + 0.0f, T1 + 0.0f, y0, y0 + 5, 7, 4, 2.2f, true, true}, f);
-  b.box(T0 + 1, 5, 2, T1 - 1, 19, 8, BASE_DARK);
-  b.box(T0, 1, 8, T1, 23, 13, BASE);
-  b.box(T0 + 4, 2, 13, T1 - 6, 22, 17, CANVAS);                      // the crew's canvas top
-  b.box(T1 - 6, 3, 13, T1 - 5, 21, 16, GLASS);
-  b.box(T1 - 1, 6, 6, T1, 18, 12, STEEL_DARK);                       // radiator
-  b.box(T0 - 1, 8, 6, T0 + 3, 16, 9, WOOD);                          // ammunition locker at the back
-  for (int i = 0; i < 2; ++i) crewman(b, look, T1 - 10 - i * 7, i ? 7 : 16, 13);
-  headlight(b, T1, 3, 11);
-  headlight(b, T1, 20, 11);
-  stampSide(b, T0 + 14, 12, false, nationalMark(look, true));
-  stampSide(b, T0 + 14, 12, true, nationalMark(look, true));
-  teamBand(b, 11, 12, T0, T1);
+  // The tractor at the front.
+  const int T0 = 62;
+  longTomTractor(b, look, T0, 0, f, true);
   // The limber, hooked on.
   b.box(T0 - 6, 11, 4, T0, 13, 5, STEEL_DARK);                       // tow bar
   for (float y0 : {2.0f, 19.0f}) truckWheel(b, T0 - 9, 2.6f, y0, y0 + 3, f);
@@ -1703,6 +1736,42 @@ UnitModel americanLongTom(const FactionLook& look, int f) {
   bar(b, 24, 12, 11, T0 - 8, 12, 10, 1.25f, BASE_DARK);              // the long 155 mm barrel, drawn back
   bar(b, 10, 12, 11, 14, 12, 11, 1.6f, STEEL_DARK);                  // breech ring
   finish(um, look, 4993, 6, 1.2f);
+  return um;
+}
+
+// The Long Tom set up to fire (9.22): unhitched, the trails spread wide and dug in, the barrel raised over the
+// front, the crew at work; the tractor parked behind the trails.
+UnitModel americanLongTomDeployed(const FactionLook& look, int f) {
+  const int GX = 120, GY = 40, GZ = 28;
+  UnitModel um = blank(GX, GY, GZ, false);
+  VoxelModel& b = um.body;
+  const float cy = GY / 2.0f;
+  longTomTractor(b, look, 0, 8, f, false);
+  // Split trails in a wide V from the carriage back to their spades.
+  bar(b, 60, cy - 3, 5, 34, 4, 3, 1.0f, BASE_DARK);
+  bar(b, 60, cy + 3, 5, 34, GY - 4, 3, 1.0f, BASE_DARK);
+  b.box(31, 2, 0, 35, 7, 4, STEEL_DARK);                              // spades, dug in
+  b.box(31, GY - 7, 0, 35, GY - 2, 4, STEEL_DARK);
+  b.box(30, 1, 0, 37, 8, 1, EARTH_DARK);                              // the earth thrown up over them
+  b.box(30, GY - 8, 0, 37, GY - 1, 1, EARTH_DARK);
+  // The carriage on its bogie, jacked up level.
+  for (float y0 : {cy - 10, cy + 6}) truckWheel(b, 64, 3.2f, y0, y0 + 4, f);
+  b.box(56, cy - 6, 3, 72, cy + 6, 8, BASE_DARK);
+  b.box(60, cy - 4, 8, 70, cy + 4, 12, BASE);                         // cradle and recoil gear
+  b.box(54, cy - 2, 9, 61, cy + 2, 13, STEEL_DARK);                   // the breech, open for loading
+  // The long 155 mm barrel, raised at about fifteen degrees.
+  bar(b, 62, cy, 12, GX - 3, cy, 22, 1.3f, BASE_DARK);
+  bar(b, GX - 6, cy, 21, GX - 2, cy, 22.5f, 1.6f, STEEL_DARK);       // muzzle
+  bar(b, 64, cy, 13.5f, 84, cy, 18, 1.0f, BASE);                      // recoil cylinders along the top
+  // Ammunition by the trails, and the crew at work.
+  b.box(40, cy - 3, 0, 46, cy + 3, 3, WOOD);
+  for (int i = 0; i < 3; ++i) bar(b, 41.5f, cy - 2 + i * 2, 3.5f, 45.5f, cy - 2 + i * 2, 3.5f, 0.8f, MARK_YELLOW);
+  gunner(b, 50, cy, false, true);          // the loader with a round
+  gunner(b, 58, cy - 9, true, false);      // laying the gun
+  gunner(b, 58, cy + 9, false, false);
+  gunner(b, 44, cy + 8, false, false);     // the chief of section
+  teamBand(b, 7, 8, 56, 72);
+  finish(um, look, 4994, 5, 1.2f);
   return um;
 }
 
@@ -2325,20 +2394,27 @@ UnitModel japaneseHoHa(const FactionLook& look, int f) {
 }
 
 // The Type 92 10 cm gun behind its Type 98 Ro-Ke tractor: a long barrel on a split-trail carriage.
+// The Type 98 Ro-Ke tractor between x T0 and T0 + 24, its sides at y dy + 1 and dy + 21.
+void type98Tractor(VoxelModel& b, const FactionLook& look, int T0, int dy, int f, bool crew) {
+  const int T1 = T0 + 24;
+  for (int y0 : {1, 16}) bellCrank(b, T0 + 0.0f, T1 + 0.0f, y0 + dy, y0 + dy + 5, f, 4);
+  b.box(T0 + 1, dy + 5, 2, T1 - 1, dy + 17, 8, BASE_DARK);
+  b.box(T0, dy + 2, 8, T1, dy + 20, 12, BASE);
+  b.box(T0 + 3, dy + 3, 12, T1 - 7, dy + 19, 15, CANVAS);            // the crew's canvas hood
+  b.box(T1 - 7, dy + 4, 12, T1 - 6, dy + 18, 14, GLASS);
+  if (crew)
+    for (int i = 0; i < 2; ++i) crewman(b, look, T1 - 11 - i * 6, dy + (i ? 6 : 15), 12);
+  stampSide(b, T0 + 10, 11, false, nationalMark(look, true));
+  stampSide(b, T0 + 10, 11, true, nationalMark(look, true));
+  teamBand(b, 10, 11, T0, T1);
+}
+
 UnitModel japaneseType92(const FactionLook& look, int f) {
   const int GX = 86, GY = 22, GZ = 18;
   UnitModel um = blank(GX, GY, GZ, false);
   VoxelModel& b = um.body;
-  const int T0 = 58, T1 = 82;
-  for (float y0 : {1.0f, 16.0f}) bellCrank(b, T0 + 0.0f, T1 + 0.0f, static_cast<int>(y0), static_cast<int>(y0) + 5, f, 4);
-  b.box(T0 + 1, 5, 2, T1 - 1, 17, 8, BASE_DARK);
-  b.box(T0, 2, 8, T1, 20, 12, BASE);
-  b.box(T0 + 3, 3, 12, T1 - 7, 19, 15, CANVAS);                      // the crew's canvas hood
-  b.box(T1 - 7, 4, 12, T1 - 6, 18, 14, GLASS);
-  for (int i = 0; i < 2; ++i) crewman(b, look, T1 - 11 - i * 6, i ? 6 : 15, 12);
-  stampSide(b, T0 + 10, 11, false, nationalMark(look, true));
-  stampSide(b, T0 + 10, 11, true, nationalMark(look, true));
-  teamBand(b, 10, 11, T0, T1);
+  const int T0 = 58;
+  type98Tractor(b, look, T0, 0, f, true);
   b.box(T0 - 5, 10, 4, T0, 12, 5, STEEL_DARK);                        // tow bar
   bar(b, T0 - 8, 8, 6, 22, 8, 7, 0.9f, BASE_DARK);                    // trails
   bar(b, T0 - 8, 14, 6, 22, 14, 7, 0.9f, BASE_DARK);
@@ -2348,6 +2424,34 @@ UnitModel japaneseType92(const FactionLook& look, int f) {
   b.box(18, 5, 6, 22, 17, 12, BASE_DARK);                             // the shield
   bar(b, 22, 11, 10, T0 - 8, 11, 9, 1.05f, BASE_DARK);                // the long 105 mm barrel, drawn back
   finish(um, look, 5311, 6, 1.2f);
+  return um;
+}
+
+// The Type 92 set up to fire (9.22): trails spread, the shield forward, the long barrel raised; the tractor behind.
+UnitModel japaneseType92Deployed(const FactionLook& look, int f) {
+  const int GX = 100, GY = 36, GZ = 24;
+  UnitModel um = blank(GX, GY, GZ, false);
+  VoxelModel& b = um.body;
+  const float cy = GY / 2.0f;
+  type98Tractor(b, look, 0, 7, f, false);
+  bar(b, 52, cy - 3, 5, 30, 4, 3, 0.9f, BASE_DARK);                   // trails
+  bar(b, 52, cy + 3, 5, 30, GY - 4, 3, 0.9f, BASE_DARK);
+  b.box(27, 2, 0, 31, 6, 3, STEEL_DARK);
+  b.box(27, GY - 6, 0, 31, GY - 2, 3, STEEL_DARK);
+  b.box(26, 1, 0, 33, 7, 1, EARTH_DARK);
+  b.box(26, GY - 7, 0, 33, GY - 1, 1, EARTH_DARK);
+  for (float y0 : {cy - 9, cy + 5}) truckWheel(b, 56, 3.4f, y0, y0 + 4, f);
+  b.box(50, cy - 6, 4, 62, cy + 6, 8, BASE_DARK);
+  b.box(52, cy - 4, 8, 60, cy + 4, 11, BASE);                         // breech and recoil gear
+  b.box(60, cy - 7, 5, 63, cy + 7, 14, BASE_DARK);                    // the shield
+  bar(b, 56, cy, 11, GX - 3, cy, 19, 1.05f, BASE_DARK);               // the long 105 mm barrel, raised
+  b.box(36, cy - 3, 0, 42, cy + 3, 3, WOOD);                          // ammunition
+  gunner(b, 46, cy, false, true);
+  gunner(b, 52, cy - 9, true, false);
+  gunner(b, 52, cy + 9, false, false);
+  gunner(b, 40, cy + 7, false, false);
+  teamBand(b, 7, 8, 50, 62);
+  finish(um, look, 5312, 5, 1.2f);
   return um;
 }
 
@@ -2788,6 +2892,9 @@ void addUnitModels(BakeQueue& q, SpriteCatalog& cat) {
   addUnit(q, cat, "calliope", &americanCalliope, 4, nullptr, kVehicleVoxel, false);
   addUnit(q, cat, "m36", &americanJackson, 4, nullptr, kVehicleVoxel, false);
   addUnit(q, cat, "long_tom", &americanLongTom, 3, nullptr, kVehicleVoxel, false);
+  // Towed guns set up to fire (9.22): "<model>_deployed", baked for the armies whose rules tow that gun.
+  addUnit(q, cat, "long_tom_deployed", &americanLongTomDeployed, 1, nullptr, kVehicleVoxel, false);
+  addUnit(q, cat, "artillery_deployed", &artilleryDeployed, 1, nullptr, kVehicleVoxel, false);
   addUnit(q, cat, "heavy_tank", &heavyTank, 4);
   addUnit(q, cat, "tank_destroyer", &tankDestroyer, 4);
   addUnit(q, cat, "artillery", &artillery, 4);

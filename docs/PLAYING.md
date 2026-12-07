@@ -701,6 +701,11 @@ guns and towers are built and placed like other structures.
 - **Silhouettes** (9.22): a unit hidden behind trees, a roof or a hill shows
   through as a solid shape in its side's colour - yours always, enemies while
   seen. Options > Interface sets how strong (0: off).
+- **Towed guns** (9.22): the Long Tom and the Type 92 unhitch and set up
+  when they stop (about five seconds) and can only fire set up; told to move,
+  they pack up first. Every gun that reaches 20 tiles or more starts on
+  *Hold*: it answers fire from where it stands and never drives off after
+  an attacker.
 
 ### The unit bar, idle units, photo mode and the replay camera (9.15)
 

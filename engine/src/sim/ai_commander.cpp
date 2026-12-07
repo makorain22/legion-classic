@@ -1226,7 +1226,22 @@ void SkirmishAi::command(Simulation& sim, uint8_t p, std::vector<Entity>& home, 
         while (stand > 0 && dist(at(fr, stand), at(fr, ref)) < range * 2 / 3) --stand;
         stand = std::min(stand, std::max(0, static_cast<int>(fr.line) - 1));
         const Vec2i spot = at(fr, stand);
-        if (dist(centre, spot) > 4 * T) {
+        // Guns reach far: a battery that has found its place stays in it (9.22: they drove about like light
+        // tanks). It moves only when the enemy is out of its reach, so close that it is in danger, or when
+        // nothing is known of the enemy and it is far from where it should stand; a towed gun has to pack up.
+        bool relocate;
+        if (e.x >= 0) {
+          const int32_t d = dist(e, centre);
+          relocate = d > range * 19 / 20 || d < range / 4;
+        } else {
+          relocate = dist(centre, spot) > std::max(8 * T, range / 2);
+        }
+        // Never while still on the way (it was sent; let it get there), nor while its guns are busy unless in danger.
+        bool firing = false;
+        for (Entity u : g.units)
+          if (const CCombat* cb = reg.pool<CCombat>().tryGet(u.index); cb && cb->target.valid()) firing = true;
+        if (firing && !(e.x >= 0 && dist(e, centre) < range / 4)) relocate = false;
+        if (relocate && dist(centre, spot) > 4 * T) {
           send(spot, CommandType::Move, Formation::Line, 10);
           break;
         }

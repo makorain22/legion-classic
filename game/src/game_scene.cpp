@@ -2732,6 +2732,13 @@ void GameScene::drawUnits(const RectF& view) {
       const CCombat* cb = combats.tryGet(e);
       bodyFrame = dugArt_[u.type].body.frame(facing, cb && cb->target.valid() ? 1 : 0);
     }
+    // A towed gun set up (9.22): from halfway through setting up until halfway through packing up.
+    if (const CDeploy* dp = reg.pool<CDeploy>().tryGet(e); dp && u.type < deployArt_.size() && deployArt_[u.type].body.facings > 0) {
+      const bool up = dp->state == CDeploy::kDeployed ||
+                      (dp->state == CDeploy::kDeploying && dp->ticks * 2 <= def.deployTicks) ||
+                      (dp->state == CDeploy::kPacking && dp->ticks * 2 > def.packTicks);
+      if (up) bodyFrame = deployArt_[u.type].body.frame(facing, 0);
+    }
     if (const CGarrisoned* gar = reg.pool<CGarrisoned>().tryGet(e); gar && u.type < postArt_.size()) {
       // Manning a trench or a sandbag wall: drawn dug in, up to fire when
       // there is something to shoot at.

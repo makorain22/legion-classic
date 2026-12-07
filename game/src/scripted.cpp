@@ -819,9 +819,21 @@ void GameScene::runCoverDemo() {
   add("ger_rifleman", 0, 8, -T, -T);
   add("ger_medium_tank", 0, 1, T, T);
   add("usa_rifleman", 1, 6, -T, 4 * T);
+  // Extra units by id at the wood's side (LEGION_DEMO_UNITS="usa_long_tom,jpn_artillery"), each its own side.
+  if (const char* extra = std::getenv("LEGION_DEMO_UNITS")) {
+    std::string list = extra;
+    int n = 0;
+    for (size_t at = 0; at <= list.size();) {
+      const size_t end = std::min(list.find(',', at), list.size());
+      const std::string id = list.substr(at, end - at);
+      if (!id.empty()) add(id.c_str(), static_cast<uint8_t>(n % 2), 1, (n * 4 - 4) * T, -7 * T);
+      ++n;
+      at = end + 1;
+    }
+  }
   sim_->queue(std::move(sp));
   revealMap_ = true;
-  centerOn(c);
+  centerOn(std::getenv("LEGION_DEMO_UNITS") ? Vec2i{c.x, c.y - 7 * T} : c);
   if (const char* z = std::getenv("LEGION_DEMO_ZOOM")) cam_.setZoom3D(static_cast<float>(std::atof(z)));
 }
 

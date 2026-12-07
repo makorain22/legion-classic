@@ -224,6 +224,8 @@ enum class EventType : uint8_t {
   UnitBroke,        // owner's man (`unitType`) at `at` broke and runs for home
   MineCleared,      // owner's engineers lifted a mine (`unitType`) at `at`
   AbilityUsed,      // owner's unit used ability `unitType` (AbilityRegistry index) at `at`
+  GunDeployed,      // owner's towed gun (`unitType`) at `at` is set up and can fire (9.22)
+  GunPacked,        // ... is limbered up again and can move
 };
 
 struct SimEvent {
@@ -353,6 +355,11 @@ class Simulation {
   void setWeather(uint8_t weather, int32_t seconds);
   // Is this unit hidden where it stands (the rules and the ground say so)?
   bool concealed(uint32_t unit) const;
+  // A towed gun set up and able to fire; any other unit: true (9.22).
+  bool deployed(uint32_t unit) const;
+  // Long-range guns hold their ground: spawned on Hold, never hunting what shoots them (9.22).
+  static constexpr int32_t kLongRange = 20 * 256;
+  bool holdsGround(const UnitTypeDef& def) const;
   // The spider hole (9.18) a unit is or is inside, else UINT32_MAX; how close an enemy must come to see it.
   uint32_t hiddenWorkOf(uint32_t unit) const;
   int32_t revealReach(uint32_t unit) const;
@@ -624,6 +631,8 @@ class Simulation {
   void stepAbilities();
   void fireShot(uint32_t shooter, int weapon, Vec2i from, Vec2i at, Entity target);
   CAbilities& abilitiesOf(Entity e);
+  // Towed guns (9.22): deploying when they stop, packing up before they move (movement.cpp).
+  void stepDeploy();
   void applyEdit(const UnitEdit& ed);
 
   // movement (movement.cpp)

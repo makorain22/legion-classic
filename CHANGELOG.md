@@ -14,6 +14,13 @@
   always, enemies only while you see them. Options > Interface: "Units behind
   trees and buildings" sets how strong (0 turns it off). `--cover-demo` puts
   units in the thickest wood of a map for a look.
+- **Part 3 - towed guns and artillery.** The Long Tom and Japan's Type 92
+  stop, unhitch and set up before they fire (a few seconds; their tractor
+  parks behind the spread trails, the crew at the gun) and pack up again
+  before they move. **Long-range guns hold their ground**: every gun that
+  reaches 20 tiles or more starts on Hold and never drives off after what
+  shoots it; the computer keeps its batteries where they are and moves them
+  only when the enemy is out of reach, too close, or unknown.
 
 ## 0.9.10 (Milestone 9.21: the Mission Maker)
 
