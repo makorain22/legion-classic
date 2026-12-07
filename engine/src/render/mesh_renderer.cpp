@@ -22,6 +22,8 @@ layout(location = 5) in vec4 iMisc;    // grain, pitch, roll, ground blend (tile
 layout(location = 6) in vec4 iTint;
 layout(location = 7) in vec4 iTeam;
 uniform mat4 uViewProj;
+uniform vec3 uForward;  // silhouettes: drawn this far towards the eye, so a model never hides itself (9.22)
+uniform float uPull;
 out vec3 vModel;
 out vec3 vWorld;
 out vec3 vNormal;
@@ -51,7 +53,7 @@ void main() {
   mat3 R = orient();
   vec3 local = vec3(aPos.xy - iPivot.xy, aPos.z) * iPivot.z;
   vWorld = iPosYaw.xyz + R * local;
-  gl_Position = uViewProj * vec4(vWorld, 1.0);
+  gl_Position = uViewProj * vec4(vWorld - uForward * uPull, 1.0);
   vModel = aPos;
   vNormal = R * meshNormal(aInfo.x);
   vColor = aColor;
@@ -167,6 +169,17 @@ const char* kDepthFragment = R"(#version 330 core
 void main() {}
 )";
 
+// A hidden unit's shape, flat in its side's colour (9.22), a little darker towards its foot so it reads as a figure.
+const char* kSilhouetteFragment = R"(#version 330 core
+in vec4 vTint;
+in float vLocalZ;
+out vec4 fragColor;
+void main() {
+  float k = 0.78 + 0.22 * clamp(vLocalZ / 0.5, 0.0, 1.0);
+  fragColor = vec4(vTint.rgb * k, vTint.a);
+}
+)";
+
 constexpr int kShadowUnit = 7;
 
 }  // namespace
@@ -184,6 +197,7 @@ MeshRenderer::~MeshRenderer() {
 bool MeshRenderer::init(std::string& error) {
   if (!shader_.compile(kVertex, kFragment, error)) return false;
   if (!depthShader_.compile(kVertex, kDepthFragment, error)) return false;
+  if (!silhouetteShader_.compile(kVertex, kSilhouetteFragment, error)) return false;
   glGenVertexArrays(1, &vao_);
   glGenBuffers(1, &vbo_);
   glGenBuffers(1, &instanceVbo_);
@@ -345,19 +359,27 @@ void MeshRenderer::add(int mesh, const MeshInstance& in) {
   q.inst = {in.pos.x, in.pos.y, in.pos.z, in.yaw, m.pivotX, m.pivotY, m.voxelTiles * in.scale, m.ao,
             m.grain, in.pitch, in.roll, in.blend, in.tint, in.team};
   queue_.push_back(q);
+  if (in.silhouette >> 24) {
+    q.inst.tint = in.silhouette;
+    silhouettes_.push_back(q);
+  }
   prepared_ = false;
 }
 
 void MeshRenderer::prepare() {
   if (prepared_) return;
   prepared_ = true;
-  std::stable_sort(queue_.begin(), queue_.end(), [](const Queued& a, const Queued& b) { return a.mesh < b.mesh; });
+  stage(queue_);
+}
+
+void MeshRenderer::stage(std::vector<Queued>& queue) {
+  std::stable_sort(queue.begin(), queue.end(), [](const Queued& a, const Queued& b) { return a.mesh < b.mesh; });
   staged_.clear();
   batches_.clear();
-  for (size_t i = 0; i < queue_.size(); ++i) {
-    if (batches_.empty() || batches_.back().first != queue_[i].mesh) batches_.push_back({queue_[i].mesh, {i, 0}});
+  for (size_t i = 0; i < queue.size(); ++i) {
+    if (batches_.empty() || batches_.back().first != queue[i].mesh) batches_.push_back({queue[i].mesh, {i, 0}});
     ++batches_.back().second.second;
-    staged_.push_back(queue_[i].inst);
+    staged_.push_back(queue[i].inst);
   }
   glBindBuffer(GL_ARRAY_BUFFER, instanceVbo_);
   if (staged_.size() > instanceCapacity_) {
@@ -425,6 +447,36 @@ void MeshRenderer::draw(const Camera& cam, const ShadowMap* shadow) {
   drawBatches(shader_, false);
   glEnable(GL_BLEND);
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+}
+
+void MeshRenderer::drawSilhouettes(const Camera& cam, float pull) {
+  if (silhouettes_.empty()) return;
+  stage(silhouettes_);
+  prepared_ = false;  // the instance buffer now holds the silhouettes
+  const size_t instances = drawnInstances_, triangles = drawnTriangles_;
+  glEnable(GL_DEPTH_TEST);
+  glDepthFunc(GL_GREATER);  // only where something nearer was drawn
+  glDepthMask(GL_FALSE);
+  glEnable(GL_BLEND);
+  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  glDisable(GL_CULL_FACE);
+  // Each pixel painted once, however many hidden parts overlap there (without stencil bits: they darken a little).
+  glClearStencil(0);
+  glClear(GL_STENCIL_BUFFER_BIT);
+  glEnable(GL_STENCIL_TEST);
+  glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
+  glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+  silhouetteShader_.use();
+  glUniformMatrix4fv(silhouetteShader_.uniform("uViewProj"), 1, GL_FALSE, cam.viewProj().m);
+  const Vec3f f = cam.forward();
+  glUniform3f(silhouetteShader_.uniform("uForward"), f.x, f.y, f.z);
+  glUniform1f(silhouetteShader_.uniform("uPull"), pull);
+  drawBatches(silhouetteShader_, false);
+  drawnInstances_ = instances;
+  drawnTriangles_ = triangles;
+  glDisable(GL_STENCIL_TEST);
+  glDepthFunc(GL_LESS);
+  glDepthMask(GL_TRUE);
 }
 
 void MeshRenderer::drawDepth(const Mat4& vp) {

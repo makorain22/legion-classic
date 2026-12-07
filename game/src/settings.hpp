@@ -54,6 +54,7 @@ struct Settings {
   bool showCards = true;       // NATO cards over bound units
   bool showEnemyCards = true;  // cards over the other sides' units too (when seen)
   bool showChips = true;       // chips for enemies detected in the fog
+  int silhouettes = 60;        // 3D: units hidden behind trees and buildings shown as a solid team-coloured shape, percent opacity (0 off; 9.22)
   int colourSafe = 0;          // side and marker colours: 0 as designed, 1 red-green safe, 2 blue-yellow safe (9.15)
   bool unitBar = true;         // the strip of control groups and idle units along the bottom (9.15)
   int rangeRings = 1;          // circles showing weapon range: 0 off, 1 selection and the unit under the mouse, 2 every unit in view

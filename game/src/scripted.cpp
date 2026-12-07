@@ -3,6 +3,7 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 #include <cmath>
 #include <map>
@@ -772,6 +773,56 @@ void GameScene::runFormationDemo() {
         }
     if (n) centerOn({static_cast<int32_t>(cx / n), static_cast<int32_t>(cy / n)});
   }
+}
+
+// Units among and behind the thickest wood on the map (--cover-demo, 9.22): silhouettes through the trees, and
+// later where men take cover. A German squad and tank in the wood, an American group at its edge.
+void GameScene::runCoverDemo() {
+  const int32_t T = LEPTONS_PER_TILE;
+  if (frame_ >= 4 && frame_ <= 8) selection_.clear();  // nothing selected: no rings over the picture
+  if (frame_ != 2) return;
+  Registry& reg = sim_->registry();
+  Command rm;
+  rm.type = CommandType::Remove;
+  for (uint32_t i : reg.pool<CUnit>().entities())
+    if (reg.pool<CUnit>().get(i).owner < MAX_PLAYERS && !types_.get(reg.pool<CUnit>().get(i).type).isStructure())
+      rm.units.push_back(reg.handle(i));
+  sim_->queue(std::move(rm));
+  // The tile with the most trees within three tiles.
+  const int W = map_.width(), H = map_.height();
+  std::vector<uint16_t> trees(static_cast<size_t>(W) * H, 0);
+  for (const Prop& p : map_.props()) {
+    const bool tree = p.kind == PropKind::Tree || p.kind == PropKind::Pine || p.kind == PropKind::SnowPine ||
+                      p.kind == PropKind::Palm || p.kind == PropKind::JungleTree;
+    const int tx = p.x >> LEPTON_SHIFT, ty = p.y >> LEPTON_SHIFT;
+    if (!tree || !map_.inBounds(tx, ty)) continue;
+    for (int y = std::max(0, ty - 3); y <= std::min(H - 1, ty + 3); ++y)
+      for (int x = std::max(0, tx - 3); x <= std::min(W - 1, tx + 3); ++x) ++trees[static_cast<size_t>(y) * W + x];
+  }
+  int best = 0;
+  Vec2i at{W / 2, H / 2};
+  for (int y = 8; y < H - 8; ++y)
+    for (int x = 8; x < W - 8; ++x)
+      if (trees[static_cast<size_t>(y) * W + x] > best && map_.info(x, y).waterDepth <= 0) {
+        best = trees[static_cast<size_t>(y) * W + x];
+        at = {x, y};
+      }
+  const Vec2i c{at.x * T + T / 2, at.y * T + T / 2};
+  Command sp;
+  sp.type = CommandType::SpawnList;
+  auto add = [&](const char* id, uint8_t side, int n, int32_t dx, int32_t dy) {
+    const int t = types_.find(id);
+    if (t < 0) return;
+    for (int i = 0; i < n; ++i)
+      sp.spawns.push_back({static_cast<uint16_t>(t), side, {c.x + dx + (i % 4) * 140, c.y + dy + (i / 4) * 140}, 0, -1});
+  };
+  add("ger_rifleman", 0, 8, -T, -T);
+  add("ger_medium_tank", 0, 1, T, T);
+  add("usa_rifleman", 1, 6, -T, 4 * T);
+  sim_->queue(std::move(sp));
+  revealMap_ = true;
+  centerOn(c);
+  if (const char* z = std::getenv("LEGION_DEMO_ZOOM")) cam_.setZoom3D(static_cast<float>(std::atof(z)));
 }
 
 // Field works manned (--works-demo): for each army a trench line and a wall

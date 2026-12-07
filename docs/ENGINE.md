@@ -2009,3 +2009,11 @@ Command line for pictures and checks: `--mission-maker`, `--maker-page N`,
 mission from a template, undoes and redoes an edit, tests from the second
 phase, restarts from the checkpoint, comes back, saves, makes and exports a
 pack).
+
+## After 9.21: battlefield and interface revamp (Milestone 9.22)
+
+| Piece | Where | What |
+|---|---|---|
+| Concealment retired | `Simulation::concealed()`, `VisionRules::kRetiredWoodland` | Woods hide nobody; the flag bit is ignored (old saves and scripts still read). The wood layer of `Vision::ground` is always mapped. `concealed()` is spider holes and tree snipers only. |
+| Silhouettes | `MeshInstance::silhouette`, `MeshRenderer::drawSilhouettes(cam, pull)`, `GameScene::DrawItem::silhouette`, `Settings::silhouettes` | Instances queued with a silhouette colour are drawn again after the scene and the water: flat colour, depth test `GL_GREATER`, depth writes off, pulled `pull` tiles towards the eye so a model never hides itself, the stencil keeping each pixel painted once. Every depth target is now `GL_DEPTH24_STENCIL8` (scene, multisample, window). The game sets it for units (not structures), own always and enemies while seen, opacity from the setting; never in photo mode. |
+| Cover demo | `--cover-demo` (`LEGION_DEMO_ZOOM` for the camera) | Units in and beside the thickest wood of the map. |

@@ -2298,6 +2298,7 @@ void GameScene::onUpdate(float dt, float alpha) {
   if (opt_.orgDemo) runOrgDemo();
   if (opt_.worksDemo) runWorksDemo();
   if (opt_.formationDemo) runFormationDemo();
+  if (opt_.coverDemo) runCoverDemo();
   if (opt_.townDemo) runTownDemo();
   if (opt_.flowSelfTest) runFlowSelfTest();
   if (opt_.netSelfTest && frame_ == 30) net().startSelfTest(opt_.netSelfTest == 2);
@@ -2774,6 +2775,12 @@ void GameScene::drawUnits(const RectF& view) {
       body.turned = true;
       if (!def.infantry() && !reg.pool<CGarrisoned>().has(e)) lean(ulx, uly, hullYaw, std::max(40.0f, def.radius * 0.9f), body.pitch, body.roll);
     }
+    // Hidden behind a tree, a roof or a hill, a unit still shows as a solid shape in its side's colour (9.22):
+    // the player's own always, enemies only while seen (unseen ones never get this far).
+    if (threeD && !def.isStructure() && settings_.silhouettes > 0 && !bareView()) {
+      const uint32_t a = static_cast<uint32_t>(std::clamp(settings_.silhouettes, 0, 100) * 255 / 100);
+      body.silhouette = (teamColor(u.owner) & 0x00FFFFFFu) | (a << 24);
+    }
     drawList_.push_back(body);
     if (art.hasTurret) {
       const CTurret* t = turrets.tryGet(e);
@@ -2792,6 +2799,7 @@ void GameScene::drawUnits(const RectF& view) {
         turret.pitch = body.pitch;
         turret.roll = body.roll;
         turret.h += std::sin(body.pitch) * art.turretOffset / 256.0f * HEIGHT_UNITS_PER_TILE;
+        turret.silhouette = body.silhouette;
       }
       drawList_.push_back(turret);
     }

@@ -9,6 +9,11 @@
   gone**: men among the trees are seen like anyone else in sight (the skirmish
   option and `sim.vision woodland` are removed; old files asking for it are
   read and ignored). Japan's tree snipers and spider holes still hide.
+- **Part 2 - seeing your units.** Where trees, a roof or a hill hide a unit,
+  its shape shows through as a solid shape in its side's colour: your own
+  always, enemies only while you see them. Options > Interface: "Units behind
+  trees and buildings" sets how strong (0 turns it off). `--cover-demo` puts
+  units in the thickest wood of a map for a look.
 
 ## 0.9.10 (Milestone 9.21: the Mission Maker)
 

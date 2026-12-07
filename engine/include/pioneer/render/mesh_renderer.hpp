@@ -33,6 +33,7 @@ struct MeshInstance {
   float scale = 1.0f;      // on top of the model's own voxel size
   float pitch = 0, roll = 0;  // lean, radians (vehicles on slopes)
   float blend = 0;         // tiles: the ground creeps this far up the model's foot (buildings, wrecks)
+  uint32_t silhouette = 0;  // RGBA8: where something hides it, its shape shows through in this colour (alpha 0: never; 9.22)
 };
 
 class MeshRenderer {
@@ -55,7 +56,10 @@ class MeshRenderer {
   float meshHeight(int mesh) const { return mesh >= 0 ? meshes_[static_cast<size_t>(mesh)].height : 0; }
   float meshRadius(int mesh) const { return mesh >= 0 ? meshes_[static_cast<size_t>(mesh)].radius : 0; }
 
-  void clear() { queue_.clear(); }
+  void clear() {
+    queue_.clear();
+    silhouettes_.clear();
+  }
   // Far-off models are drawn from coarser meshes: after setView, add() picks
   // the detail by how many pixels a voxel covers there.
   void setView(const Camera& cam) { view_ = &cam; }
@@ -80,6 +84,9 @@ class MeshRenderer {
   void draw(const Camera& cam, const ShadowMap* shadow);
   // The queued models into a depth-only target (the sun's shadow map).
   void drawDepth(const Mat4& viewProj);
+  // After everything that can hide them is drawn (draw(), water too): the models queued with a silhouette colour,
+  // flat, wherever something stands in front of them by more than `pull` tiles (9.22). Depth writes off.
+  void drawSilhouettes(const Camera& cam, float pull = 0.35f);
 
   size_t meshCount() const { return meshes_.size(); }
   size_t instancesLastFrame() const { return drawnInstances_; }
@@ -109,15 +116,17 @@ class MeshRenderer {
   void upload(const std::vector<MeshVertex>& verts, Mesh& m);
   void setupVertexAttribs(GLuint vbo) const;
   void prepare();  // sorts the queue and uploads instance data
+  void stage(std::vector<Queued>& queue);  // sorts a queue into batches_ and uploads it
   void drawBatches(const gl::Shader& s, bool shadowPass);
 
-  gl::Shader shader_, depthShader_;
+  gl::Shader shader_, depthShader_, silhouetteShader_;
   GLuint vao_ = 0, vbo_ = 0, instanceVbo_ = 0;
   size_t vertexCapacity_ = 0, vertexCount_ = 0, instanceCapacity_ = 0;
   std::vector<Mesh> meshes_;
   std::unordered_map<const VoxelSource*, int> bySource_;
   std::vector<VoxelSourcePtr> keepAlive_;
   std::vector<Queued> queue_;
+  std::vector<Queued> silhouettes_;  // the same models again, tint = silhouette colour
   std::vector<GpuInstance> staged_;
   std::vector<std::pair<int, std::pair<size_t, size_t>>> batches_;  // mesh, first instance, count
   bool prepared_ = false;

@@ -125,6 +125,7 @@ bool Settings::load(const std::string& path) {
   showInfoPanel = j.value("showInfoPanel", showInfoPanel);
   showCards = j.value("showCards", showCards);
   showChips = j.value("showChips", showChips);
+  silhouettes = std::clamp(j.value("silhouettes", silhouettes), 0, 100);
   colourSafe = std::clamp(j.value("colourSafe", colourSafe), 0, 2);
   unitBar = j.value("unitBar", unitBar);
   rangeRings = std::clamp(j.value("rangeRings", rangeRings), 0, 2);
@@ -188,6 +189,7 @@ bool Settings::save(const std::string& path) const {
   j["showInfoPanel"] = showInfoPanel;
   j["showCards"] = showCards;
   j["showChips"] = showChips;
+  j["silhouettes"] = silhouettes;
   j["colourSafe"] = colourSafe;
   j["unitBar"] = unitBar;
   j["rangeRings"] = rangeRings;

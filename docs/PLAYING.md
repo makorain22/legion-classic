@@ -698,6 +698,9 @@ guns and towers are built and placed like other structures.
   and mist shorten everyone's sight). Woods hide nobody (9.22): what is in
   sight is seen, trees or not. Only Japan's tree snipers and spider holes stay
   hidden until someone comes close.
+- **Silhouettes** (9.22): a unit hidden behind trees, a roof or a hill shows
+  through as a solid shape in its side's colour - yours always, enemies while
+  seen. Options > Interface sets how strong (0: off).
 
 ### The unit bar, idle units, photo mode and the replay camera (9.15)
 

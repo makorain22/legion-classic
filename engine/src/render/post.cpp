@@ -246,7 +246,7 @@ bool PostProcess::ensureTargets(int w, int h, bool bloom, bool fxaa, int samples
     glGenFramebuffers(1, &litDepthFbo_);
     glBindFramebuffer(GL_FRAMEBUFFER, litDepthFbo_);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, litTarget_.colour(), 0);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, scene_.depth(), 0);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, scene_.depth(), 0);
     const bool ok = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
     glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(before));
     if (!ok) {
@@ -269,12 +269,12 @@ bool PostProcess::ensureTargets(int w, int h, bool bloom, bool fxaa, int samples
       glRenderbufferStorageMultisample(GL_RENDERBUFFER, n, hdr_ ? GL_RGBA16F : GL_RGBA8, w, h);
       glGenRenderbuffers(1, &msDepth_);
       glBindRenderbuffer(GL_RENDERBUFFER, msDepth_);
-      glRenderbufferStorageMultisample(GL_RENDERBUFFER, n, GL_DEPTH_COMPONENT24, w, h);
+      glRenderbufferStorageMultisample(GL_RENDERBUFFER, n, GL_DEPTH24_STENCIL8, w, h);
       glBindRenderbuffer(GL_RENDERBUFFER, 0);
       glGenFramebuffers(1, &msFbo_);
       glBindFramebuffer(GL_FRAMEBUFFER, msFbo_);
       glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, msColour_);
-      glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, msDepth_);
+      glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, msDepth_);
       const bool ok = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
       glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(before));
       if (ok) msSamples_ = samples;  // (asked for; the card may give fewer)

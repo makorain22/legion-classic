@@ -806,6 +806,10 @@ void Menus::drawSettings() {
       changed |= ImGui::Checkbox("Unit cards over fireteams, platoons and companies", &st.showCards);
       changed |= ImGui::Checkbox("Unit cards over the other sides' units too", &st.showEnemyCards);
       changed |= ImGui::Checkbox("Chips for enemy forces out of sight", &st.showChips);
+      changed |= ImGui::SliderInt("Units behind trees and buildings", &st.silhouettes, 0, 100, st.silhouettes ? "%d%% shape" : "not shown");
+      if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Where a tree, a roof or a hill hides one of your units, or an enemy you can see, its shape shows\n"
+                          "through in its side's colour (3D view). 0 turns it off.");
       changed |= ImGui::Checkbox("Unit bar: control groups and idle units along the bottom", &st.unitBar);
       ImGui::SetNextItemWidth(320);
       changed |= ImGui::Combo("Colours", &st.colourSafe,

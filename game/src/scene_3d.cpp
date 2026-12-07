@@ -185,6 +185,7 @@ void GameScene::queueItems3D() {
     in.pitch = d.pitch;
     in.roll = d.roll;
     in.blend = d.blend;
+    in.silhouette = d.silhouette;
     meshes_.add(mesh, in);
   }
 }
@@ -405,6 +406,7 @@ void GameScene::render3D() {
     PNR_INFO("3D: %zu models drawn, %.0fk triangles, %zu meshes, zoom %.2f", meshes_.instancesLastFrame(),
              meshes_.trianglesLastFrame() / 1000.0, meshes_.meshCount(), cam_.zoom());
   terrain_.drawWater3D(cam_, time_);
+  meshes_.drawSilhouettes(cam_);  // units hidden by trees, roofs and hills, as solid shapes (9.22)
 
   // Things of the world that are sprites: river ice (9.11), units with no model.
   renderer_.begin3D(cam_);

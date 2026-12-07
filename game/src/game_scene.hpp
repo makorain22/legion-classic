@@ -106,6 +106,7 @@ struct SceneOptions {
   std::string baseStyle;         // --base-style camp|fixed: every army builds so (testing, screenshots); "": by factions.json
   int townDemo = 0;              // 1: every civilian building in rows; 2: the camera on a bridge; 3: on the steepest rock; 4: on a logistics office; 5: on the biggest village
   bool formationDemo = false;    // groups marching in each formation, for screenshots
+  bool coverDemo = false;        // units in and behind the thickest wood, for silhouettes and cover (9.22)
   bool worksDemo = false;        // trenches and sandbag walls manned by every kind of infantry, for screenshots
   bool orgDemo = false;          // fireteams, platoons, a garrison and fog chips, for screenshots         // every unit lined up, for screenshots of the art
   bool economyDemo = false;     // scripted base building, for automated screenshots
@@ -430,6 +431,7 @@ class GameScene final : public pioneer::Scene {
     bool turned = false;
     float pitch = 0, roll = 0;
     float blend = 0;  // 3D: tiles of ground creeping up its foot
+    uint32_t silhouette = 0;  // 3D: RGBA8 shape shown where something hides it (units; 9.22)
   };
 
   pioneer::Vec2i mouseWorldLeptons() const;
@@ -460,6 +462,7 @@ class GameScene final : public pioneer::Scene {
   void runOrgDemo();
   void runWorksDemo();
   void runFormationDemo();
+  void runCoverDemo();
   void runTownDemo();
   void runBench();
   pioneer::Vec2i galleryAt_{0, 0};
