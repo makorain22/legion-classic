@@ -49,11 +49,17 @@ ImVec4 toImVec(uint32_t c) {
 // A big, flat menu button.
 bool menuButton(const char* label, float width, bool enabled = true) {
   ImGui::BeginDisabled(!enabled);
-  ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.18f, 0.18f, 0.15f, 0.95f));
-  ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.45f, 0.37f, 0.18f, 1));
-  ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.60f, 0.48f, 0.22f, 1));
-  ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.06f, 0.5f));
-  const bool pressed = ImGui::Button(label, ImVec2(width, 34));
+  // 9.22: flat dark glass, the accent when pressed; the label a little in from the left.
+  ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(1.0f, 1.0f, 1.0f, 0.05f));
+  ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.87f, 0.73f, 0.41f, 0.22f));
+  ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.87f, 0.73f, 0.41f, 0.45f));
+  ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.05f, 0.5f));
+  ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
+  const ImVec2 at = ImGui::GetCursorScreenPos();
+  const bool pressed = ImGui::Button(label, ImVec2(width, 36));
+  if (ImGui::IsItemHovered() && enabled)  // an accent bar down the left edge of the one under the mouse
+    ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + 3, at.y + 36), IM_COL32(222, 186, 104, 255), 2.0f);
+  ImGui::PopStyleVar();
   if (pressed) ui::clickSound(false);
   ImGui::PopStyleVar();
   ImGui::PopStyleColor(3);

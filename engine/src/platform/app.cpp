@@ -20,29 +20,50 @@ constexpr double kTickSeconds = 1.0 / 15.0;
 constexpr int kMaxTicksPerFrame = 4;
 
 void applyImGuiStyle() {
+  // 9.22: a modern dark look - slate glass, soft rounding, thin light borders, a warm accent - in place of the
+  // brass-and-olive period style.
   ImGuiStyle& s = ImGui::GetStyle();
   ImGui::StyleColorsDark();
-  s.WindowRounding = 0;
-  s.FrameRounding = 0;
-  s.ScrollbarRounding = 0;
-  s.GrabRounding = 0;
-  s.TabRounding = 0;
+  s.WindowRounding = 6;
+  s.ChildRounding = 4;
+  s.FrameRounding = 3;
+  s.PopupRounding = 4;
+  s.ScrollbarRounding = 6;
+  s.GrabRounding = 3;
+  s.TabRounding = 3;
   s.WindowBorderSize = 1;
-  s.FrameBorderSize = 1;
+  s.FrameBorderSize = 0;
+  s.WindowPadding = ImVec2(10, 10);
+  s.FramePadding = ImVec2(8, 4);
+  s.ItemSpacing = ImVec2(8, 5);
+  s.ScrollbarSize = 10;
   ImVec4* c = s.Colors;
-  c[ImGuiCol_WindowBg] = ImVec4(0.11f, 0.11f, 0.09f, 0.94f);
-  c[ImGuiCol_Border] = ImVec4(0.45f, 0.40f, 0.28f, 0.80f);
-  c[ImGuiCol_TitleBg] = ImVec4(0.20f, 0.18f, 0.12f, 1.0f);
-  c[ImGuiCol_TitleBgActive] = ImVec4(0.32f, 0.27f, 0.15f, 1.0f);
-  c[ImGuiCol_FrameBg] = ImVec4(0.18f, 0.17f, 0.13f, 1.0f);
-  c[ImGuiCol_Button] = ImVec4(0.30f, 0.27f, 0.18f, 1.0f);
-  c[ImGuiCol_ButtonHovered] = ImVec4(0.45f, 0.39f, 0.22f, 1.0f);
-  c[ImGuiCol_ButtonActive] = ImVec4(0.58f, 0.48f, 0.24f, 1.0f);
-  c[ImGuiCol_Header] = ImVec4(0.30f, 0.27f, 0.18f, 1.0f);
-  c[ImGuiCol_HeaderHovered] = ImVec4(0.45f, 0.39f, 0.22f, 1.0f);
-  c[ImGuiCol_CheckMark] = ImVec4(0.92f, 0.78f, 0.36f, 1.0f);
-  c[ImGuiCol_SliderGrab] = ImVec4(0.80f, 0.66f, 0.30f, 1.0f);
-  c[ImGuiCol_Text] = ImVec4(0.93f, 0.90f, 0.82f, 1.0f);
+  const ImVec4 accent(0.87f, 0.73f, 0.41f, 1.0f);
+  c[ImGuiCol_WindowBg] = ImVec4(0.086f, 0.098f, 0.110f, 0.94f);
+  c[ImGuiCol_PopupBg] = ImVec4(0.070f, 0.080f, 0.090f, 0.97f);
+  c[ImGuiCol_Border] = ImVec4(1.0f, 1.0f, 1.0f, 0.12f);
+  c[ImGuiCol_TitleBg] = ImVec4(0.06f, 0.07f, 0.08f, 1.0f);
+  c[ImGuiCol_TitleBgActive] = ImVec4(0.11f, 0.12f, 0.14f, 1.0f);
+  c[ImGuiCol_FrameBg] = ImVec4(1.0f, 1.0f, 1.0f, 0.06f);
+  c[ImGuiCol_FrameBgHovered] = ImVec4(1.0f, 1.0f, 1.0f, 0.10f);
+  c[ImGuiCol_FrameBgActive] = ImVec4(1.0f, 1.0f, 1.0f, 0.14f);
+  c[ImGuiCol_Button] = ImVec4(1.0f, 1.0f, 1.0f, 0.07f);
+  c[ImGuiCol_ButtonHovered] = ImVec4(1.0f, 1.0f, 1.0f, 0.15f);
+  c[ImGuiCol_ButtonActive] = ImVec4(accent.x, accent.y, accent.z, 0.55f);
+  c[ImGuiCol_Header] = ImVec4(1.0f, 1.0f, 1.0f, 0.08f);
+  c[ImGuiCol_HeaderHovered] = ImVec4(1.0f, 1.0f, 1.0f, 0.14f);
+  c[ImGuiCol_HeaderActive] = ImVec4(accent.x, accent.y, accent.z, 0.45f);
+  c[ImGuiCol_Tab] = ImVec4(1.0f, 1.0f, 1.0f, 0.05f);
+  c[ImGuiCol_TabHovered] = ImVec4(1.0f, 1.0f, 1.0f, 0.14f);
+  c[ImGuiCol_TabSelected] = ImVec4(accent.x, accent.y, accent.z, 0.35f);
+  c[ImGuiCol_CheckMark] = accent;
+  c[ImGuiCol_SliderGrab] = accent;
+  c[ImGuiCol_SliderGrabActive] = ImVec4(1.0f, 0.86f, 0.52f, 1.0f);
+  c[ImGuiCol_Separator] = ImVec4(1.0f, 1.0f, 1.0f, 0.10f);
+  c[ImGuiCol_Text] = ImVec4(0.92f, 0.93f, 0.91f, 1.0f);
+  c[ImGuiCol_TextDisabled] = ImVec4(0.56f, 0.59f, 0.60f, 1.0f);
+  c[ImGuiCol_ScrollbarBg] = ImVec4(0, 0, 0, 0);
+  c[ImGuiCol_ScrollbarGrab] = ImVec4(1.0f, 1.0f, 1.0f, 0.16f);
 }
 }  // namespace
 

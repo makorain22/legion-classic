@@ -99,7 +99,8 @@ void GameScene::drawUnitBar() {
   const ImGuiIO& io = ImGui::GetIO();
   const float pw = 64, ph = 50, gap = 4;
   const float width = (plates.size() + 1) * (pw + gap) + 12;
-  ImGui::SetNextWindowPos(ImVec2(8, io.DisplaySize.y - ph - 18));
+  // 9.22: above the selection panel, bottom left.
+  ImGui::SetNextWindowPos(ImVec2(Sidebar::kMargin - 4, io.DisplaySize.y - Sidebar::kSelectH - Sidebar::kMargin - ph - 18));
   ImGui::SetNextWindowSize(ImVec2(width, ph + 12));
   ImGui::SetNextWindowBgAlpha(0.0f);
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(4, 4));

@@ -91,37 +91,32 @@ ImU32 lerpCol(ImU32 a, ImU32 b, float t) {
 }
 }  // namespace
 
+// 9.22: the modern look - dark glass panels with a thin light edge, flat buttons, the army's colour as the accent -
+// in place of the steel plates, bevels and rivets.
 void panel(ImDrawList* dl, ImVec2 a, ImVec2 b, bool inset, float rounding) {
+  const float r = std::max(rounding, 4.0f);
   if (inset) {
-    dl->AddRectFilled(a, b, kInset, rounding);
-    dl->AddLine(ImVec2(a.x, a.y), ImVec2(b.x, a.y), kPlateDark, 2.0f);        // shadowed top
-    dl->AddLine(ImVec2(a.x, a.y), ImVec2(a.x, b.y), kPlateDark, 2.0f);        // and left
-    dl->AddLine(ImVec2(a.x, b.y - 1), ImVec2(b.x, b.y - 1), kPlateLight, 1.0f);  // lit bottom
-    dl->AddLine(ImVec2(b.x - 1, a.y), ImVec2(b.x - 1, b.y), kPlateLight, 1.0f);  // and right
+    dl->AddRectFilled(a, b, kInset, r);
+    dl->AddRect(a, b, IM_COL32(0, 0, 0, 90), r, 0, 1.0f);
     return;
   }
-  // Brushed steel: a soft vertical gradient.
-  dl->AddRectFilledMultiColor(a, b, lerpCol(kPlate, kPlateLight, 0.22f), lerpCol(kPlate, kPlateLight, 0.22f),
-                              lerpCol(kPlate, kPlateDark, 0.35f), lerpCol(kPlate, kPlateDark, 0.35f));
-  dl->AddLine(ImVec2(a.x, a.y), ImVec2(b.x - 1, a.y), kPlateLight, 1.0f);
-  dl->AddLine(ImVec2(a.x, a.y), ImVec2(a.x, b.y - 1), kPlateLight, 1.0f);
-  dl->AddLine(ImVec2(a.x, b.y - 1), ImVec2(b.x, b.y - 1), kPlateDark, 2.0f);
-  dl->AddLine(ImVec2(b.x - 1, a.y), ImVec2(b.x - 1, b.y), kPlateDark, 2.0f);
+  // A soft shadow under it, the glass, a faint lighter top and a thin edge.
+  dl->AddRectFilled(ImVec2(a.x + 1, a.y + 2), ImVec2(b.x + 1, b.y + 3), IM_COL32(0, 0, 0, 60), r + 1);
+  dl->AddRectFilledMultiColor(a, b, lerpCol(kPlate, kPlateLight, 0.10f), lerpCol(kPlate, kPlateLight, 0.10f), kPlate, kPlate);
+  dl->AddRectFilled(a, b, IM_COL32(0, 0, 0, 0), r);
+  dl->AddRect(a, b, IM_COL32(255, 255, 255, 30), r, 0, 1.0f);
+  dl->AddLine(ImVec2(a.x + r, a.y + 1), ImVec2(b.x - r, a.y + 1), IM_COL32(255, 255, 255, 22), 1.0f);
 }
 
-void rivets(ImDrawList* dl, ImVec2 a, ImVec2 b, float m) {
-  for (const ImVec2 p : {ImVec2(a.x + m, a.y + m), ImVec2(b.x - m, a.y + m), ImVec2(a.x + m, b.y - m), ImVec2(b.x - m, b.y - m)}) {
-    dl->AddCircleFilled(ImVec2(p.x + 0.6f, p.y + 0.8f), 2.3f, kPlateDark);
-    dl->AddCircleFilled(p, 2.0f, kPlateLight);
-    dl->AddCircleFilled(ImVec2(p.x - 0.5f, p.y - 0.5f), 0.9f, IM_COL32(170, 170, 150, 255));
-  }
-}
+void rivets(ImDrawList*, ImVec2, ImVec2, float) {}  // 9.22: no rivets on glass
 
 void sectionTitle(ImDrawList* dl, ImVec2 pos, float width, const char* label) {
+  // Small capitals in the accent colour over a hairline.
   const float h = ImGui::GetTextLineHeight() + 4;
-  dl->AddRectFilled(pos, ImVec2(pos.x + width, pos.y + h), IM_COL32(26, 27, 21, 220), 1.0f);
-  dl->AddLine(ImVec2(pos.x, pos.y + h), ImVec2(pos.x + width, pos.y + h), kBrassDim, 1.0f);
-  dl->AddText(ImVec2(pos.x + 6, pos.y + 2), kBrass, label);
+  std::string up = label;
+  for (char& c : up) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.92f, ImVec2(pos.x + 2, pos.y + 2), kBrass, up.c_str());
+  dl->AddLine(ImVec2(pos.x, pos.y + h), ImVec2(pos.x + width, pos.y + h), IM_COL32(255, 255, 255, 34), 1.0f);
 }
 
 bool plateButton(const char* id, const char* label, ImVec2 size, bool lit, bool flash, bool enabled) {
@@ -132,20 +127,21 @@ bool plateButton(const char* id, const char* label, ImVec2 size, bool lit, bool 
   const bool hovered = ImGui::IsItemHovered(), held = ImGui::IsItemActive();
   const ImVec2 b(a.x + size.x, a.y + size.y);
   ImDrawList* dl = ImGui::GetWindowDrawList();
-  if (held && enabled) {
-    panel(dl, a, b, true);
-  } else {
-    panel(dl, a, b, false);
-    if (lit) dl->AddRectFilled(ImVec2(a.x + 2, a.y + 2), ImVec2(b.x - 2, b.y - 2), IM_COL32(150, 116, 46, 120), 1.0f);
-    if (flash && static_cast<int>(ImGui::GetTime() * 3) % 2)
-      dl->AddRectFilled(ImVec2(a.x + 2, a.y + 2), ImVec2(b.x - 2, b.y - 2), IM_COL32(80, 150, 60, 110), 1.0f);
-    if (hovered && enabled) dl->AddRect(a, b, kBrassDim, 2.0f);
+  ImU32 fill = IM_COL32(255, 255, 255, 12);
+  if (!enabled) fill = IM_COL32(255, 255, 255, 5);
+  else if (held) fill = IM_COL32(0, 0, 0, 60);
+  else if (hovered) fill = IM_COL32(255, 255, 255, 26);
+  dl->AddRectFilled(a, b, fill, 3.0f);
+  if (lit) {
+    dl->AddRectFilled(a, b, (kBrass & 0x00FFFFFFu) | (60u << 24), 3.0f);
+    dl->AddRectFilled(ImVec2(a.x + 3, b.y - 2), ImVec2(b.x - 3, b.y), kBrass, 1.0f);
   }
-  if (lit) dl->AddRect(a, b, kBrass, 2.0f, 0, 1.5f);
+  if (flash && static_cast<int>(ImGui::GetTime() * 3) % 2) dl->AddRectFilled(a, b, IM_COL32(90, 200, 90, 70), 3.0f);
+  if (hovered && enabled && !lit) dl->AddRect(a, b, IM_COL32(255, 255, 255, 40), 3.0f);
   const char* end = std::strstr(label, "##");
   const ImVec2 ts = ImGui::CalcTextSize(label, end);
   dl->AddText(ImVec2(a.x + (size.x - ts.x) * 0.5f + (held ? 1 : 0), a.y + (size.y - ts.y) * 0.5f + (held ? 1 : 0)),
-              !enabled ? kStencilDim : lit ? kBrass : kStencil, label, end);
+              !enabled ? kStencilDim : lit ? IM_COL32(255, 255, 255, 255) : kStencil, label, end);
   ImGui::PopID();
   return clicked;
 }
@@ -255,17 +251,16 @@ bool iconTab(const char* id, Picto p, const char* label, ImVec2 size, bool lit, 
   const bool hovered = ImGui::IsItemHovered();
   const ImVec2 b(a.x + size.x, a.y + size.y);
   ImDrawList* dl = ImGui::GetWindowDrawList();
-  panel(dl, a, b, lit);
-  if (flash && static_cast<int>(ImGui::GetTime() * 3) % 2)
-    dl->AddRectFilled(ImVec2(a.x + 2, a.y + 2), ImVec2(b.x - 2, b.y - 2), IM_COL32(80, 150, 60, 120), 1.0f);
-  if (lit) dl->AddRect(a, b, kBrass, 2.0f, 0, 1.5f);
-  else if (hovered) dl->AddRect(a, b, kBrassDim, 2.0f);
+  // 9.22: flat, the chosen tab lit in the accent with a bar under it.
+  dl->AddRectFilled(a, b, lit ? (kBrass & 0x00FFFFFFu) | (48u << 24) : hovered ? IM_COL32(255, 255, 255, 22) : IM_COL32(255, 255, 255, 8), 3.0f);
+  if (flash && static_cast<int>(ImGui::GetTime() * 3) % 2) dl->AddRectFilled(a, b, IM_COL32(90, 200, 90, 70), 3.0f);
+  if (lit) dl->AddRectFilled(ImVec2(a.x + 4, b.y - 2), ImVec2(b.x - 4, b.y), kBrass, 1.0f);
   const float textH = ImGui::GetTextLineHeight();
   const float iconSize = std::min(size.x, size.y - textH) * 0.78f;
   pictogram(dl, p, ImVec2(a.x + size.x * 0.5f, a.y + (size.y - textH) * 0.5f + 1), iconSize,
-            lit ? kBrass : hovered ? kStencil : kStencilDim);
+            lit ? IM_COL32(255, 255, 255, 255) : hovered ? kStencil : kStencilDim);
   const ImVec2 ts = ImGui::CalcTextSize(label);
-  dl->AddText(ImVec2(a.x + (size.x - ts.x) * 0.5f, b.y - textH - 1), lit ? kBrass : kStencilDim, label);
+  dl->AddText(ImVec2(a.x + (size.x - ts.x) * 0.5f, b.y - textH - 2), lit ? IM_COL32(255, 255, 255, 255) : kStencilDim, label);
   ImGui::PopID();
   return clicked;
 }
@@ -288,31 +283,25 @@ ImU32 themeColour(const nlohmann::json& theme, const char* key, ImU32 fallback) 
 }  // namespace
 
 void setFaction(const pioneer::FactionDef* faction) {
-  // The menus' olive steel and brass, which any army's theme starts from.
-  kPlate = IM_COL32(58, 60, 46, 255);
-  kPlateDark = IM_COL32(34, 36, 28, 255);
-  kPlateLight = IM_COL32(96, 98, 76, 255);
-  kInset = IM_COL32(22, 23, 18, 255);
-  kBrass = IM_COL32(214, 176, 92, 255);
-  kBrassDim = IM_COL32(150, 122, 64, 255);
-  kStencil = IM_COL32(222, 212, 182, 255);
-  kStencilDim = IM_COL32(140, 134, 114, 255);
+  // 9.22: one modern look for every army - dark slate glass, near-white text - with the army's colour (its theme's
+  // "brass", brightened) as the accent, and a breath of its plate colour in the glass.
+  kPlate = IM_COL32(22, 25, 28, 226);
+  kPlateDark = IM_COL32(12, 14, 16, 236);
+  kPlateLight = IM_COL32(58, 64, 70, 240);
+  kInset = IM_COL32(8, 10, 11, 210);
+  kBrass = IM_COL32(222, 186, 104, 255);
+  kBrassDim = IM_COL32(150, 126, 76, 255);
+  kStencil = IM_COL32(232, 234, 230, 255);
+  kStencilDim = IM_COL32(146, 152, 154, 255);
   gStripe1 = IM_COL32(30, 30, 22, 120);
   gStripe2 = IM_COL32(220, 190, 110, 70);
   gInsignia.clear();
   if (!faction || !faction->theme.is_object()) return;
   const nlohmann::json& t = faction->theme;
   gInsignia = faction->insignia;
-  kPlate = themeColour(t, "plate", kPlate);
-  kPlateDark = themeColour(t, "plateDark", kPlateDark);
-  kPlateLight = themeColour(t, "plateLight", kPlateLight);
-  kInset = themeColour(t, "inset", kInset);
-  kBrass = themeColour(t, "brass", kBrass);
+  kBrass = lerpCol(themeColour(t, "brass", kBrass), IM_COL32(255, 255, 255, 255), 0.12f) | 0xFF000000u;
   kBrassDim = themeColour(t, "brassDim", kBrassDim);
-  kStencil = themeColour(t, "stencil", kStencil);
-  kStencilDim = themeColour(t, "stencilDim", kStencilDim);
-  gStripe1 = themeColour(t, "stripe", gStripe1);
-  gStripe2 = themeColour(t, "stripeLight", gStripe2);
+  kPlate = (lerpCol(kPlate, themeColour(t, "plate", kPlate), 0.12f) & 0x00FFFFFFu) | (226u << 24);
 }
 
 const std::string& insignia() { return gInsignia; }
@@ -396,6 +385,9 @@ void emblem(ImDrawList* dl, ImVec2 c, float s) {
 }
 
 void stencilStrip(ImDrawList* dl, ImVec2 a, ImVec2 b) {
+  // 9.22: a single hairline in the accent where the stripes were.
+  dl->AddLine(ImVec2(a.x, b.y), ImVec2(b.x, b.y), (kBrass & 0x00FFFFFFu) | (110u << 24), 1.0f);
+  return;
   // Diagonal hazard-style stripes, faded, in the side's colours.
   const ImU32 c1 = gStripe1, c2 = gStripe2;
   dl->PushClipRect(a, b, true);
@@ -409,9 +401,9 @@ void stencilStrip(ImDrawList* dl, ImVec2 a, ImVec2 b) {
 
 void pushTheme() {
   const ImVec4 text = v4(kStencil);
-  ImGui::PushStyleColor(ImGuiCol_Button, v4(kPlate, 1.15f));
-  ImGui::PushStyleColor(ImGuiCol_ButtonHovered, v4(kPlateLight, 1.0f));
-  ImGui::PushStyleColor(ImGuiCol_ButtonActive, v4(kBrassDim, 1.0f));
+  ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(1, 1, 1, 0.06f));
+  ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(1, 1, 1, 0.14f));
+  ImGui::PushStyleColor(ImGuiCol_ButtonActive, v4(kBrass, 1.0f, 0.5f));
   ImGui::PushStyleColor(ImGuiCol_Text, text);
   ImGui::PushStyleColor(ImGuiCol_Separator, v4(kBrassDim));
   ImGui::PushStyleColor(ImGuiCol_FrameBg, v4(kInset, 0.85f));

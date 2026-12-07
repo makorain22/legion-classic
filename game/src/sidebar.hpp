@@ -22,9 +22,14 @@ namespace legion {
 
 class GameScene;
 
+// 9.22: no longer a sidebar - floating panels over the whole battlefield: supplies and power top right with the
+// minimap under them, production down the right, a command bar along the bottom, the selection bottom left.
 class Sidebar {
  public:
-  static constexpr float kWidth = 276.0f;
+  static constexpr float kWidth = 0.0f;       // the battlefield has the whole screen
+  static constexpr float kPanelW = 316.0f;    // the right-hand panels
+  static constexpr float kSelectW = 340.0f, kSelectH = 148.0f;  // the selection panel, bottom left
+  static constexpr float kMargin = 10.0f;
 
   explicit Sidebar(GameScene& scene);
 
@@ -51,6 +56,7 @@ class Sidebar {
   void drawMinimap(float width);
   void drawProduction(float width);
   void drawOrders(float width);
+  void drawSelection(float width, float height);  // what is selected: one unit in full, or the kinds with counts
   void rebuildMinimap();
   // Tiles a fortification line covers from a to b (tile coordinates).
   std::vector<pioneer::Vec2i> lineTiles(pioneer::Vec2i a, pioneer::Vec2i b) const;

@@ -780,6 +780,17 @@ void GameScene::runFormationDemo() {
 void GameScene::runCoverDemo() {
   const int32_t T = LEPTONS_PER_TILE;
   if (frame_ >= 4 && frame_ <= 8) selection_.clear();  // nothing selected: no rings over the picture
+  if (frame_ == 10 && std::getenv("LEGION_DEMO_SELECT")) {  // "1": one unit (the tank), "all": side 0's
+    Registry& r = sim_->registry();
+    const bool one = std::string(std::getenv("LEGION_DEMO_SELECT")) == "1";
+    for (uint32_t i : r.pool<CUnit>().entities()) {
+      const CUnit& u = r.pool<CUnit>().get(i);
+      if (u.owner != 0 || types_.get(u.type).isStructure()) continue;
+      if (one && types_.get(u.type).infantry()) continue;
+      selection_.push_back(r.handle(i));
+      if (one) break;
+    }
+  }
   if (frame_ != 2) return;
   Registry& reg = sim_->registry();
   Command rm;

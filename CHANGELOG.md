@@ -46,6 +46,17 @@
   worn ruts and a grassy crown; mud is churned with standing water; rock has
   facets, moss and lichen; snow lies in drifts. The ground mixes each texture
   with a larger, turned copy of itself, so the repeat no longer shows.
+- **Part 9 - the interface, first new iteration.** The sidebar is gone: the
+  battlefield has the whole screen, with floating dark-glass panels - supplies
+  and power top right with the minimap under them, production down the right
+  in a grid of cards (three to a row), a two-row command bar along the bottom
+  (stance and formation; special orders and abilities), and a selection panel
+  bottom left: one unit in full (picture, health, experience, stance, cover,
+  whether a gun is set up) or a card per kind with counts and health (click a
+  card to keep just those). The control groups sit above it. New font:
+  Barlow Semi Condensed. The whole interface - menus, buttons, tabs, windows -
+  is restyled to match: slate glass, thin light edges, the army's colour as
+  the accent.
 
 ## 0.9.10 (Milestone 9.21: the Mission Maker)
 

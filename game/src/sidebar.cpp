@@ -391,7 +391,7 @@ void Sidebar::drawMinimap(float width) {
 
   const ImVec2 p0 = ImGui::GetCursorScreenPos();
   ImDrawList* dl = ImGui::GetWindowDrawList();
-  dl->AddRectFilled(p0, ImVec2(p0.x + mw, p0.y + mh), IM_COL32(10, 10, 8, 255));
+  dl->AddRectFilled(p0, ImVec2(p0.x + mw, p0.y + mh), IM_COL32(6, 8, 10, 255), 3.0f);
   dl->AddImage(ImTextureRef(static_cast<ImTextureID>(minimap_.id())), p0, ImVec2(p0.x + mw, p0.y + mh), ImVec2(u0, v0),
                ImVec2(u0 + span, v0 + span));
   auto toMini = [&](Vec2f l) {
@@ -411,7 +411,7 @@ void Sidebar::drawMinimap(float width) {
     dl->AddCircleFilled(m, 2.5f, IM_COL32(255, 90, 60, 230));
   }
   dl->PopClipRect();
-  dl->AddRect(ImVec2(p0.x - 1, p0.y - 1), ImVec2(p0.x + mw + 1, p0.y + mh + 1), IM_COL32(110, 100, 70, 255));
+  dl->AddRect(ImVec2(p0.x - 1, p0.y - 1), ImVec2(p0.x + mw + 1, p0.y + mh + 1), IM_COL32(255, 255, 255, 40), 3.0f);
 
   ImGui::InvisibleButton("##minimap", ImVec2(static_cast<float>(mw), static_cast<float>(mh)),
                          ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
@@ -443,6 +443,7 @@ void Sidebar::drawMinimap(float width) {
   ImGui::SetCursorScreenPos(ImVec2(p0.x + 3, p0.y + 2));
   ImGui::TextColored(ImVec4(0.9f, 0.85f, 0.6f, 0.8f), "%dx", miniZoom_);
   ImGui::SetCursorScreenPos(after);
+  ImGui::Dummy(ImVec2(0, 0));  // the window's contents end here (ImGui asks for an item after SetCursorScreenPos)
 }
 
 // ---------------------------------------------------------------------------
@@ -467,7 +468,7 @@ void Sidebar::drawProduction(float width) {
   }
   ImGui::Dummy(ImVec2(0, 2));
   if (tab_ == 4) {
-    drawSupport(width, std::max(60.0f, ImGui::GetContentRegionAvail().y - 196));
+    drawSupport(width, std::max(60.0f, ImGui::GetContentRegionAvail().y - 4));
     return;
   }
   // Which types belong on this tab, under their group headings.
@@ -485,16 +486,12 @@ void Sidebar::drawProduction(float width) {
     items.push_back(t);
     if (std::find(groups.begin(), groups.end(), d.group) == groups.end()) groups.push_back(d.group);
   }
-  const float ch = 84.0f;
+  const float ch = 78.0f;
   ImDrawList* dl = ImGui::GetWindowDrawList();
   const SpriteRenderer& r = scene_.renderer();
-  ui::panel(dl, ImGui::GetCursorScreenPos(),
-            ImVec2(ImGui::GetCursorScreenPos().x + width, ImGui::GetCursorScreenPos().y +
-                                                              std::max(60.0f, ImGui::GetContentRegionAvail().y - 196)),
-            true);
-  ImGui::BeginChild("##cameos", ImVec2(width, std::max(60.0f, ImGui::GetContentRegionAvail().y - 196)), false);
-  // Plates share the width left beside the scrollbar (when the list is long enough to have one).
-  const float cw = (std::min(width, ImGui::GetContentRegionAvail().x) - 4) * 0.5f;
+  ImGui::BeginChild("##cameos", ImVec2(width, std::max(60.0f, ImGui::GetContentRegionAvail().y - 4)), false);
+  // 9.22: three cards to a row, sharing the width left beside the scrollbar.
+  const float cw = (std::min(width, ImGui::GetContentRegionAvail().x) - 8) / 3.0f;
   dl = ImGui::GetWindowDrawList();
   hoveredType_ = -1;
   for (const std::string& group : groups) {
@@ -514,7 +511,7 @@ void Sidebar::drawProduction(float width) {
       // Another structure in this line is being built or waits: this one can't start.
       const bool lineBusy = d.isStructure() && !isFort && !q.items.empty() && !front;
 
-      if (column++ % 2) ImGui::SameLine(0, 4);
+      if (column++ % 3) ImGui::SameLine(0, 4);
       ImGui::PushID(t);
       const ImVec2 p0 = ImGui::GetCursorScreenPos();
       ImGui::InvisibleButton("##cameo", ImVec2(cw - 2, ch), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
@@ -522,9 +519,11 @@ void Sidebar::drawProduction(float width) {
       const bool hovered = ImGui::IsItemHovered();
       if (hovered) hoveredType_ = t;
       const ImVec2 p1(p0.x + cw - 2, p0.y + ch);
-      ui::panel(dl, p0, p1, false);
-      dl->AddRectFilled(ImVec2(p0.x + 3, p0.y + 3), ImVec2(p1.x - 3, p1.y - 3),
-                        hovered && available ? IM_COL32(52, 52, 40, 255) : IM_COL32(28, 29, 23, 255), 1.0f);
+      // 9.22: a dark card, lighter under the mouse, the picture on a soft gradient.
+      dl->AddRectFilledMultiColor(p0, p1, hovered && available ? IM_COL32(64, 72, 78, 255) : IM_COL32(40, 45, 50, 255),
+                                  hovered && available ? IM_COL32(64, 72, 78, 255) : IM_COL32(40, 45, 50, 255), IM_COL32(18, 20, 23, 255),
+                                  IM_COL32(18, 20, 23, 255));
+      dl->AddRect(p0, p1, hovered && available ? IM_COL32(255, 255, 255, 70) : IM_COL32(255, 255, 255, 24), 3.0f);
       drawIcon(dl, r, scene_.unitArt(t), ImVec2(p0.x + 4, p0.y + 4), ImVec2(cw - 10, ch - 20),
                available && !lineBusy ? IM_COL32_WHITE : IM_COL32(100, 100, 96, 190));
       // Name strip and price tag.
@@ -540,18 +539,18 @@ void Sidebar::drawProduction(float width) {
         const ImU32 col = available ? ui::kStencil : ui::kStencilDim;
         if (brk) {
           stripTop = p1.y - 31;
-          dl->AddRectFilled(ImVec2(p0.x + 3, stripTop), ImVec2(p1.x - 3, p1.y - 3), IM_COL32(16, 16, 12, 200));
+          dl->AddRectFilled(ImVec2(p0.x + 1, stripTop), ImVec2(p1.x - 1, p1.y - 1), IM_COL32(8, 10, 12, 200));
           dl->AddText(ImVec2(p0.x + 6, stripTop + 1), col, name, brk);
           dl->AddText(ImVec2(p0.x + 6, p1.y - 17), col, brk + 1);
         } else {
-          dl->AddRectFilled(ImVec2(p0.x + 3, stripTop), ImVec2(p1.x - 3, p1.y - 3), IM_COL32(16, 16, 12, 200));
+          dl->AddRectFilled(ImVec2(p0.x + 1, stripTop), ImVec2(p1.x - 1, p1.y - 1), IM_COL32(8, 10, 12, 200));
           dl->AddText(ImVec2(p0.x + 6, p1.y - 17), col, name);
         }
       }
       char cost[16];
       std::snprintf(cost, sizeof cost, "$%d", d.cost);
       const float cwid = ImGui::CalcTextSize(cost).x;
-      dl->AddRectFilled(ImVec2(p1.x - cwid - 9, p0.y + 3), ImVec2(p1.x - 3, p0.y + 18), IM_COL32(16, 16, 12, 190), 2.0f);
+      dl->AddRectFilled(ImVec2(p1.x - cwid - 9, p0.y + 3), ImVec2(p1.x - 3, p0.y + 18), IM_COL32(8, 10, 12, 190), 3.0f);
       dl->AddText(ImVec2(p1.x - cwid - 6, p0.y + 3), ui::kBrass, cost);
       // Progress: a dark veil that lifts as the work proceeds.
       if (front && !q.ready) {
@@ -681,12 +680,11 @@ void Sidebar::drawOrders(float width) {
     if (d.deploysTo >= 0) deployers.push_back(e);
     if (reg.has<CProducer>(e)) producers.push_back(e);
   }
-  ImDrawList* dl = ImGui::GetWindowDrawList();
-  ImGui::Dummy(ImVec2(0, 2));
-  const std::string title = sel.empty() ? std::string("ORDERS") : "ORDERS - " + std::to_string(sel.size()) + " selected";
-  ui::sectionTitle(dl, ImGui::GetCursorScreenPos(), width, title.c_str());
-  ImGui::Dummy(ImVec2(width, ImGui::GetTextLineHeight() + 6));
-  const float bw = (width - 8) / 3.0f, bh = 24;
+  // 9.22: a command bar across the bottom of the screen, two rows - stance and formation, then the special orders
+  // and the abilities - each row a run of equal buttons with a gap between the groups.
+  const float gap = 14.0f, bh = 28;
+  const float bw = (width - 7 * 4 - gap) / 8.0f;         // row 1: 3 stances + 5 formations
+  const float bw2 = (width - 9 * 4 - gap) / 10.0f;       // row 2: 6 special orders + 4 abilities
   // Stance.
   int common = -1;
   for (Entity e : sel) {
@@ -709,9 +707,9 @@ void Sidebar::drawOrders(float width) {
   // Formation: the shape the selected units stand and march in. Picking one
   // re-forms them at once (9.5).
   const int shape = scene_.selectionShape();
-  const float fw = (width - 16) / 5.0f;
+  const float fw = bw;
   for (int f = 0; f < 5; ++f) {
-    if (f) ImGui::SameLine(0, 4);
+    ImGui::SameLine(0, f ? 4.0f : gap);
     const bool formClicked = ui::plateButton(kFormationNames[f], kFormationNames[f], ImVec2(fw, bh), shape == f, false, shape >= 0);
     ui::glowIfHighlighted((std::string("order.formation.") + kFormationNames[f]).c_str());
     if (formClicked) scene_.setFormation(static_cast<Formation>(f));
@@ -720,7 +718,7 @@ void Sidebar::drawOrders(float width) {
                         kFormationTips[f]);
   }
   // Special orders.
-  const bool deployClicked = ui::plateButton("deploy", "Deploy", ImVec2(bw, bh), false, false, !deployers.empty());
+  const bool deployClicked = ui::plateButton("deploy", "Deploy", ImVec2(bw2, bh), false, false, !deployers.empty());
   ui::glowIfHighlighted("order.deploy");
   if (deployClicked) {
     Command c;
@@ -731,7 +729,7 @@ void Sidebar::drawOrders(float width) {
   if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
     ImGui::SetTooltip("Unfold a construction truck into a Construction Yard (Ctrl+D).");
   ImGui::SameLine(0, 4);
-  const bool evacuateClicked = ui::plateButton("evacuate", "Evacuate", ImVec2(bw, bh), false, false, scene_.selectionCanEvacuate());
+  const bool evacuateClicked = ui::plateButton("evacuate", "Evacuate", ImVec2(bw2, bh), false, false, scene_.selectionCanEvacuate());
   ui::glowIfHighlighted("order.evacuate");
   if (evacuateClicked)
     scene_.evacuateSelection();
@@ -739,13 +737,14 @@ void Sidebar::drawOrders(float width) {
     ImGui::SetTooltip("Men in trenches stay dug in until evacuated; men in buildings come out too (E).");
   ImGui::SameLine(0, 4);
   const bool canFire = scene_.selectionCanFire();
-  const bool fireClicked = ui::plateButton("fireground", "Fire here", ImVec2(bw, bh), scene_.attackGroundMode(), false, canFire);
+  const bool fireClicked = ui::plateButton("fireground", "Fire here", ImVec2(bw2, bh), scene_.attackGroundMode(), false, canFire);
   ui::glowIfHighlighted("order.fireground");
   if (fireClicked) scene_.startAttackGround();
   if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
     ImGui::SetTooltip("Fire at a point, seen or not: a wood, a crossroads, a chip in the fog (V, then click). Guns keep "
                       "firing there until given another order.");
-  const bool sellClicked = ui::plateButton("sell", sellMode_ ? "Selling" : "Sell", ImVec2(bw, bh), sellMode_);
+  ImGui::SameLine(0, 4);
+  const bool sellClicked = ui::plateButton("sell", sellMode_ ? "Selling" : "Sell", ImVec2(bw2, bh), sellMode_);
   ui::glowIfHighlighted("order.sell");
   if (sellClicked) {
     sellMode_ = !sellMode_;
@@ -753,13 +752,13 @@ void Sidebar::drawOrders(float width) {
   }
   if (ImGui::IsItemHovered()) ImGui::SetTooltip("Click your structures to sell them for half their cost. Esc stops.");
   ImGui::SameLine(0, 4);
-  const bool retreatClicked = ui::plateButton("retreat", "Retreat", ImVec2(bw, bh), false, false, scene_.selectionCanFire());
+  const bool retreatClicked = ui::plateButton("retreat", "Retreat", ImVec2(bw2, bh), false, false, scene_.selectionCanFire());
   ui::glowIfHighlighted("order.retreat");
   if (retreatClicked) scene_.retreatSelection();
   if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
     ImGui::SetTooltip("Fall back to the nearest construction yard at a forced march, not stopping to fight (H).");
   ImGui::SameLine(0, 4);
-  const bool encyclopediaClicked = ui::plateButton("book", "Encyclopedia", ImVec2(bw, bh));
+  const bool encyclopediaClicked = ui::plateButton("book", "Units", ImVec2(bw2, bh));
   ui::glowIfHighlighted("order.encyclopedia");
   if (encyclopediaClicked) scene_.openEncyclopedia(hoveredType_ >= 0 ? hoveredType_ : -1);
   if (ImGui::IsItemHovered()) ImGui::SetTooltip("Every unit and building, with its weapons and numbers (K).");
@@ -768,8 +767,8 @@ void Sidebar::drawOrders(float width) {
     const std::vector<int> list = scene_.selectionAbilities();
     const AbilityRegistry& abilities = scene_.types().abilities();
     for (size_t i = 0; i < static_cast<size_t>(kMaxAbilities); ++i) {
-      if (i) ImGui::SameLine(0, 4);
-      const float aw = (width - 12) / 4.0f;
+      ImGui::SameLine(0, i ? 4.0f : gap);
+      const float aw = bw2;
       if (i >= list.size()) {
         ImGui::Dummy(ImVec2(aw, bh));
         continue;
@@ -806,7 +805,6 @@ void Sidebar::drawOrders(float width) {
       ImGui::PopID();
     }
   }
-  if (!producers.empty()) ImGui::TextDisabled("Right-click the map: rally point");
 }
 
 void Sidebar::update(float dt) {
@@ -824,80 +822,212 @@ void Sidebar::update(float dt) {
 void Sidebar::draw() {
   const ImGuiIO& io = ImGui::GetIO();
   supportTooltip();
-  // The side we command sets the colours: field grey or khaki.
+  // The side we command sets the accent colour.
   ui::setFaction(scene_.types().factions().get(scene_.players()[scene_.player()].faction));
-  ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - kWidth, 0));
-  ImGui::SetNextWindowSize(ImVec2(kWidth, io.DisplaySize.y));
-  ImGui::PushStyleColor(ImGuiCol_WindowBg, ImGui::ColorConvertU32ToFloat4(ui::kPlateDark));
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
   ui::pushTheme();
-  ImGui::Begin("##sidebar", nullptr,
-               ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
-                   ImGuiWindowFlags_NoBringToFrontOnFocus);
-  ImDrawList* dl = ImGui::GetWindowDrawList();
-  {
-    // The frame: one steel plate, a thick dark edge towards the battlefield.
-    const ImVec2 a = ImGui::GetWindowPos(), b(a.x + kWidth, a.y + io.DisplaySize.y);
-    ui::panel(dl, a, b);
-    dl->AddRectFilled(a, ImVec2(a.x + 4, b.y), ui::kPlateDark);
-    dl->AddLine(ImVec2(a.x + 4, a.y), ImVec2(a.x + 4, b.y), ui::kBrassDim, 1.0f);
-    ui::rivets(dl, ImVec2(a.x + 4, a.y), b, 6);
-    // Painted markings low on the plate: a stencilled stripe and the emblem.
-    ui::stencilStrip(dl, ImVec2(a.x + 12, b.y - 18), ImVec2(b.x - 40, b.y - 8));
-    ui::emblem(dl, ImVec2(b.x - 24, b.y - 13), 18);
-  }
-  const float width = kWidth - 16;
+  const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                                 ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoFocusOnAppearing |
+                                 ImGuiWindowFlags_NoScrollbar;
+  // One floating glass panel: a window with no background of its own, the panel drawn under its contents.
+  auto begin = [&](const char* id, ImVec2 pos, ImVec2 size, float pad = 8.0f) {
+    ImGui::SetNextWindowPos(pos);
+    ImGui::SetNextWindowSize(size);
+    ImGui::SetNextWindowBgAlpha(0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(pad, pad));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::Begin(id, nullptr, flags);
+    ui::panel(ImGui::GetWindowDrawList(), pos, ImVec2(pos.x + size.x, pos.y + size.y), false, 6.0f);
+  };
+  auto end = [&]() {
+    ImGui::End();
+    ImGui::PopStyleVar(2);
+  };
+  const float m = kMargin, W = kPanelW, width = W - 16;
+  const float x = io.DisplaySize.x - W - m;
   const uint8_t me = scene_.player();
   const PlayerState& ps = scene_.sim().playerState(me);
-  // Header plate: supplies, income and power.
+
+  // Supplies, income and power, top right.
+  float y = m;
   {
-    const ImVec2 a = ImGui::GetCursorScreenPos(), b(a.x + width, a.y + 40);
-    ui::panel(dl, a, b, true);
+    const float h = 58;
+    begin("##res", ImVec2(x, y), ImVec2(W, h));
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 a = ImGui::GetCursorScreenPos();
+    ui::emblem(dl, ImVec2(a.x + 13, a.y + 20), 24);
     char buf[48];
-    std::snprintf(buf, sizeof buf, "$ %d", ps.credits);
-    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 1.35f, ImVec2(a.x + 8, a.y + 3), ui::kBrass, buf);
-    std::snprintf(buf, sizeof buf, "+%d / min", ps.incomePerMinute);
-    dl->AddText(ImVec2(a.x + 8, a.y + 23), ui::kStencilDim, buf);
-    std::snprintf(buf, sizeof buf, "Power %d / %d", ps.powerUsed, ps.powerMade);
-    const float pw = ImGui::CalcTextSize(buf).x;
-    dl->AddText(ImVec2(b.x - pw - 8, a.y + 5), ps.lowPower() ? ui::kBad : ui::kGood, buf);
-    // Power gauge.
+    std::snprintf(buf, sizeof buf, "%d", ps.credits);
+    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 1.7f, ImVec2(a.x + 32, a.y - 1), ui::kStencil, buf);
+    std::snprintf(buf, sizeof buf, "SUPPLY   +%d / min", ps.incomePerMinute);
+    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(a.x + 33, a.y + 26), ui::kStencilDim, buf);
+    // Power: made and used on two thin bars.
+    std::snprintf(buf, sizeof buf, "POWER %d / %d", ps.powerUsed, ps.powerMade);
+    const float pw = ImGui::CalcTextSize(buf).x * 0.85f;
+    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(a.x + width - pw, a.y + 4),
+                ps.lowPower() ? ui::kBad : ui::kStencilDim, buf);
     const float made = static_cast<float>(std::max(1, ps.powerMade)), used = static_cast<float>(ps.powerUsed);
-    const float gw = width * 0.44f, gx = b.x - gw - 8, k = gw / std::max(made, used);
-    dl->AddRectFilled(ImVec2(gx, a.y + 25), ImVec2(gx + gw, a.y + 33), IM_COL32(12, 12, 10, 255));
-    dl->AddRectFilled(ImVec2(gx, a.y + 25), ImVec2(gx + made * k, a.y + 29), IM_COL32(90, 150, 70, 255));
-    dl->AddRectFilled(ImVec2(gx, a.y + 29), ImVec2(gx + used * k, a.y + 33),
-                      ps.lowPower() ? IM_COL32(230, 80, 60, 255) : IM_COL32(220, 190, 90, 255));
-    ImGui::InvisibleButton("##economy", ImVec2(width, 40));
+    const float gw = width * 0.40f, gx = a.x + width - gw, k = gw / std::max(made, used);
+    dl->AddRectFilled(ImVec2(gx, a.y + 24), ImVec2(gx + gw, a.y + 34), IM_COL32(0, 0, 0, 110), 2.0f);
+    dl->AddRectFilled(ImVec2(gx, a.y + 24), ImVec2(gx + made * k, a.y + 28), IM_COL32(110, 190, 90, 255), 1.0f);
+    dl->AddRectFilled(ImVec2(gx, a.y + 30), ImVec2(gx + used * k, a.y + 34),
+                      ps.lowPower() ? IM_COL32(230, 80, 60, 255) : ui::kBrass, 1.0f);
+    ImGui::InvisibleButton("##economy", ImVec2(width, h - 16));
     if (ImGui::IsItemHovered())
       ImGui::SetTooltip("Supplies, and steady income a minute (Post Offices, Logistics Warehouses, the Strategic Fuel Depot\n"
                         "and the Construction Yard). Convoys from logistics points pay in on top of that as they arrive.\n"
                         "Power used / made: short of power, everything takes twice as long to build.");
+    end();
+    y += h + 6;
   }
-  ImGui::Dummy(ImVec2(0, 2));
+  // The minimap.
   {
-    const ImVec2 a = ImGui::GetCursorScreenPos();
-    ui::panel(dl, ImVec2(a.x - 2, a.y - 2), ImVec2(a.x + width + 2, a.y + width * 0.5f + 2), true);
+    const float h = width * 0.5f + 16;
+    begin("##minimap", ImVec2(x, y), ImVec2(W, h));
+    drawMinimap(width);
+    end();
+    y += h + 6;
   }
-  drawMinimap(width);
-  ImGui::Dummy(ImVec2(0, 2));
+  // Production down the right.
   {
-    const uint32_t tc = scene_.teamColor(me);
-    const ImVec2 a = ImGui::GetCursorScreenPos();
-    dl->AddRectFilled(ImVec2(a.x, a.y + 3), ImVec2(a.x + 10, a.y + 13), tc | 0xFF000000u, 2.0f);
-    ui::emblem(dl, ImVec2(a.x + 23, a.y + 8), 13);
-    ImGui::Dummy(ImVec2(32, 0));
-    ImGui::SameLine();
-    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::kStencil), "%s", scene_.players()[me].name.c_str());
-    ImGui::SameLine();
-    ImGui::TextDisabled("(Tab)");
+    const float h = std::max(160.0f, io.DisplaySize.y - y - m);
+    begin("##production", ImVec2(x, y), ImVec2(W, h));
+    drawProduction(width);
+    end();
   }
-  drawProduction(width);
-  drawOrders(width);
-  ImGui::End();
+  // The selection, bottom left.
+  {
+    begin("##selection", ImVec2(m, io.DisplaySize.y - kSelectH - m), ImVec2(kSelectW, kSelectH));
+    drawSelection(kSelectW - 16, kSelectH - 16);
+    end();
+  }
+  // The command bar, bottom centre (between the selection and the production panel).
+  {
+    const float bw = std::min(820.0f, io.DisplaySize.x - kSelectW - W - 4 * m);
+    const float left = m + kSelectW + m, right = x - m;
+    const float bx = std::max(left, left + (right - left - bw) * 0.5f);
+    const float h = 82;
+    begin("##orders", ImVec2(bx, io.DisplaySize.y - h - m), ImVec2(bw, h));
+    drawOrders(bw - 16);
+    end();
+  }
   ui::popTheme();
-  ImGui::PopStyleVar();
-  ImGui::PopStyleColor();
+}
+
+// The selection panel (9.22): one unit in full - its picture, name, health, experience, what it carries - or, for
+// several, a card per kind with how many and how hurt they are (click a card: just those).
+void Sidebar::drawSelection(float width, float height) {
+  Simulation& sim = scene_.sim();
+  Registry& reg = sim.registry();
+  scene_.pruneSelection();
+  auto& sel = scene_.selection();
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  const ImVec2 a = ImGui::GetCursorScreenPos();
+  const SpriteRenderer& r = scene_.renderer();
+  if (sel.empty()) {
+    const uint8_t me = scene_.player();
+    ui::emblem(dl, ImVec2(a.x + 30, a.y + 34), 44);
+    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 1.25f, ImVec2(a.x + 64, a.y + 14), ui::kStencil, scene_.players()[me].name.c_str());
+    dl->AddText(ImVec2(a.x + 64, a.y + 38), ui::kStencilDim, "Nothing selected");
+    dl->AddText(ImVec2(a.x + 4, a.y + height - 18), ui::kStencilDim, "Drag a box or click a unit.  Tab: next side's colours");
+    ImGui::Dummy(ImVec2(width, height));
+    return;
+  }
+  auto healthBar = [&](ImVec2 p, float w, float h, float frac) {
+    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), IM_COL32(0, 0, 0, 140), 2.0f);
+    const ImU32 c = frac > 0.6f ? ui::uiGood() : frac > 0.3f ? ui::uiMiddling() : ui::uiBad();
+    dl->AddRectFilled(p, ImVec2(p.x + w * std::clamp(frac, 0.0f, 1.0f), p.y + h), c, 2.0f);
+  };
+  if (sel.size() == 1) {
+    const Entity e = sel.front();
+    const CUnit& u = reg.get<CUnit>(e);
+    const UnitTypeDef& d = scene_.types().get(u.type);
+    // The picture on a dark card, the side's colour along its foot.
+    const ImVec2 p0 = a, p1(a.x + 112, a.y + height);
+    dl->AddRectFilledMultiColor(p0, p1, IM_COL32(44, 50, 56, 255), IM_COL32(44, 50, 56, 255), IM_COL32(16, 18, 21, 255), IM_COL32(16, 18, 21, 255));
+    dl->AddRectFilled(ImVec2(p0.x, p1.y - 3), p1, scene_.teamColor(u.owner) | 0xFF000000u);
+    drawIcon(dl, r, scene_.unitArt(u.type), ImVec2(p0.x + 4, p0.y + 6), ImVec2(104, height - 16), IM_COL32_WHITE);
+    const float tx = a.x + 122, tw = width - 122;
+    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 1.25f, ImVec2(tx, a.y), ui::kStencil, d.name.c_str());
+    const char* kind = d.isStructure() ? "Structure" : d.infantry() ? "Infantry" : d.armor >= ArmorClass::Light ? "Armour" : "Vehicle";
+    static const char* kArmour[] = {"", "soft-skinned", "light armour", "medium armour", "heavy armour", ""};
+    const int ai = std::clamp(static_cast<int>(d.armor), 0, 5);
+    std::string line = std::string(kind) + (!d.infantry() && !d.isStructure() && kArmour[ai][0] ? std::string("  -  ") + kArmour[ai] : "");
+    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.9f, ImVec2(tx, a.y + 24), ui::kStencilDim, line.c_str());
+    // Health.
+    char buf[64];
+    const float frac = static_cast<float>(u.health) / std::max(1, d.maxHealth);
+    healthBar(ImVec2(tx, a.y + 46), tw, 8, frac);
+    std::snprintf(buf, sizeof buf, "%d / %d", u.health, d.maxHealth);
+    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(tx, a.y + 56), ui::kStencilDim, buf);
+    // Experience, cover, stance.
+    float yy = a.y + 76;
+    if (const CCondition* c = reg.pool<CCondition>().tryGet(e.index); c && c->experience > 0) {
+      std::snprintf(buf, sizeof buf, "Experience %u", static_cast<unsigned>(c->experience));
+      dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(tx, yy), ui::kBrass, buf);
+      yy += 16;
+    }
+    if (!d.isStructure()) {
+      const CPosition& pos = reg.get<CPosition>(e);
+      const int cover = sim.coverAt(pos.x >> LEPTON_SHIFT, pos.y >> LEPTON_SHIFT) / (d.infantry() ? 1 : 2);
+      static const char* kStances[3] = {"Aggressive", "Holding ground", "Holding fire"};
+      std::snprintf(buf, sizeof buf, "%s%s", kStances[static_cast<int>(u.stance) % 3], cover > 0 ? "" : "  -  in the open");
+      dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(tx, yy), ui::kStencilDim, buf);
+      if (cover > 0) {
+        std::snprintf(buf, sizeof buf, "In cover %d%%", cover);
+        dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(tx + tw - ImGui::CalcTextSize(buf).x * 0.85f, yy), ui::uiGood(), buf);
+      }
+      yy += 16;
+      if (d.towed())
+        if (const CDeploy* dp = reg.pool<CDeploy>().tryGet(e.index)) {
+          static const char* kDeploy[4] = {"Limbered - sets up when it stops", "Setting up...", "Set up to fire", "Packing up..."};
+          dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(tx, yy), dp->state == CDeploy::kDeployed ? ui::uiGood() : ui::kBrass,
+                      kDeploy[dp->state & 3]);
+        }
+    }
+    ImGui::Dummy(ImVec2(width, height));
+    return;
+  }
+  // Several: a card per kind.
+  std::vector<std::pair<int, std::vector<Entity>>> kinds;
+  for (Entity e : sel) {
+    const int t = reg.get<CUnit>(e).type;
+    auto it = std::find_if(kinds.begin(), kinds.end(), [&](const auto& k) { return k.first == t; });
+    if (it == kinds.end()) kinds.push_back({t, {e}});
+    else it->second.push_back(e);
+  }
+  char head[48];
+  std::snprintf(head, sizeof head, "%zu selected", sel.size());
+  dl->AddText(ImVec2(a.x + 2, a.y), ui::kStencil, head);
+  ImGui::Dummy(ImVec2(width, 20));
+  const float cw = 62, chh = 56;
+  int col = 0;
+  for (size_t i = 0; i < kinds.size() && i < 10; ++i) {
+    const auto& [t, units] = kinds[i];
+    if (col++ % 5) ImGui::SameLine(0, 4);
+    ImGui::PushID(t);
+    const ImVec2 p0 = ImGui::GetCursorScreenPos();
+    const bool clicked = ImGui::InvisibleButton("##kind", ImVec2(cw, chh));
+    const bool hovered = ImGui::IsItemHovered();
+    const ImVec2 p1(p0.x + cw, p0.y + chh);
+    dl->AddRectFilledMultiColor(p0, p1, hovered ? IM_COL32(62, 70, 76, 255) : IM_COL32(40, 45, 50, 255),
+                                hovered ? IM_COL32(62, 70, 76, 255) : IM_COL32(40, 45, 50, 255), IM_COL32(16, 18, 21, 255), IM_COL32(16, 18, 21, 255));
+    drawIcon(dl, r, scene_.unitArt(t), ImVec2(p0.x + 2, p0.y + 2), ImVec2(cw - 4, chh - 14), IM_COL32_WHITE);
+    int hp = 0, mx = 0;
+    for (Entity e : units) {
+      hp += reg.get<CUnit>(e).health;
+      mx += scene_.types().get(t).maxHealth;
+    }
+    healthBar(ImVec2(p0.x + 3, p1.y - 7), cw - 6, 4, static_cast<float>(hp) / std::max(1, mx));
+    char n[12];
+    std::snprintf(n, sizeof n, "%zu", units.size());
+    dl->AddText(ImVec2(p1.x - ImGui::CalcTextSize(n).x - 4, p0.y + 2), ui::kStencil, n);
+    if (hovered) ImGui::SetTooltip("%s x%zu (click: select only these)", scene_.types().get(t).name.c_str(), units.size());
+    if (clicked) {
+      const std::vector<Entity> only = units;
+      sel = only;
+    }
+    ImGui::PopID();
+  }
 }
 
 }  // namespace legion
