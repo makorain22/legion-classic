@@ -125,9 +125,13 @@ void main() {
   vec4 c[8];
   float hb[8];
   float top = 0.0;
+  // Each layer is also sampled at a second, larger scale, turned, and the two mixed by a slow noise (9.22): the
+  // repeat of the texture disappears.
+  vec2 uv2 = mat2(0.83, -0.56, 0.56, 0.83) * uv * 0.37 + vec2(0.31, 0.17);
+  float swap = smoothstep(0.30, 0.70, texture(uMacro, vTile / 41.0 + vec2(0.7, 0.3)).g);
   for (int i = 0; i < 8; ++i) {
     if (w[i] > 0.004) {
-      c[i] = texture(uLayers, vec3(uv, float(i)));
+      c[i] = mix(texture(uLayers, vec3(uv, float(i))), texture(uLayers, vec3(uv2, float(i))), swap * 0.55);
       hb[i] = w[i] + c[i].a * 0.45;
     } else {
       c[i] = vec4(0.0);
@@ -370,7 +374,7 @@ bool TerrainRenderer::init(std::string& error) {
   if (!board3D_.compile(kBoardVertex, kBoardFragment, error)) return false;
   if (!depth3D_.compile(k3DVertex, kDepthFragment, error)) return false;
 
-  const GroundTextureSet tex = makeGroundTextures(512);
+  const GroundTextureSet tex = makeGroundTextures(1024);  // 9.22: was 512; relief baked in
   layers_.create(tex.layers);
   macro_.create(tex.macro, {true, true, true});
 

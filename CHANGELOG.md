@@ -39,6 +39,13 @@
   clutter**: woods with room between the trees and far fewer lone trees (a
   256 map now holds about as many props as a 128 jungle did), trees drawn a
   size smaller.
+- **Part 6 - ground textures.** Remade at 1024 (twice the detail) with
+  relief: every layer has a height field and is lit from the upper left, so
+  stones, ruts and clods stand up. Grass is drawn blade by blade, with clover
+  and a few wild flowers; dirt has pebbles and dried cracks; roads have two
+  worn ruts and a grassy crown; mud is churned with standing water; rock has
+  facets, moss and lichen; snow lies in drifts. The ground mixes each texture
+  with a larger, turned copy of itself, so the repeat no longer shows.
 
 ## 0.9.10 (Milestone 9.21: the Mission Maker)
 
