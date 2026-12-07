@@ -1024,6 +1024,8 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
     }
 
   // --- Woods, hedges and rocks ---------------------------------------------
+  // 9.22: thinner than before - woods with room between the trees, far fewer lone trees in the fields - so the
+  // battlefield reads at a glance (and bigger maps stay quick).
   auto nearRoad = [&](int x, int y) { return roadAt(x + 0.5f, y + 0.5f) < 3.0f; };
   const int32_t fs = plan.forestShift;
   for (int y = 1; y < H - 1; ++y)
@@ -1049,31 +1051,31 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
         continue;
       }
       if (winter) {
-        const uint32_t chance = forest > 690 ? 65 : (forest > 610 ? 16 : 1);
-        if (rng.below(100) >= chance) continue;
-        if (chance <= 16 && rng.below(100) < 12) {  // felled timber at the forest's edge
+        const uint32_t chance = forest > 690 ? 44 : (forest > 610 ? 9 : 1);
+        if (rng.below(100) >= chance || (chance == 1 && rng.below(2))) continue;
+        if (chance <= 9 && rng.below(100) < 14) {  // felled timber at the forest's edge
           put(rng.below(2) ? PropKind::Logs : PropKind::Stump, 3);
           continue;
         }
         put(pick < 72 ? PropKind::SnowPine : pick < 88 ? PropKind::DeadTree : PropKind::Rock, pick < 88 ? 4 : 3);
       } else if (desert) {
         // Palms crowd the water; scrub and sandstone elsewhere.
-        const uint32_t chance = nearWater ? 26 : (forest > 700 ? 6 : 1);
-        if (rng.below(100) >= chance) continue;
+        const uint32_t chance = nearWater ? 18 : (forest > 700 ? 4 : 1);
+        if (rng.below(100) >= chance || (chance == 1 && rng.below(2))) continue;
         if (nearWater) put(pick < 70 ? PropKind::Palm : PropKind::Scrub, 4);
         else put(pick < 55 ? PropKind::Scrub : pick < 85 ? PropKind::SandRock : PropKind::DeadTree, pick < 55 ? 4 : 3);
       } else if (tropical) {
         // Palms line the beaches (9.18); under the canopy, undergrowth that hides men; reeds and dead wood in the swamps.
         const float sh = shoreAt(x + 0.5f, y + 0.5f);
         if (sh < 9.0f) {
-          if (rng.below(100) < 34) put(pick < 80 ? PropKind::Palm : PropKind::Bush, 4);
+          if (rng.below(100) < 24) put(pick < 80 ? PropKind::Palm : PropKind::Bush, 4);
           continue;
         }
         if (nearWater && t.waterDepth > -24) {
-          if (rng.below(100) < 30) put(pick < 45 ? PropKind::Undergrowth : pick < 75 ? PropKind::Bush : PropKind::DeadTree, 4);
+          if (rng.below(100) < 20) put(pick < 45 ? PropKind::Undergrowth : pick < 75 ? PropKind::Bush : PropKind::DeadTree, 4);
           continue;
         }
-        const uint32_t chance = forest > 640 ? 85 : (forest > 540 ? 38 : 5);
+        const uint32_t chance = forest > 640 ? 58 : (forest > 540 ? 22 : 3);
         if (rng.below(100) >= chance) continue;
         put(pick < 50 ? PropKind::JungleTree : pick < 68 ? PropKind::Palm : pick < 90 ? PropKind::Undergrowth : PropKind::Bush, 4);
       } else if (urban) {
@@ -1086,17 +1088,17 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
           else if (r < 7) put(PropKind::Crates, 4);
           continue;
         }
-        const uint32_t chance = forest > 700 ? 14 : 2;
+        const uint32_t chance = forest > 700 ? 9 : 1;
         if (rng.below(100) >= chance) continue;
         put(pick < 40 ? PropKind::Tree : pick < 70 ? PropKind::DeadTree : PropKind::Debris, 4);
       } else {
-        const uint32_t chance = forest > 700 ? 70 : (forest > 620 ? 18 : 1);
+        const uint32_t chance = forest > 700 ? 46 : (forest > 620 ? 10 : 1);
         if (rng.below(1000) < (layout == MapLayout::Steppe ? 9u : 4u) && forest < 560) {  // haystacks out in the fields
           put(PropKind::Haystack, 3);
           continue;
         }
-        if (rng.below(100) >= chance) continue;
-        if (chance == 18 && pick < 8) {  // woodcutting at the forest's edge
+        if (rng.below(100) >= chance || (chance == 1 && rng.below(2))) continue;  // lone trees: half as many again
+        if (chance == 10 && pick < 10) {  // woodcutting at the forest's edge
           put(pick < 4 ? PropKind::Stump : PropKind::Logs, 3);
           continue;
         }

@@ -21,9 +21,10 @@ struct SizeChoice {
   const char* name;
   int w, h;
 };
-const SizeChoice kSizes[] = {{"Small, 96 x 96", 96, 96},     {"Medium, 128 x 128", 128, 128}, {"Large, 192 x 192", 192, 192},
-                             {"Huge, 256 x 256", 256, 256},  {"Long, 96 x 224 (an advance)", 96, 224},
-                             {"Wide, 224 x 128 (a broad front)", 224, 128}};
+// 9.22: a standard map is 256 tiles a side now (was 128).
+const SizeChoice kSizes[] = {{"Small, 128 x 128", 128, 128}, {"Medium, 192 x 192", 192, 192}, {"Standard, 256 x 256", 256, 256},
+                             {"Large, 384 x 384", 384, 384}, {"Long, 128 x 320 (an advance)", 128, 320},
+                             {"Wide, 320 x 192 (a broad front)", 320, 192}};
 constexpr int kSizeCount = static_cast<int>(sizeof kSizes / sizeof kSizes[0]);
 const char* const kStepNames[4] = {"Kind of mission", "Map", "Sides", "Name"};
 }  // namespace

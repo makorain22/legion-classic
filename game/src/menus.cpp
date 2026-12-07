@@ -399,9 +399,9 @@ void Menus::drawSkirmish() {
       }
   }
   ImGui::BeginDisabled(!setup_.mapFile.empty());
-  static const char* sizes[] = {"64 x 64 (small)", "128 x 128", "192 x 192", "256 x 256 (large)", "512 x 512 (huge)"};
-  static const int sizeValues[] = {64, 128, 192, 256, 512};
-  int sizeIndex = 1;
+  static const char* sizes[] = {"128 x 128 (small)", "192 x 192", "256 x 256 (standard)", "384 x 384 (large)", "512 x 512 (huge)"};
+  static const int sizeValues[] = {128, 192, 256, 384, 512};
+  int sizeIndex = 2;
   for (int i = 0; i < 5; ++i)
     if (sizeValues[i] == setup_.mapSize) sizeIndex = i;
   ImGui::SetNextItemWidth(200);
@@ -823,6 +823,8 @@ void Menus::drawSettings() {
         changed |= ImGui::Combo("Range circles (T)", &st.rangeRings, ringNames, 3);
       }
       changed |= ImGui::Checkbox("Atmosphere: period colour grading and a vignette", &st.atmosphere);
+      changed |= ImGui::Checkbox("Gameboard: the map as a model on a war-room table", &st.boardEdge);
+      if (ImGui::IsItemHovered()) ImGui::SetTooltip("Off: past the edge of the map the ground carries on, flat.");
       changed |= ImGui::Checkbox("3D battlefield (off: the classic 2D view)", &st.view3D);
       if (st.view3D) scene_.drawGraphicsSettings();
       changed |= ImGui::Checkbox("Use the Blitzkrieg art pack when installed (restart to apply)", &st.artPack);
@@ -1232,9 +1234,9 @@ void Menus::drawLobby() {
   // Left: the map and the sides (the leader's to change).
   ImGui::BeginChild("##lobbysetup", ImVec2(430, 330), false);
   ImGui::BeginDisabled(!leader);
-  static const char* sizes[] = {"64 x 64 (small)", "128 x 128", "192 x 192", "256 x 256 (large)"};
-  static const int sizeValues[] = {64, 128, 192, 256};
-  int sizeIndex = 1;
+  static const char* sizes[] = {"128 x 128 (small)", "192 x 192", "256 x 256 (standard)", "384 x 384 (large)"};
+  static const int sizeValues[] = {128, 192, 256, 384};
+  int sizeIndex = 2;
   for (int i = 0; i < 4; ++i)
     if (sizeValues[i] == setup.mapSize) sizeIndex = i;
   ImGui::SetNextItemWidth(200);

@@ -96,7 +96,7 @@ void Editor::makerDemo(int kind, int trigger) {
   if (!mk_) mk_ = std::make_unique<Maker>();
   mk_->wizKind = std::clamp(kind, 0, static_cast<int>(MissionKind::Count) - 1);
   mk_->wizMapSource = 0;
-  mk_->wizSize = 1;
+  mk_->wizSize = 2;
   mk_->wizBiome = 0;
   mk_->wizLayout = -1;
   mk_->wizSeed = 1944;

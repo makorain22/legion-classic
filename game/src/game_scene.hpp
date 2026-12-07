@@ -52,7 +52,7 @@ class RulesEditor;
 
 // A skirmish as set up in the menu.
 struct SkirmishSetup {
-  int mapSize = 128;
+  int mapSize = 256;  // 9.22: was 128 (the command line's --ai-battle keeps 128, for the balance bench)
   uint64_t seed = 1940;
   int biome = 0;
   int layout = -1;      // MapLayout, or -1: the seed picks
@@ -432,6 +432,7 @@ class GameScene final : public pioneer::Scene {
     float pitch = 0, roll = 0;
     float blend = 0;  // 3D: tiles of ground creeping up its foot
     uint32_t silhouette = 0;  // 3D: RGBA8 shape shown where something hides it (units; 9.22)
+    float scale = 1.0f;       // 3D: model size on top of its own (trees a little smaller; 9.22)
   };
 
   pioneer::Vec2i mouseWorldLeptons() const;

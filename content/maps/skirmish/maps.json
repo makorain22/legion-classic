@@ -6,49 +6,49 @@
    "description": "A slow river down the middle, crossed by a bridge and a ford, and a mill town on the bank.",
    "file": "river_valley.lmap",
    "name": "Orel Valley",
-   "size": 128
+   "size": 256
   },
   {
    "biome": "temperate",
    "description": "A river between the sides, crossed by a bridge and two fords, all of them in range of the other bank.",
    "file": "front_line.lmap",
    "name": "The Narew Line",
-   "size": 128
+   "size": 256
   },
   {
    "biome": "temperate",
    "description": "Where two rivers meet: a fight for the tongue of land between them.",
    "file": "confluence.lmap",
    "name": "Two Waters",
-   "size": 128
+   "size": 256
   },
   {
    "biome": "winter",
    "description": "Lakes and narrow land between them; every causeway matters.",
    "file": "lakeland.lmap",
    "name": "Masurian Lakes",
-   "size": 128
+   "size": 256
   },
   {
    "biome": "temperate",
    "description": "A market town where two roads cross, open fields all round.",
    "file": "crossroads.lmap",
    "name": "Kursk Crossroads",
-   "size": 128
+   "size": 256
   },
   {
    "biome": "temperate",
    "description": "High ground across the middle, crossed at passes.",
    "file": "ridge.lmap",
    "name": "Point 112",
-   "size": 128
+   "size": 256
   },
   {
    "biome": "temperate",
    "description": "Shallow pools men can wade and causeway roads for the tanks.",
    "file": "marshes.lmap",
    "name": "Pripet Marshes",
-   "size": 128
+   "size": 256
   },
   {
    "biome": "winter",
@@ -62,14 +62,14 @@
    "description": "Open steppe cut by dry gullies: tank country.",
    "file": "steppe.lmap",
    "name": "Kalmyk Steppe",
-   "size": 160
+   "size": 256
   },
   {
    "biome": "temperate",
    "description": "Deep forest, few roads, close fighting.",
    "file": "forest.lmap",
    "name": "Hürtgen",
-   "size": 128
+   "size": 256
   },
   {
    "biome": "winter",
@@ -83,35 +83,35 @@
    "description": "Two rivers and a ruined industrial town between them.",
    "file": "twin_rivers.lmap",
    "name": "Rhine and Ruhr",
-   "size": 128
+   "size": 256
   },
   {
    "biome": "tropical",
    "description": "A ring of coral round a lagoon: reef flats to wade, a causeway across, nowhere to hide but the palms.",
    "file": "atoll.lmap",
    "name": "Betio Atoll",
-   "size": 128
+   "size": 192
   },
   {
    "biome": "tropical",
    "description": "A jungle island ringed by beaches; the sea on every side, the fight for the high ground in the middle.",
    "file": "island.lmap",
    "name": "Peleliu",
-   "size": 128
+   "size": 192
   },
   {
    "biome": "tropical",
    "description": "The sea along the west, beaches and palm groves, then jungle, swamp and hills inland.",
    "file": "beachhead.lmap",
    "name": "Guadalcanal",
-   "size": 160
+   "size": 256
   },
   {
    "biome": "tropical",
    "description": "Deep jungle and swamp, a river and a few tracks: close fighting in the green.",
    "file": "jungle.lmap",
    "name": "Bougainville",
-   "size": 128
+   "size": 256
   }
  ]
 }

@@ -172,6 +172,81 @@ void main() {
 }
 )";
 
+// The gameboard (9.22): the map's cut sides, its frame and the table it stands on. aExtra: the material (0 earth
+// wall, 1 water wall, 2 frame top, 3 frame side, 4 table); aSlope: the face's normal.
+const char* kBoardVertex = R"(#version 330 core
+layout(location = 0) in vec2 aScreen;
+layout(location = 1) in vec2 aTile;
+layout(location = 2) in float aZ;
+layout(location = 3) in float aExtra;
+layout(location = 4) in vec3 aSlope;
+uniform mat4 uViewProj;
+out vec3 vWorld;
+out vec3 vNormal;
+flat out int vMat;
+void main() {
+  vWorld = vec3(aTile, aZ);
+  gl_Position = uViewProj * vec4(vWorld, 1.0);
+  vNormal = aSlope;
+  vMat = int(aExtra + 0.5);
+}
+)";
+
+const char* kBoardFragment = R"(#version 330 core
+in vec3 vWorld;
+in vec3 vNormal;
+flat in int vMat;
+uniform vec3 uLight;
+uniform float uDirect;
+uniform vec3 uTint;
+uniform float uSat;
+uniform sampler2D uMacro;
+uniform vec2 uMapSize;
+uniform float uBase;
+uniform vec3 uRoom;
+uniform vec3 uEarth;   // the biome's soil, for the cut sides
+out vec4 fragColor;
+void main() {
+  vec3 n = normalize(vNormal);
+  float grain = texture(uMacro, vWorld.xy / 23.0 + vWorld.z * 0.07).r;
+  vec3 col;
+  if (vMat == 0) {
+    // Cut earth in layers: topsoil, then clay and gravel bands, darker towards the table.
+    float h = vWorld.z - uBase;
+    float band = fract(h * 1.7 + grain * 0.6);
+    col = mix(uEarth * 0.62, uEarth * 1.05, smoothstep(0.15, 0.55, band) - smoothstep(0.75, 0.95, band) * 0.5);
+    col *= 0.70 + 0.30 * clamp(h / 3.0, 0.0, 1.0);
+  } else if (vMat == 1) {
+    // Water seen through the board's glass side.
+    col = mix(vec3(0.10, 0.20, 0.24), vec3(0.20, 0.34, 0.36), grain);
+  } else if (vMat == 2 || vMat == 3) {
+    // The frame: dark walnut along its length, a brass line along the inner edge of the top.
+    vec2 along = abs(n.x) > 0.5 ? vWorld.yz : (vMat == 2 ? vec2(vWorld.x, vWorld.y) : vWorld.xz);
+    float g = texture(uMacro, vec2(along.x * 0.04, along.y * 2.3)).g;
+    col = mix(vec3(0.16, 0.09, 0.05), vec3(0.30, 0.18, 0.10), g);
+    if (vMat == 2) {
+      float inner = min(min(vWorld.x, uMapSize.x - vWorld.x), min(vWorld.y, uMapSize.y - vWorld.y));
+      float dist = -inner;  // tiles out from the map's edge
+      if (dist > 0.18 && dist < 0.34) col = vec3(0.62, 0.48, 0.22);
+    }
+  } else {
+    // The table: dark steel-blue, a faint chart grid near the board, the room's dark beyond.
+    vec2 out2 = max(vec2(0.0), max(-vWorld.xy, vWorld.xy - uMapSize));
+    float d = length(out2);
+    col = mix(vec3(0.10, 0.12, 0.13), vec3(0.16, 0.17, 0.18), grain);
+    vec2 gp = abs(fract(vWorld.xy / 4.0) - 0.5);
+    float line = 1.0 - smoothstep(0.47, 0.49, max(gp.x, gp.y));
+    col += vec3(0.05, 0.06, 0.06) * (1.0 - line) * (1.0 - smoothstep(6.0, 40.0, d));
+    col = mix(col, uRoom, smoothstep(14.0, 120.0, d));
+  }
+  float lambert = max(0.0, dot(n, uLight));
+  float lit = lambert * uDirect + (1.0 - uDirect) * 0.62;
+  col *= 0.50 + 0.62 * lit;
+  col = mix(vec3(dot(col, vec3(0.30, 0.59, 0.11))), col, uSat) * uTint;
+  fragColor = vec4(col, 1.0);
+}
+)";
+
 const char* kWaterFragment = R"(#version 330 core
 in vec2 vTile;
 in float vExtra;  // depth in height units (64 per tile)
@@ -292,6 +367,7 @@ bool TerrainRenderer::init(std::string& error) {
   if (!waterShader_.compile(kCommonVertex, kWaterFragment, error)) return false;
   if (!terrain3D_.compile(k3DVertex, kTerrainFragment, error)) return false;
   if (!water3D_.compile(k3DVertex, kWaterFragment, error)) return false;
+  if (!board3D_.compile(kBoardVertex, kBoardFragment, error)) return false;
   if (!depth3D_.compile(k3DVertex, kDepthFragment, error)) return false;
 
   const GroundTextureSet tex = makeGroundTextures(512);
@@ -459,10 +535,98 @@ void TerrainRenderer::update() {
 // The 3D view can look past the edge of the map: the ground carries on, flat
 // at the height of the edge, wearing the edge's ground textures (the splat and
 // fog lookups clamp there).
+void TerrainRenderer::setBoardEdge(bool on) {
+  if (board_ == on) return;
+  board_ = on;
+  if (map_) buildSkirt();
+}
+
+void TerrainRenderer::roomColour(float out[3]) {
+  out[0] = 0.035f;
+  out[1] = 0.040f;
+  out[2] = 0.045f;
+}
+
 void TerrainRenderer::buildSkirt() {
   const Map& m = *map_;
   const int W = m.width(), H = m.height();
   constexpr float kReach = 160.0f;
+  if (board_) {
+    // The gameboard: the map's sides cut straight down to a table a little below its lowest point, a frame round
+    // its foot, the table out to the far distance.
+    const float water = static_cast<float>(m.waterLevel()) / HEIGHT_UNITS_PER_TILE;
+    float lo = water > 0 ? water : 1e9f;
+    for (int y = 0; y <= H; ++y)
+      for (int x = 0; x <= W; ++x)
+        if (x == 0 || y == 0 || x == W || y == H) lo = std::min(lo, static_cast<float>(m.corner(x, y)) / HEIGHT_UNITS_PER_TILE);
+    const float base = lo - 0.9f, frameW = 1.3f, lip = 0.10f, bevel = 0.14f;
+    boardBase_ = base;
+    std::vector<Vertex> v;
+    auto vert = [](float x, float y, float z, float mat, float nx, float ny, float nz) {
+      Vertex r{0, 0, x, y, z, mat};
+      r.dx = nx;
+      r.dy = ny;
+      r.lit = nz;
+      return r;
+    };
+    auto quad = [&](Vertex a, Vertex b, Vertex c, Vertex d) { v.insert(v.end(), {a, b, c, a, c, d}); };
+    auto ground = [&](int x, int y) { return static_cast<float>(m.corner(x, y)) / HEIGHT_UNITS_PER_TILE; };
+    auto top = [&](int x, int y) { return std::max(ground(x, y), water) + lip; };  // the frame's inner edge
+    const float tb = base - 0.02f;
+    // A frame round the board at the height of its edge (a board's rim, not a tray's wall): a lip over the cut
+    // ground, a bevelled top a frame's width wide, and a thick wooden side down to the table. One stretch between
+    // map corners (x0, y0) and (x1, y1), its outside towards (nx, ny).
+    auto stretch = [&](int x0, int y0, int x1, int y1, float nx, float ny) {
+      const float t0 = top(x0, y0), t1 = top(x1, y1);
+      const float ox = nx * frameW, oy = ny * frameW;
+      const float bz = 0.93f;  // the bevel tilts the top a little outward
+      // The lip: from the frame's inner edge down to the ground (or the water) at the board's edge.
+      quad(vert(x0, y0, t0, 3, -nx, -ny, 0), vert(x1, y1, t1, 3, -nx, -ny, 0), vert(x1, y1, std::max(ground(x1, y1), water), 3, -nx, -ny, 0),
+           vert(x0, y0, std::max(ground(x0, y0), water), 3, -nx, -ny, 0));
+      // The top, falling a little outward.
+      quad(vert(x0, y0, t0, 2, nx * 0.36f, ny * 0.36f, bz), vert(x1, y1, t1, 2, nx * 0.36f, ny * 0.36f, bz),
+           vert(x1 + ox, y1 + oy, t1 - bevel, 2, nx * 0.36f, ny * 0.36f, bz), vert(x0 + ox, y0 + oy, t0 - bevel, 2, nx * 0.36f, ny * 0.36f, bz));
+      // The outer side down to the table.
+      quad(vert(x0 + ox, y0 + oy, t0 - bevel, 3, nx, ny, 0), vert(x1 + ox, y1 + oy, t1 - bevel, 3, nx, ny, 0),
+           vert(x1 + ox, y1 + oy, tb, 3, nx, ny, 0), vert(x0 + ox, y0 + oy, tb, 3, nx, ny, 0));
+    };
+    for (int x = 0; x < W; ++x) {
+      stretch(x + 1, 0, x, 0, 0, -1);
+      stretch(x, H, x + 1, H, 0, 1);
+    }
+    for (int y = 0; y < H; ++y) {
+      stretch(0, y, 0, y + 1, -1, 0);
+      stretch(W, y + 1, W, y, 1, 0);
+    }
+    // The four corners: a square of top at the corner's height and its two outer sides.
+    const int cs[4][2] = {{0, 0}, {W, 0}, {0, H}, {W, H}};
+    for (const auto& c : cs) {
+      const float sx = c[0] == 0 ? -1.0f : 1.0f, sy = c[1] == 0 ? -1.0f : 1.0f;
+      const float t = top(c[0], c[1]) - bevel, x = static_cast<float>(c[0]), y = static_cast<float>(c[1]);
+      const float X = x + sx * frameW, Y = y + sy * frameW;
+      quad(vert(x, y, t + bevel, 2, 0, 0, 1), vert(X, y, t, 2, 0, 0, 1), vert(X, Y, t, 2, 0, 0, 1), vert(x, Y, t, 2, 0, 0, 1));
+      quad(vert(X, y, t, 3, sx, 0, 0), vert(X, Y, t, 3, sx, 0, 0), vert(X, Y, tb, 3, sx, 0, 0), vert(X, y, tb, 3, sx, 0, 0));
+      quad(vert(x, Y, t, 3, 0, sy, 0), vert(X, Y, t, 3, 0, sy, 0), vert(X, Y, tb, 3, 0, sy, 0), vert(x, Y, tb, 3, 0, sy, 0));
+    }
+    const float fw = static_cast<float>(W), fh = static_cast<float>(H), o = frameW;
+    // The table, from the frame out.
+    const float r = kReach;
+    quad(vert(-r, -r, tb, 4, 0, 0, 1), vert(fw + r, -r, tb, 4, 0, 0, 1), vert(fw + r, -o, tb, 4, 0, 0, 1), vert(-r, -o, tb, 4, 0, 0, 1));
+    quad(vert(-r, fh + o, tb, 4, 0, 0, 1), vert(fw + r, fh + o, tb, 4, 0, 0, 1), vert(fw + r, fh + r, tb, 4, 0, 0, 1),
+         vert(-r, fh + r, tb, 4, 0, 0, 1));
+    quad(vert(-r, -o, tb, 4, 0, 0, 1), vert(-o, -o, tb, 4, 0, 0, 1), vert(-o, fh + o, tb, 4, 0, 0, 1), vert(-r, fh + o, tb, 4, 0, 0, 1));
+    quad(vert(fw + o, -o, tb, 4, 0, 0, 1), vert(fw + r, -o, tb, 4, 0, 0, 1), vert(fw + r, fh + o, tb, 4, 0, 0, 1),
+         vert(fw + o, fh + o, tb, 4, 0, 0, 1));
+    if (!skirtVao_) {
+      glGenVertexArrays(1, &skirtVao_);
+      glGenBuffers(1, &skirtVbo_);
+      setupVao(skirtVao_, skirtVbo_, 0);
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, skirtVbo_);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(v.size() * sizeof(Vertex)), v.data(), GL_STATIC_DRAW);
+    skirtVerts_ = static_cast<GLsizei>(v.size());
+    return;
+  }
   auto hc = [&](int x, int y) {
     return std::max<float>(m.corner(std::clamp(x, 0, W), std::clamp(y, 0, H)), m.waterLevel()) / HEIGHT_UNITS_PER_TILE;
   };
@@ -719,7 +883,26 @@ void TerrainRenderer::draw3D(const Camera& cam, float timeSeconds, const ShadowM
     glDrawElements(GL_TRIANGLES, indexCount_, GL_UNSIGNED_SHORT, nullptr);
     ++drawn_;
   }
-  if (skirtVerts_) {
+  if (skirtVerts_ && board_) {
+    board3D_.use();
+    glUniformMatrix4fv(board3D_.uniform("uViewProj"), 1, GL_FALSE, vp.m);
+    glUniform3f(board3D_.uniform("uLight"), sun_.x, sun_.y, sun_.z);
+    glUniform1f(board3D_.uniform("uDirect"), direct_);
+    glUniform3f(board3D_.uniform("uTint"), light.tint[0] * tint_[0], light.tint[1] * tint_[1], light.tint[2] * tint_[2]);
+    glUniform1f(board3D_.uniform("uSat"), light.saturation * tintSat_);
+    glUniform1i(board3D_.uniform("uMacro"), 3);
+    glUniform2f(board3D_.uniform("uMapSize"), static_cast<float>(map_->width()), static_cast<float>(map_->height()));
+    glUniform1f(board3D_.uniform("uBase"), boardBase_);
+    float room[3];
+    roomColour(room);
+    glUniform3f(board3D_.uniform("uRoom"), room[0], room[1], room[2]);
+    static const float kEarth[5][3] = {{0.40f, 0.30f, 0.20f}, {0.36f, 0.30f, 0.26f}, {0.60f, 0.48f, 0.32f},
+                                       {0.38f, 0.26f, 0.17f}, {0.36f, 0.33f, 0.30f}};
+    const float* e = kEarth[static_cast<int>(map_->biome) % 5];
+    glUniform3f(board3D_.uniform("uEarth"), e[0], e[1], e[2]);
+    glBindVertexArray(skirtVao_);
+    glDrawArrays(GL_TRIANGLES, 0, skirtVerts_);
+  } else if (skirtVerts_) {
     glBindVertexArray(skirtVao_);
     glDrawArrays(GL_TRIANGLES, 0, skirtVerts_);
   }

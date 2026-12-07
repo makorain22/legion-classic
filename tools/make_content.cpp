@@ -523,7 +523,8 @@ bool showcase(Builder& b, const std::string& out) {
 }
 
 // ---------------------------------------------------------------------------
-// Skirmish maps: one for every landscape, villages placed, named.
+// Skirmish maps: one for every landscape, villages placed, named. 9.22: 256 tiles a side (islands 192), the
+// thinner woods of the new generator.
 // ---------------------------------------------------------------------------
 struct SkirmishMap {
   const char* file;
@@ -536,35 +537,35 @@ struct SkirmishMap {
 };
 const SkirmishMap kSkirmish[] = {
     {"river_valley", "Orel Valley", "A slow river down the middle, crossed by a bridge and a ford, and a mill town on the bank.", Biome::Temperate,
-     MapLayout::RiverValley, 128, 2101},
+     MapLayout::RiverValley, 256, 2101},
     {"front_line", "The Narew Line", "A river between the sides, crossed by a bridge and two fords, all of them in range of the other bank.",
-     Biome::Temperate, MapLayout::FrontLine, 128, 2102},
+     Biome::Temperate, MapLayout::FrontLine, 256, 2102},
     {"confluence", "Two Waters", "Where two rivers meet: a fight for the tongue of land between them.", Biome::Temperate,
-     MapLayout::Confluence, 128, 2103},
+     MapLayout::Confluence, 256, 2103},
     {"lakeland", "Masurian Lakes", "Lakes and narrow land between them; every causeway matters.", Biome::Winter,
-     MapLayout::Lakeland, 128, 2104},
+     MapLayout::Lakeland, 256, 2104},
     {"crossroads", "Kursk Crossroads", "A market town where two roads cross, open fields all round.", Biome::Temperate,
-     MapLayout::Crossroads, 128, 2105},
-    {"ridge", "Point 112", "High ground across the middle, crossed at passes.", Biome::Temperate, MapLayout::Ridge, 128, 2106},
+     MapLayout::Crossroads, 256, 2105},
+    {"ridge", "Point 112", "High ground across the middle, crossed at passes.", Biome::Temperate, MapLayout::Ridge, 256, 2106},
     {"marshes", "Pripet Marshes", "Shallow pools men can wade and causeway roads for the tanks.", Biome::Temperate,
-     MapLayout::Marshes, 128, 2107},
+     MapLayout::Marshes, 256, 2107},
     {"great_lake", "Lake Ilmen", "A great frozen lake in the middle: fight round it.", Biome::Winter, MapLayout::GreatLake, 160,
      2108},
-    {"steppe", "Kalmyk Steppe", "Open steppe cut by dry gullies: tank country.", Biome::Desert, MapLayout::Steppe, 160, 2109},
-    {"forest", "Hürtgen", "Deep forest, few roads, close fighting.", Biome::Temperate, MapLayout::Forest, 128, 2110},
+    {"steppe", "Kalmyk Steppe", "Open steppe cut by dry gullies: tank country.", Biome::Desert, MapLayout::Steppe, 256, 2109},
+    {"forest", "Hürtgen", "Deep forest, few roads, close fighting.", Biome::Temperate, MapLayout::Forest, 256, 2110},
     {"hill_country", "Ardennes Heights", "Rolling hills and wooded valleys in the snow.", Biome::Winter, MapLayout::HillCountry,
      128, 2111},
     {"twin_rivers", "Rhine and Ruhr", "Two rivers and a ruined industrial town between them.", Biome::Urban,
-     MapLayout::TwinRivers, 128, 2112},
+     MapLayout::TwinRivers, 256, 2112},
     // The Pacific (9.18).
     {"atoll", "Betio Atoll", "A ring of coral round a lagoon: reef flats to wade, a causeway across, nowhere to hide but the palms.",
-     Biome::Tropical, MapLayout::Atoll, 128, 2113},
+     Biome::Tropical, MapLayout::Atoll, 192, 2113},
     {"island", "Peleliu", "A jungle island ringed by beaches; the sea on every side, the fight for the high ground in the middle.",
-     Biome::Tropical, MapLayout::Island, 128, 2114},
+     Biome::Tropical, MapLayout::Island, 192, 2114},
     {"beachhead", "Guadalcanal", "The sea along the west, beaches and palm groves, then jungle, swamp and hills inland.",
-     Biome::Tropical, MapLayout::Beachhead, 160, 2115},
+     Biome::Tropical, MapLayout::Beachhead, 256, 2115},
     {"jungle", "Bougainville", "Deep jungle and swamp, a river and a few tracks: close fighting in the green.", Biome::Tropical,
-     MapLayout::Forest, 128, 2116},
+     MapLayout::Forest, 256, 2116},
 };
 
 // Hand-placed hamlets in the contested middle of a skirmish map: something to

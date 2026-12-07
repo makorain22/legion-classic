@@ -186,6 +186,7 @@ void GameScene::queueItems3D() {
     in.roll = d.roll;
     in.blend = d.blend;
     in.silhouette = d.silhouette;
+    in.scale = d.scale;
     meshes_.add(mesh, in);
   }
 }
@@ -338,7 +339,14 @@ void GameScene::render3D() {
   // Without the pipeline the sky takes the light here (with it, the light pass does).
   const float skyLight[3] = {piped ? 1.0f : look_.light[0] * look_.exposure, piped ? 1.0f : look_.light[1] * look_.exposure,
                              piped ? 1.0f : look_.light[2] * look_.exposure};
-  glClearColor(sky[0] * 0.5f * skyLight[0], sky[1] * 0.5f * skyLight[1], sky[2] * 0.5f * skyLight[2], 1.0f);
+  terrain_.setBoardEdge(settings_.boardEdge);
+  if (settings_.boardEdge) {  // the dark of the war room round the table (9.22)
+    float room[3];
+    TerrainRenderer::roomColour(room);
+    glClearColor(room[0] * skyLight[0], room[1] * skyLight[1], room[2] * skyLight[2], 1.0f);
+  } else {
+    glClearColor(sky[0] * 0.5f * skyLight[0], sky[1] * 0.5f * skyLight[1], sky[2] * 0.5f * skyLight[2], 1.0f);
+  }
   glClearDepth(1.0);
   glDepthMask(GL_TRUE);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);

@@ -2585,6 +2585,16 @@ void GameScene::drawUnits(const RectF& view) {
     drawList_.push_back({iso::depthKey(p.x, p.y), order++, variants[p.variant % variants.size()], s.x, s.y, kWhite, tint,
                          static_cast<float>(p.x), static_cast<float>(p.y), ph});
     drawList_.back().blend = 0.06f;  // grass round the trunk or stone
+    // Trees a size smaller (9.22): the woods read as woods without swallowing what stands among them.
+    switch (p.kind) {
+      case PropKind::Tree:
+      case PropKind::Pine:
+      case PropKind::SnowPine:
+      case PropKind::Palm:
+      case PropKind::JungleTree:
+      case PropKind::DeadTree: drawList_.back().scale = 0.82f; break;
+      default: break;
+    }
   }
   // Logistics points: a fenced compound with crates and fuel drums, a gate in
   // front; the office of whoever takes it goes up inside.

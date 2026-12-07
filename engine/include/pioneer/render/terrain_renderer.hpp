@@ -81,6 +81,13 @@ class TerrainRenderer {
   // Fog brightness at a tile as currently drawn: 0 = unexplored, 255 = visible.
   uint8_t fogAt(int tx, int ty) const;
 
+  // Past the edge of the map (9.22): a gameboard - the map a raised model on a war-room table, its sides cut
+  // earth, a wooden frame round its foot, the table fading into a dark room (true, the default), or the old way,
+  // the ground carrying on flat (false). The room's colour is what the game should clear to.
+  void setBoardEdge(bool on);
+  bool boardEdge() const { return board_; }
+  static void roomColour(float out[3]);
+
   size_t chunksDrawnLastFrame() const { return drawn_; }
   size_t chunkCount() const { return chunks_.size(); }
 
@@ -92,6 +99,9 @@ class TerrainRenderer {
   std::vector<int> rebuilt_;
   GLuint skirtVao_ = 0, skirtVbo_ = 0;
   GLsizei skirtVerts_ = 0;
+  bool board_ = true;
+  float boardBase_ = 0;  // height of the table, tiles
+  gl::Shader board3D_;
   void uploadSplat(int sx0, int sy0, int sx1, int sy1);
 
   const Map* map_ = nullptr;

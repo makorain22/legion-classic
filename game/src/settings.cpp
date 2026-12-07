@@ -133,6 +133,7 @@ bool Settings::load(const std::string& path) {
   artPack = j.value("artPack", artPack);
   showEnemyCards = j.value("showEnemyCards", showEnemyCards);
   atmosphere = j.value("atmosphere", atmosphere);
+  boardEdge = j.value("boardEdge", boardEdge);
   view3D = j.value("view3D", view3D);
   shadows = j.value("shadows", shadows);
   if (j.contains("sound") && j["sound"].is_object()) {
@@ -197,6 +198,7 @@ bool Settings::save(const std::string& path) const {
   j["artPack"] = artPack;
   j["showEnemyCards"] = showEnemyCards;
   j["atmosphere"] = atmosphere;
+  j["boardEdge"] = boardEdge;
   j["view3D"] = view3D;
   j["shadows"] = shadows;
   j["sound"] = {{"master", volMaster}, {"effects", volEffects}, {"voices", volVoices},

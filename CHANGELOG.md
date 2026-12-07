@@ -29,6 +29,16 @@
   three tiles (spreading over several rather than crowding one), vehicles
   within two. Units on Hold, guns, flamethrowers, scouts and men inside stay
   where they are.
+- **Part 5 - maps.** **The gameboard**: past the edge of the map, the map is
+  a model on a war-room table - a walnut frame with a brass line at the
+  height of its edge, a thick wooden side down to a dark table with a faint
+  chart grid, fading into the room (Options > Graphics, "Gameboard"; off, the
+  ground carries on as before). **Bigger maps**: skirmishes, the Mission
+  Maker's wizard and the editor start at 256 x 256 (128 is "small"; 384 is
+  new); the 16 skirmish maps are remade at 256 (the islands 192). **Less
+  clutter**: woods with room between the trees and far fewer lone trees (a
+  256 map now holds about as many props as a 128 jungle did), trees drawn a
+  size smaller.
 
 ## 0.9.10 (Milestone 9.21: the Mission Maker)
 

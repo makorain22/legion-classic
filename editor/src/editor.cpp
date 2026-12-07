@@ -780,7 +780,7 @@ void Editor::drawNewMapDialog() {
   }
   ImGui::SetNextWindowPos(ImGui::GetIO().DisplaySize * 0.5f, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
   if (!ImGui::BeginPopupModal("New map", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
-  static const char* kSizeNames[] = {"64 x 64 (skirmish)", "128 x 128", "256 x 256", "512 x 512 (huge)",
+  static const char* kSizeNames[] = {"64 x 64 (tiny)", "128 x 128 (small)", "256 x 256 (standard)", "512 x 512 (huge)",
                                      "1024 x 1024 (experimental)"};
   ImGui::BeginDisabled(newCustom_);
   ImGui::Combo("Size", &newSizeIndex_, kSizeNames, 5);

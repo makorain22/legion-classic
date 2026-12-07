@@ -62,6 +62,7 @@ struct Settings {
   bool atmosphere = true;      // colour grading and a vignette over the battlefield
   bool view3D = true;          // the 3D battlefield (false: the classic 2D sprite view)
   bool shadows = true;         // 3D: the sun's shadows
+  bool boardEdge = true;       // 3D: past the map's edge, a gameboard on a war-room table (else the ground carries on; 9.22)
   // Graphics quality (render/graphics.hpp). "auto": not chosen yet, the game
   // picks a preset for this machine at the next start and writes it here.
   std::string graphicsPreset = "auto";

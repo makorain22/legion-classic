@@ -300,7 +300,7 @@ class Editor {
   } heal_;
 
   bool showNew_ = false, showOpen_ = false, showSaveAs_ = false;
-  int newSizeIndex_ = 1;
+  int newSizeIndex_ = 2;  // 256 x 256 (9.22)
   bool newCustom_ = false;   // width and height of your own (long maps for missions)
   int newW_ = 128, newH_ = 320;
   int newTerrain_ = 1;

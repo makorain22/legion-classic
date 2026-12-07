@@ -99,7 +99,7 @@ struct Editor::Maker {
   int wizStep = 0;
   int wizKind = static_cast<int>(MissionKind::Attack);
   int wizMapSource = 0;  // 0 generate, 1 a skirmish map, 2 one of your maps
-  int wizSize = 1;       // index into the size list
+  int wizSize = 2;       // index into the size list (2: standard, 256)
   int wizBiome = 0;
   int wizLayout = -1;
   int wizSeed = 1944;
