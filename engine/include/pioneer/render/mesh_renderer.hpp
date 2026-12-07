@@ -80,6 +80,8 @@ class MeshRenderer {
     grade_[2] = b;
     grade_[3] = saturation;
   }
+  // 9.22: bevelled voxel edges, highlights on steel and glass, a rim light (true by default).
+  void setPolish(bool on) { polish_ = on; }
   // Draws everything queued since clear(). Depth test and depth writes on.
   void draw(const Camera& cam, const ShadowMap* shadow);
   // The queued models into a depth-only target (the sun's shadow map).
@@ -135,6 +137,7 @@ class MeshRenderer {
   float grade_[4] = {1, 1, 1, 1};
   Vec3f sun_ = sunDirection();
   float direct_ = 1.0f;
+  bool polish_ = true;
   size_t drawnInstances_ = 0, drawnTriangles_ = 0;
 };
 

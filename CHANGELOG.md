@@ -46,6 +46,14 @@
   worn ruts and a grassy crown; mud is churned with standing water; rock has
   facets, moss and lichen; snow lies in drifts. The ground mixes each texture
   with a larger, turned copy of itself, so the repeat no longer shows.
+- **Part 7 - unit models, first pass (shading).** Every voxel model (units,
+  buildings, props) is lit with more care: a fine bevel on each voxel's edges
+  (fading out when zoomed far out; not on leaves, where it made canopies look
+  tiled), a sun highlight on steel, tracks, glass and lamps, and a cool rim
+  light that stands units off the ground. Options can turn it off
+  (`MeshRenderer::setPolish`). Polishing the models themselves, army by army,
+  is still to come. The new sand texture's ripples were too long and read as
+  smearing; they are shorter and softer now, with fine grains.
 - **Part 9 - the interface, first new iteration.** The sidebar is gone: the
   battlefield has the whole screen, with floating dark-glass panels - supplies
   and power top right with the minimap under them, production down the right

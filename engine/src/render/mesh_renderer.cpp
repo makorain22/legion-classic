@@ -89,6 +89,8 @@ uniform float uTexScale;
 uniform vec3 uTint;
 uniform float uSat;
 uniform vec4 uGrade;
+uniform vec3 uForward;    // the view direction (silhouettes pull along it; here: rim light and highlights, 9.22)
+uniform float uPolish;    // 9.22: 1 bevels, highlights and rim light; 0 the plain look
 uniform sampler2DShadow uShadowMap;
 uniform mat4 uShadowMat;
 uniform float uShadowOn;
@@ -158,6 +160,32 @@ void main() {
     float reach = vBlend * (0.45 + 1.1 * n);
     float k = 1.0 - smoothstep(reach * 0.55, reach, vLocalZ);
     if (k > 0.0) col = mix(col, groundColour(vWorld.xy) * (0.62 + 0.4 * lit), k * 0.9);
+  }
+  if (uPolish > 0.5) {
+    // 9.22 polish. A fine bevel on every voxel's edges, the face a touch lighter towards its middle - faded out
+    // where a voxel covers too few pixels to show it.
+    vec3 nrm = meshNormal(vInfo.x);
+    vec3 f = fract(vModel);
+    vec2 uvf = abs(nrm.x) > 0.5 ? f.yz : abs(nrm.y) > 0.5 ? f.xz : f.xy;
+    float edge = min(min(uvf.x, 1.0 - uvf.x), min(uvf.y, 1.0 - uvf.y));
+    float px = max(fwidth(vModel.x), max(fwidth(vModel.y), fwidth(vModel.z)));
+    float show = 1.0 - smoothstep(0.18, 0.45, px);
+    // Not on leaves and needles (21-25 leaf/pine, 29 bush, 72-73 palm, 78-80 jungle, 97 foliage): the bevel turns a
+    // round canopy into tiles.
+    uint pv = vInfo.w;
+    bool leafy = (pv >= 21u && pv <= 25u) || pv == 29u || pv == 72u || pv == 73u || (pv >= 78u && pv <= 80u) || pv == 97u;
+    if (!leafy) col *= mix(1.0, 0.90 + 0.12 * smoothstep(0.0, 0.16, edge), show);
+    // Steel, tracks, glass and lamps catch the sun.
+    vec3 n = normalize(vNormal);
+    uint pal = vInfo.w;
+    if ((pal >= 10u && pal <= 13u) || pal == 17u || pal == 18u || (pal >= 4u && pal <= 6u)) {
+      vec3 h = normalize(uLight - uForward);
+      float k = (pal >= 4u && pal <= 6u) ? 0.10 : pal == 17u ? 0.55 : 0.30;  // painted plate dull, glass bright
+      col += vec3(1.0, 0.97, 0.90) * pow(max(dot(n, h), 0.0), pal == 17u ? 48.0 : 22.0) * k * sun * uDirect;
+    }
+    // A cool rim light on the edges facing away from the eye: units stand off the ground.
+    float rim = pow(1.0 - max(dot(n, -uForward), 0.0), 3.0);
+    col += vec3(0.55, 0.62, 0.70) * rim * 0.10;
   }
   col *= vTint.rgb;
   col = mix(vec3(dot(col, vec3(0.30, 0.59, 0.11))), col, uGrade.a) * uGrade.rgb;
@@ -432,6 +460,12 @@ void MeshRenderer::draw(const Camera& cam, const ShadowMap* shadow) {
   glUniform3f(shader_.uniform("uLight"), sun_.x, sun_.y, sun_.z);
   glUniform1f(shader_.uniform("uDirect"), direct_);
   glUniform4f(shader_.uniform("uGrade"), grade_[0], grade_[1], grade_[2], grade_[3]);
+  {
+    const Vec3f f = cam.forward();
+    glUniform3f(shader_.uniform("uForward"), f.x, f.y, f.z);
+    glUniform1f(shader_.uniform("uPull"), 0.0f);
+    glUniform1f(shader_.uniform("uPolish"), polish_ ? 1.0f : 0.0f);
+  }
   // Every sampler keeps its own unit, used or not (two sampler types on one unit is an error).
   glUniform1i(shader_.uniform("uLayers"), 8);
   glUniform1i(shader_.uniform("uSplat0"), 9);

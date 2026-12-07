@@ -187,10 +187,12 @@ Image makeLayer(Layer layer, int size) {
           break;
         }
         case Layer::Sand: {
-          const float ripple = TileNoise{seed + 31}.value(u + mid * 0.04f, v, 6, 72);
-          c = ramp(st.dark, st.mid, st.light, t * 0.7f + 0.15f);
-          c = scale(c, 0.93f + ripple * 0.12f);
-          height = 0.2f + big * 0.2f + ripple * 0.18f;
+          // Soft wind ripples, short and wavering (a long stretch read as smearing), and fine grains.
+          const float ripple = TileNoise{seed + 31}.value(u + mid * 0.08f, v + big * 0.05f, 14, 40);
+          const float speck = (hash2(x, y, seed + 33) & 255) / 255.0f;
+          c = ramp(st.dark, st.mid, st.light, t * 0.7f + 0.15f + (speck - 0.5f) * 0.10f);
+          c = scale(c, 0.96f + ripple * 0.06f);
+          height = 0.2f + big * 0.2f + ripple * 0.10f;
           break;
         }
         case Layer::Rock: {
