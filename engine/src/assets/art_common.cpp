@@ -3,8 +3,11 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <thread>
+#include <vector>
 
 #include "pioneer/core/jobs.hpp"
 #include "pioneer/core/rng.hpp"
@@ -219,7 +222,39 @@ void speckle(VoxelModel& m, uint8_t from, uint8_t a, uint8_t b, uint32_t seed, i
 }
 
 void weather(VoxelModel& m, uint8_t from, uint8_t dark, uint8_t light, uint32_t seed, int pd, int pl) {
-  speckle(m, from, dark, light, seed, pd, pl);
+  // 9.22 (7b): weathering that follows the walls - rain streaks running down
+  // (noise stretched in height) and broad stains - with only a little grain,
+  // in the same shares as before. Salt-and-pepper voxels made concrete and
+  // brick look like television static at game zoom.
+  struct Cell {
+    int x, y, z;
+    float d, l;
+  };
+  std::vector<Cell> cells;
+  for (int z = 0; z < m.sizeZ(); ++z)
+    for (int y = 0; y < m.sizeY(); ++y)
+      for (int x = 0; x < m.sizeX(); ++x) {
+        if (m.get(x, y, z) != from) continue;
+        const float grain = static_cast<float>(hash32(static_cast<uint32_t>((z * 97 + y) * 131 + x) ^ seed) % 1000) / 1000.0f;
+        const float streak = noise3(x * 0.30f, y * 0.30f, z * 0.07f, seed + 3);
+        const float stain = noise3(x * 0.11f, y * 0.11f, z * 0.11f, seed + 7);
+        cells.push_back({x, y, z, streak * 0.55f + stain * 0.3f + grain * 0.15f,
+                         noise3(x * 0.16f, y * 0.16f, z * 0.12f, seed + 11) * 0.8f + grain * 0.2f});
+      }
+  if (cells.empty()) return;
+  auto cut = [&](float Cell::*key, int pct) {  // the value above which pct % of the cells lie
+    std::vector<float> v;
+    v.reserve(cells.size());
+    for (const Cell& c : cells) v.push_back(c.*key);
+    const size_t k = std::min(v.size() - 1, v.size() * static_cast<size_t>(100 - std::clamp(pct, 0, 100)) / 100);
+    std::nth_element(v.begin(), v.begin() + static_cast<std::ptrdiff_t>(k), v.end());
+    return pct <= 0 ? 2.0f : v[k];
+  };
+  const float td = cut(&Cell::d, pd), tl = cut(&Cell::l, pl);
+  for (const Cell& c : cells) {
+    if (c.d >= td) m.set(c.x, c.y, c.z, dark);
+    else if (c.l >= tl) m.set(c.x, c.y, c.z, light);
+  }
 }
 
 void cylinder(VoxelModel& m, float cx, float cy, float r, int z0, int z1, uint8_t c) {
@@ -342,6 +377,9 @@ bool solid(const VoxelModel& m, int x, int y, int z) { return m.get(x, y, z) != 
 }  // namespace
 
 void camouflage(VoxelModel& m, const FactionLook& look, uint32_t seed, float s) {
+  // 9.22 (7b): broad, clean-edged patches. Fine noise made every model read as
+  // confetti at game zoom; a small second octave keeps the edges from being blobs.
+  s *= 0.7f;
   for (int z = 0; z < m.sizeZ(); ++z)
     for (int y = 0; y < m.sizeY(); ++y)
       for (int x = 0; x < m.sizeX(); ++x) {
@@ -350,56 +388,61 @@ void camouflage(VoxelModel& m, const FactionLook& look, uint32_t seed, float s) 
         const bool dark = c == BASE_DARK;
         if (look.camo) {
           // Wavy bands: stretched noise, stripes running up the sides.
-          const float n = noise3(x * s * 0.7f, y * s, z * s * 1.6f, seed) * 0.75f +
-                          noise3(x * s * 2.3f, y * s * 2.3f, z * s * 2.3f, seed + 31) * 0.25f;
+          const float n = noise3(x * s * 0.7f, y * s, z * s * 1.4f, seed) * 0.88f +
+                          noise3(x * s * 2.0f, y * s * 2.0f, z * s * 2.0f, seed + 31) * 0.12f;
           if (n > 0.60f) m.set(x, y, z, dark ? CAMO_A_DARK : CAMO_A);
-          else if (n < 0.35f) m.set(x, y, z, dark ? CAMO_B_DARK : CAMO_B);
+          else if (n < 0.36f) m.set(x, y, z, dark ? CAMO_B_DARK : CAMO_B);
         } else {
-          // Plain paint, unevenly faded and touched up.
-          const float n = noise3(x * s * 0.6f, y * s * 0.6f, z * s * 0.6f, seed);
-          if (n > 0.76f) m.set(x, y, z, dark ? CAMO_A_DARK : CAMO_A);
-          else if (n < 0.18f) m.set(x, y, z, CAMO_B);
+          // Plain paint, unevenly faded and touched up: large soft patches only.
+          const float n = noise3(x * s * 0.45f, y * s * 0.45f, z * s * 0.45f, seed);
+          if (n > 0.74f) m.set(x, y, z, dark ? CAMO_A_DARK : CAMO_A);
+          else if (n < 0.22f) m.set(x, y, z, dark ? CAMO_B_DARK : CAMO_B);
         }
       }
 }
 
 void grime(VoxelModel& m, uint32_t seed, int mudHeight, float amount) {
+  // 9.22 (7b): weathering in patches that follow the surface (noise), not single
+  // voxels picked at random, which salted every hull with tan and grey dots.
   const VoxelModel src = m;
   for (int z = 0; z < m.sizeZ(); ++z)
     for (int y = 0; y < m.sizeY(); ++y)
       for (int x = 0; x < m.sizeX(); ++x) {
         const uint8_t c = src.get(x, y, z);
         if (!c || c == TEAM || c == TEAM_DARK || c == TEAM_LIGHT || c == GLASS || c == LAMP || c == SKIN || c == SKIN_TAN ||
-            c == MARK_WHITE || c == MARK_BLACK || c == MARK_RED || c == MARK_BLUE)
+            c == MARK_WHITE || c == MARK_BLACK || c == MARK_RED || c == MARK_BLUE || c == MARK_YELLOW)
           continue;
         const uint32_t h = hash32(static_cast<uint32_t>((z * 211 + y) * 157 + x) ^ seed) % 1000;
         const bool openTop = !solid(src, x, y, z + 1);
         const bool openSide = !solid(src, x + 1, y, z) || !solid(src, x - 1, y, z) || !solid(src, x, y + 1, z) ||
                               !solid(src, x, y - 1, z);
-        // Mud: thick on the running gear, splashed up the lower hull.
+        // Mud: thick on the running gear, splashed up the lower hull in tongues.
         if (z < mudHeight) {
           const float t = 1.0f - static_cast<float>(z) / mudHeight;
-          const float n = noise3(x * 0.33f, y * 0.33f, z * 0.45f, seed + 5);
-          const float v = n * 0.7f + t * 0.75f * amount;
-          if (v > 0.78f) {
-            m.set(x, y, z, (v > 0.95f || h < 300) ? MUD_DARK : MUD);
+          const float n = noise3(x * 0.22f, y * 0.22f, z * 0.30f, seed + 5);
+          const float v = n * 0.6f + t * 0.7f * amount;
+          if (v > 0.80f) {
+            m.set(x, y, z, (v > 0.98f || noise3(x * 0.4f, y * 0.4f, z * 0.4f, seed + 6) > 0.62f) ? MUD_DARK : MUD);
             continue;
           }
         }
         if (!hullMaterial(c)) continue;
-        // Dust settles on the top faces.
-        if (openTop && h < 450 * amount && noise3(x * 0.25f, y * 0.25f, z * 0.25f, seed + 9) > 0.62f) {
+        // Dust settles on the top faces, in drifts.
+        if (openTop && noise3(x * 0.16f, y * 0.16f, z * 0.16f, seed + 9) > 0.79f - 0.05f * (amount - 1.0f)) {
           m.set(x, y, z, DUST);
           continue;
         }
-        // Chipped paint on exposed edges.
-        if (openTop && openSide && h > 1000 - 90 * amount) {
+        // Chipped paint, here and there on exposed edges.
+        if (openTop && openSide && h > 1000 - 18 * amount) {
           m.set(x, y, z, CHIP);
           continue;
         }
         // Faded and patched paint.
-        if (c == BASE && h > 900) m.set(x, y, z, BASE_LIGHT);
-        else if (c == BASE && h > 820) m.set(x, y, z, BASE_DARK);
+        if (c == BASE) {
+          const float n = noise3(x * 0.2f, y * 0.2f, z * 0.2f, seed + 13);
+          if (n > 0.76f) m.set(x, y, z, BASE_LIGHT);
+          else if (n < 0.2f) m.set(x, y, z, BASE_DARK);
+        }
       }
 }
 
@@ -577,6 +620,31 @@ void BakeQueue::run() {
   base_ = static_cast<int>(ab_.count());
 }
 
+void dumpModel(const std::string& name, const FactionLook& look, const VoxelModel& body, const VoxelModel* turret,
+               float pivotX, float pivotY, const VoxelPalette& pal) {
+  const char* dir = std::getenv("PIONEER_DUMP_VOXELS");
+  if (!dir || !*dir) return;
+  const std::string path = std::string(dir) + "/" + name + "@" + look.id + ".vxl";
+  FILE* f = std::fopen(path.c_str(), "wb");
+  if (!f) return;
+  auto put = [&](const VoxelModel& m) {
+    const int32_t d[3] = {m.sizeX(), m.sizeY(), m.sizeZ()};
+    std::fwrite(d, sizeof d, 1, f);
+    for (int z = 0; z < m.sizeZ(); ++z)
+      for (int y = 0; y < m.sizeY(); ++y)
+        for (int x = 0; x < m.sizeX(); ++x) {
+          const uint8_t c = m.get(x, y, z);
+          std::fwrite(&c, 1, 1, f);
+        }
+  };
+  put(body);
+  put(turret ? *turret : VoxelModel());
+  const float pv[2] = {pivotX, pivotY};
+  std::fwrite(pv, sizeof pv, 1, f);
+  for (const Rgba& c : pal.color) std::fwrite(&c, 4, 1, f);
+  std::fclose(f);
+}
+
 void addUnit(BakeQueue& q, SpriteCatalog& cat, const std::string& name, UnitBuilder make, int animFrames,
              CorpseBuilder corpse, float voxelTiles, bool common) {
   for (const FactionLook& look : looks()) {
@@ -604,7 +672,10 @@ void addUnit(BakeQueue& q, SpriteCatalog& cat, const std::string& name, UnitBuil
         const int idx = q.push(um.body, pal, o, &whole);
         if (a == 0 && f == 0) art.body.first = idx;
       }
-      if (a == 0) first = std::move(um);
+      if (a == 0) {
+        dumpModel(name, look, um.body, um.hasTurret() ? &um.turret : nullptr, um.pivotX, um.pivotY, pal);
+        first = std::move(um);
+      }
     }
     if (first.hasTurret()) {
       art.hasTurret = true;

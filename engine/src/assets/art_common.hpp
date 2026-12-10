@@ -221,6 +221,12 @@ class BakeQueue {
   std::deque<VoxelPalette> palettes_;
 };
 
+// Development aid (9.22): when PIONEER_DUMP_VOXELS names a folder, every unit and
+// building model built is written there as <name>@<look>.vxl (sizes, cells, the
+// turret and its pivot, the palette) for model sheets (tools/art/model_sheet.py).
+void dumpModel(const std::string& name, const FactionLook& look, const VoxelModel& body, const VoxelModel* turret,
+               float pivotX, float pivotY, const VoxelPalette& pal);
+
 // Queues a unit in 16 facings for each faction look. `common`: every look
 // gets it; otherwise only the looks whose armies use it (wantedArt).
 void addUnit(BakeQueue& q, SpriteCatalog& cat, const std::string& name, UnitBuilder make, int animFrames,

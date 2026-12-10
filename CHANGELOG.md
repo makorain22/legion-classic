@@ -54,6 +54,16 @@
   (`MeshRenderer::setPolish`). Polishing the models themselves, army by army,
   is still to come. The new sand texture's ripples were too long and read as
   smearing; they are shorter and softer now, with fine grains.
+- **Part 7b - models.** Every vehicle's paint is redone: camouflage in broad,
+  clean-edged patches, plain paint fading in large soft patches, dust in
+  drifts on the top faces, mud in tongues up the running gear and only the
+  odd chipped edge (until now each voxel was weathered on its own, and every
+  hull read as confetti at game zoom). Concrete, brick and plaster weather in
+  rain streaks and stains instead of single dark and light voxels. **Damaged
+  vehicles smoke**: below half strength a thin smoke rises from the engine
+  deck, thicker as they get worse (enemies only while seen). Model sheets for
+  checking models: run with `PIONEER_DUMP_VOXELS=<folder>` and
+  `tools/art/model_sheet.py`.
 - **Part 8 - sounds.** Everything that was still synthesised is now a real
   recording: the call-ins' fighters and bombers flying over (a Bf 109, a P-47,
   an Fw 190, a Lancaster, a B-24), falling bombs, flak, naval guns, the

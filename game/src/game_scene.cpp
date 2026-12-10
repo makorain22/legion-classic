@@ -2223,6 +2223,21 @@ void GameScene::drawStructureEffects(float dt) {
     if (!watching(p.x, p.y)) continue;
     fx_.emitDamage({p.x, p.y}, d.footW, 1.0f - hp, dt);
   }
+  // Damaged vehicles (9.22, 7b): a thin smoke from the engine deck below half
+  // strength, thicker as they get worse. Enemies only while seen.
+  auto& units = reg.pool<CUnit>();
+  for (uint32_t e : units.entities()) {
+    if (structs.has(e)) continue;
+    const CUnit& u = units.get(e);
+    const UnitTypeDef& d = types_.get(u.type);
+    if (d.infantry() || d.isStructure()) continue;
+    const float hp = static_cast<float>(u.health) / std::max(1, d.maxHealth);
+    if (hp > 0.5f || u.health <= 0) continue;
+    const CPosition& p = reg.pool<CPosition>().get(e);
+    if (!watching(p.x, p.y)) continue;
+    if (!sim_->allied(u.owner, player_) && !sim_->unitVisibleTo(player_, e)) continue;
+    fx_.emitDamage({p.x, p.y}, 0, (0.5f - hp) * 1.2f, dt * 0.5f);
+  }
 }
 
 void GameScene::onUpdate(float dt, float alpha) {

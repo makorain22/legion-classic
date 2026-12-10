@@ -748,6 +748,8 @@ void addStructure(AtlasBuilder& ab, SpriteCatalog& cat, const std::string& name,
     if (look.id != firstLook().id && !wantedArt(name, look.id, false)) continue;
     const VoxelPalette pal = makePalette(look);
     const VoxelModel body = make(look);
+    const VoxelModel turretModel = turret ? turret(look) : VoxelModel();
+    dumpModel(name, look, body, turret ? &turretModel : nullptr, turretModel.sizeX() / 2.0f, turretModel.sizeY() / 2.0f, pal);
     UnitArt art;
     art.body.facings = 1;
     art.body.animFrames = 1;
