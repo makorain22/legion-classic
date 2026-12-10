@@ -749,16 +749,24 @@ recognition flash on vehicles and a roundel in the interface.
      tutorial for the Mission Maker itself. **Campaign editor:** missions
      in order (or branching), briefings with a live preview, carried flags
      shown as links between missions, one-click pack export (handoff 7d).
-   - **9.22 Cutscenes and event sequences**, **9.23 Set pieces**, **9.24
+   - **9.22 Battlefield and interface revamp - done (11 Dec 2026)** (user, 7 Dec:
+     "the immediate change needed"; the in-game interface revamp, planned as
+     9.26, merged into it, and everything after moved down one). The squealing
+     "man down" cries replaced; concealment in woods removed; units seen through
+     trees, roofs and hills as solid silhouettes; towed guns that unhitch and
+     set up, long-range guns that hold their ground; cover from woods, rocks,
+     fences, craters, wrecks and reverse slopes, and idle men stepping into it;
+     the gameboard (a framed board on a war-room table, low cloud round its
+     rim), 256 maps by default; ground textures at 1024 with relief; models
+     re-painted (clean camouflage, weathering in patches) and damaged
+     vehicles smoking; every sound a recording (planes, flak, naval guns,
+     flamethrowers, SMGs, shell whistles, bullets passing, rain); a modern
+     interface of floating glass panels with an objective banner, radio
+     toasts and icons on the command bar. Balance round 16 after it.
+   - **9.23 Cutscenes and event sequences**, **9.24 Set pieces**, **9.25
      Map, assets and terrain**, (campaign finalisation when the user's packs
-     arrive), **9.25 Big scenarios** – large stand-alone battles inspired by
+     arrive), **9.26 Big scenarios** – large stand-alone battles inspired by
      great battles and long operations, with many units.
-   - **9.26 In-game interface revamp** (asked for "later" on 13 Nov; placed
-     here because seven armies, call-ins and abilities outgrow the sidebar):
-     the battle sidebar, unit cards, menus and the encyclopedia rebuilt on
-     the part 5 framework (fonts, interface size, string tables). Laid out
-     with touch in mind (user, 7 Dec: phones later), though mobile itself
-     comes after 1.0.
    - **9.27 Tuning and debugging** – always last: playtest, missions'
      difficulty, performance, bugs, documentation, unit balance checked
      again.

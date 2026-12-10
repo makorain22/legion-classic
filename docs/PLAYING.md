@@ -709,11 +709,17 @@ guns and towers are built and placed like other structures.
 - **The interface** (9.22): supplies and power top right, the minimap under
   them, production down the right; the command bar along the bottom (stance,
   formation, special orders, abilities); what you have selected bottom left -
-  click a kind there to keep just those.
+  click a kind there to keep just those. Your objective and the battle's
+  clock sit in a banner at the top (hover over it for the whole list);
+  messages arrive as radio cards on the left; every order has an icon.
 - **Cover** (9.22): woods (more at their edge), rocks, logs, crates, rubble
   and fences shelter men; vehicles get half of it, hull-down. Idle units that
   come under fire run a few paces to the best cover near by - put them on
-  *Hold* to keep them exactly where they are.
+  *Hold* to keep them exactly where they are. The battle makes its own:
+  **shell craters** from artillery and bombs (25 %, for the rest of the
+  battle) and **knocked-out vehicles** (30 % while the wreck stands). Men just
+  behind a **fold in the ground** from the enemy take 30 % less from direct
+  fire - a reverse slope. Badly damaged vehicles smoke.
 
 ### The unit bar, idle units, photo mode and the replay camera (9.15)
 
@@ -973,6 +979,11 @@ line is missing the Commonwealth and the French borrow the British ones, the
 Marines the American ones, and the Japanese are heard only in wordless cries. New sounds in 9.19: the
 slow, stuttering bursts of the Japanese Type 92, the pop of the knee mortar, and
 amtracs churning through the water.
+
+Since 9.22 every sound is a recording: the call-ins' planes, falling bombs,
+flak and naval guns, flamethrowers, submachine guns of their own, a shell's
+whistle just before it lands near you, rounds cracking past when they miss
+close by, and rain and thunder in rainy battles.
 
 ## Controls
 

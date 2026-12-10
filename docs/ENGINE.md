@@ -1874,7 +1874,7 @@ engine gained for them, all of it general:
 
 | Piece | Where | What |
 | --- | --- | --- |
-| Flame weapons | `WeaponDef::flame` (`"flame": true`) | While a flame round lands (`Simulation::burning_`, set for one `impact()`), infantry get nothing from cover, sandbags, garrisons or digging in. The game draws a jet of fire and burning ground (`battle_fx.cpp`) and plays `flame` (a synthesised sound, `tools/audio/sfx.py`). |
+| Flame weapons | `WeaponDef::flame` (`"flame": true`) | While a flame round lands (`Simulation::burning_`, set for one `impact()`), infantry get nothing from cover, sandbags, garrisons or digging in. The game draws a jet of fire and burning ground (`battle_fx.cpp`) and plays `flame` (recordings since 9.22, `tools/audio/recordings_922.py`). |
 | Escorts | `UnitTypeDef::escortRadius/escortCover` (`"escort"`), `Simulation::escortPercent()` | Friendly infantry within reach of the unit take less damage; the best escort counts. `UnitTypeRegistry::escortReach()` is the widest, so the search costs nothing in rule sets without escorts. |
 | Night sight | `UnitTypeDef::nightSight` (`"nightSight"`) | In the vision pass, a unit keeps that share of what night and weather take from its sight (integer arithmetic). |
 | Night doctrine | `AiDoctrine::night` (0-3) | Where night and weather cut sight and the light is at 75 % or less, the computer's main force goes in with 12 % less strength gathered per step. |
@@ -2026,4 +2026,14 @@ pack).
 | Ground textures | `makeGroundTextures(1024)` (a thread per layer), `makeLayer()` | Each layer: a height field and colour, then strokes (grass blades) and stones (dirt, road, rock, a few in grass and sand) stamped wrapping, then relief light from the gradient (softer on grass, snow and mud). The terrain shader mixes a second sample per layer at 0.37x, turned, by a slow noise. |
 | Interface | `game/src/sidebar.cpp` (`Sidebar::draw` floating panels, `drawSelection`, `drawOrders` as a bar), `ui_style.cpp` (glass `panel`, flat `plateButton`/`iconTab`, modern `setFaction` palette: slate + the army's "brass" as accent), `app.cpp` `applyImGuiStyle`, `menus.cpp` `menuButton` | `Sidebar::kWidth` is 0 (so `sidebarWidth()` is 0 everywhere); `kPanelW` 316, `kSelectW/H` 340 x 148, `kMargin` 10. Fonts: `content/fonts/ui-regular.ttf`/`ui-bold.ttf` are Barlow Semi Condensed (OFL). |
 | Model polish | `MeshRenderer` fragment (`uPolish`, `uForward`), `setPolish()` | Bevel from `fract(vModel)` across the face, faded by `fwidth` (gone below ~2.5 px a voxel), not on leaf/pine/bush/palm/jungle/foliage palette entries; Blinn highlight on palette 10-13 (steel, tracks), 17 (glass), 18 (lamps), weaker on 4-6 (base paint); rim light from the view direction. |
+
+## Milestone 9.22 additions (engine side)
+
+| What | Where | How |
+| --- | --- | --- |
+| Battle cover | `Simulation::battleMarks_` (section `BATT`), `addBattleMark`, `stepBattleMarks`, `battleCoverAt` | Craters (HE, splash >= 192, damage >= 100: 25 %, for good) and vehicle wrecks (30 %, `kWreckTicks`), at most `kMaxBattleMarks`; laid on `battleCover_` each tick they change; `coverAt` takes the best of works, ground and battle cover. |
+| Reverse slopes | `Simulation::reverseSlopePercent` | Ground 1-3 tiles from the target toward the shooter rising above the line of sight (+1/4 tile) and 1/3 tile above the target: 70 % damage. Direct fire only (4-13 tiles). |
+| Rim clouds | `TerrainRenderer::drawBoardClouds` | A ring from the frame 22 tiles out, 1.6 tiles above the rim; fbm noise in the shader, thin at the frame; drawn blended after the water. |
+| Paint and weathering | `camouflage`, `grime`, `weather` (`assets/art_common.cpp`) | Coherent noise instead of per-voxel hashes; `weather` keeps its shares exactly (quantile thresholds) as rain streaks and stains. |
+| Model sheets | `dumpModel`, `PIONEER_DUMP_VOXELS`, `tools/art/model_sheet.py` | Every unit and building model written as `.vxl` when the variable names a folder; the script draws them side by side. |
 
