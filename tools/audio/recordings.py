@@ -479,7 +479,8 @@ def main():
 
     def pieces(src, cuts, text):
         """One recording of several cries cut into one line each (9.22: the whole 4 s of grunts for every man
-        lost was heard as one long squeal, over and over)."""
+        lost was heard as one long squeal, over and over). The three middle cries of the take squeal at ~790 Hz, far
+        above a man's voice, and are left out (10 Dec: still heard as "a mouse dying")."""
         x = trim(highpass(load_src(src), 90), -45)[:int(4.0 * RATE)]
         out = []
         for i, (a, b) in enumerate(cuts):
@@ -583,7 +584,7 @@ def main():
         }),
         # Sounds with no words, for every side: what a man makes when he is hit.
         'battle': {'language': '', 'speaker': '', 'cues': {
-            'man_down': {'cooldown': 8, 'priority': 3, 'lines': pieces('vo_pain', [(0.0, 0.71), (0.96, 1.52), (1.71, 2.36), (2.72, 3.30), (3.59, 3.98)], '(a cry of pain)')},
+            'man_down': {'cooldown': 8, 'priority': 3, 'lines': pieces('vo_pain', [(0.0, 0.71), (3.59, 3.98)], '(a cry of pain)')},
         }},
     }
 

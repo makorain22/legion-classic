@@ -106,7 +106,7 @@ or layered with others.
 | vo_en_take_cover2 | Battle - Take cover GD | TyrantTim | [800514](https://freesound.org/people/TyrantTim/sounds/800514/) | CC0 1.0 |
 | vo_en_yes | Yes - British Male | theuncertainman | [402019](https://freesound.org/people/theuncertainman/sounds/402019/) | CC BY 4.0 |
 | vo_fr_oui | "Oui" (yes) - French Male | Iceofdoom | [575724](https://freesound.org/people/Iceofdoom/sounds/575724/) | CC BY 4.0 |
-| vo_pain_0 … vo_pain_4 (one grunt each, 9.22) | Grunts of pain by military soldiers.flac | qubodup | [166944](https://freesound.org/people/qubodup/sounds/166944/) | CC0 1.0 |
+| vo_pain_0, vo_pain_1 (one grunt each, 9.22) | Grunts of pain by military soldiers.flac | qubodup | [166944](https://freesound.org/people/qubodup/sounds/166944/) | CC0 1.0 |
 | vo_ru_comrade_commander | ComradeCommander.wav | keltar | [163158](https://freesound.org/people/keltar/sounds/163158/) | CC0 1.0 |
 | vo_ru_davai | davai.wav | bogenseeberg | [578884](https://freesound.org/people/bogenseeberg/sounds/578884/) | CC BY 3.0 |
 | vo_ru_ura | ura.wav | irontec | [175715](https://freesound.org/people/irontec/sounds/175715/) | CC0 1.0 |
