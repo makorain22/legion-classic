@@ -255,3 +255,25 @@ numbers were changed: every army is inside the band.
 
 The Soviet Union is nearest the edge (its infantry masses lost the woods'
 concealment); watch it in tuning. Japan rose from the bottom.
+
+## Round 16 (9.22): after craters, wrecks and reverse slopes
+
+The same 168 games (three seeds, both ways round) on the finished 9.22 build:
+battle cover (craters 25 %, wrecks 30 %, reverse slopes 30 % against direct
+fire) favoured the armies with the most artillery. First run: usa 0.521,
+cw 0.496, rus 0.524, fra 0.512, gbr 0.497, ger 0.508, **usmc 0.466**,
+**jpn 0.477**. Changes: Marine rifleman 9 → 8, Marine Sherman 800 → 760;
+Japanese MG team 38 → 35, Chi-Ha 620 → 590; Soviet Katyusha 1200 → 1260,
+American artillery 1150 → 1210. That put France at 0.524; Somua 650 → 680,
+French MG team 38 → 40 (its 42 games run again).
+
+| Army | Score |
+| --- | --- |
+| United States | 0.513 |
+| France | 0.511 |
+| Japan | 0.504 |
+| Britain | 0.500 |
+| US Marines | 0.500 |
+| Soviet Union | 0.494 |
+| Commonwealth | 0.489 |
+| Germany | 0.489 |

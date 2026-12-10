@@ -715,7 +715,7 @@
       "weapons": [
         "rocket_salvo"
       ],
-      "cost": 1200,
+      "cost": 1260,
       "buildTime": 22,
       "builtAt": "factory",
       "requires": [
@@ -1536,7 +1536,7 @@
       "weapons": [
         "howitzer_105"
       ],
-      "cost": 1150,
+      "cost": 1210,
       "description": "A 105 mm howitzer on the Sherman's running gear, with the pulpit machine gun. Keeps up with the armour and fires all day."
     },
     {
@@ -1921,7 +1921,7 @@
       "weapons": [
         "fm_24_29"
       ],
-      "cost": 38,
+      "cost": 40,
       "requires": [],
       "name": "FM 24/29 Team",
       "description": "The French light machine gun and its loader: light, accurate, it keeps up with the section."
@@ -1970,7 +1970,7 @@
       ],
       "speed": 22,
       "health": 300,
-      "cost": 650,
+      "cost": 680,
       "buildTime": 14,
       "aiWeight": 2,
       "requires": [
@@ -2120,7 +2120,7 @@
       ],
       "speed": 8,
       "health": 115,
-      "cost": 38,
+      "cost": 35,
       "name": "Type 92 Machine-Gun Team",
       "description": "The heavy Type 92 on its tripod - slow-firing, steady and accurate, with a range that reaches across a jungle clearing."
     },
@@ -2266,7 +2266,7 @@
       ],
       "speed": 24,
       "health": 330,
-      "cost": 620,
+      "cost": 590,
       "buildTime": 17,
       "name": "Type 97 Chi-Ha",
       "description": "The Shinhoto Chi-Ha with the high-velocity 47 mm: the army's main tank, riveted and thinly armoured but able to hurt a Stuart or a Sherman from the side."
@@ -2344,7 +2344,7 @@
       "faction": "usmc",
       "requires": [],
       "health": 110,
-      "cost": 9,
+      "cost": 8,
       "name": "Marine Rifleman",
       "description": "A Marine with the Garand, his helmet in its camouflage cover: trained for the beach and the jungle, and for going forward under fire."
     },
@@ -2512,7 +2512,7 @@
       ],
       "name": "M4A2 Sherman",
       "description": "The Marines' Sherman: diesel, wading trunks for the run in, and planks bolted to the sides against mines and charges planted by hand.",
-      "cost": 800
+      "cost": 760
     },
     {
       "id": "usmc_zippo",

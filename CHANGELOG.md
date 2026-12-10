@@ -71,6 +71,10 @@
   ground from the shooter takes 30 % less from direct fire (a reverse slope).
   Craters and wrecks are kept in saves and replays. **Low cloud drifts round
   the gameboard's rim**, over the table just outside the frame.
+- **Balance round 16** (after craters, wrecks and reverse slopes, 168
+  games): Marine rifleman 9 → 8, Marine Sherman 800 → 760; Japanese MG team
+  38 → 35, Chi-Ha 620 → 590; Katyusha 1200 → 1260, American artillery 1150 →
+  1210; Somua 650 → 680, French MG team 38 → 40. All eight armies 0.489-0.513.
 - **Part 8 - sounds.** Everything that was still synthesised is now a real
   recording: the call-ins' fighters and bombers flying over (a Bf 109, a P-47,
   an Fw 190, a Lancaster, a B-24), falling bombs, flak, naval guns, the
