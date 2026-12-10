@@ -5,22 +5,26 @@ sounds, the ambience and the voices are field recordings under free licences.
 
 ## Battle sounds, ambience and voices (`rec/`)
 
-Cut, cleaned and levelled by `tools/audio/recordings.py` from field
+Cut, cleaned and levelled by `tools/audio/recordings.py` (and, since 9.22,
+`tools/audio/recordings_922.py`) from field
 recordings on [Freesound](https://freesound.org), each **CC0 1.0** (public
 domain) or **CC BY** (credit to its author). Every recording, its author,
 link and licence: **[RECORDINGS.md](RECORDINGS.md)**. That list is the credit
 the CC BY licences ask for; keep it with the game.
 
-## Interface sounds and synthesised effects (`sfx/`)
+## Interface sounds (`rec/ui/`)
 
-The interface sounds (`sfx/ui_*.ogg`), the call-ins' planes, flak, bombs and
-naval guns (9.14), the flamethrower (`sfx/flame_*.ogg`, 9.17), and the Type 92
-machine gun, the knee mortar and an amtrac in the water (`sfx/hmg_slow_*.ogg`,
-`sfx/mortar_light_*.ogg`, `sfx/amphibian_water.ogg`, 9.19) are
-synthesised from scratch by `tools/audio/sfx.py` (shaped noise, swept tones,
-inharmonic partials). No recordings or samples are used. Released under
-**CC0 1.0** (public domain dedication). (Until part 7 of Milestone 9.13 the
-battle's sounds were synthesised the same way.)
+From Kenney's **Interface Sounds** (https://kenney.nl/assets/interface-sounds),
+**CC0 1.0** (public domain). Which file is which: the end of
+[RECORDINGS.md](RECORDINGS.md).
+
+## Synthesised effects
+
+Until 9.22 the interface sounds, the call-ins' planes, flak, bombs and naval
+guns, the flamethrower, the Type 92 and the knee mortar and the amtrac in the
+water were synthesised by `tools/audio/sfx.py` (CC0). They are recordings
+now (`tools/audio/recordings_922.py`); the script is kept, but the game ships
+none of its sounds.
 
 ## Music (`music/`)
 

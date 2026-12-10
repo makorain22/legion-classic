@@ -21,3 +21,11 @@ The field recordings (`content/audio/rec/`, voices included) are made by
 `recordings.py` from a folder of Freesound downloads with a `manifest.json`;
 `content/audio/RECORDINGS_WANTED.md` lists the voice lines still missing for
 the Commonwealth, France, Japan and the Marines (9.19), and how to add them.
+
+The 9.22 pass (`recordings_922.py`) replaced the last synthesised sounds and
+added `smg`, `shell_incoming`, `bullet_whiz`, `rain` and `storm`; it reads its
+own folder (`manifest.json`, the recordings, Kenney's Interface Sounds under
+`kenney/interface-sounds/`) and changes only those events. Run it **after**
+`recordings.py` if both are run, since `recordings.py` rewrites the engine
+beds, the engine revs and the battle ambience. It keeps the levels it matched
+in `levels.json`, so it can be run again.

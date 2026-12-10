@@ -54,6 +54,20 @@
   (`MeshRenderer::setPolish`). Polishing the models themselves, army by army,
   is still to come. The new sand texture's ripples were too long and read as
   smearing; they are shorter and softer now, with fine grains.
+- **Part 8 - sounds.** Everything that was still synthesised is now a real
+  recording: the call-ins' fighters and bombers flying over (a Bf 109, a P-47,
+  an Fw 190, a Lancaster, a B-24), falling bombs, flak, naval guns, the
+  flamethrowers, Japan's Type 92 (a Maxim and other slow heavy guns), the knee
+  mortar and the amtrac in the water. **New sounds:** submachine guns have
+  their own (a PPSh, an MP40, an MP38; the Owen and the Type 100 use it); a
+  shell from far off **whistles down just before it lands** near the camera;
+  rounds that miss close by **crack and whizz past** now and then; **rain**
+  falls in rainy battles and a **storm** rumbles with thunder. New engine
+  loops (a Sherman with a T-26's tracks, an old army truck), four more engine
+  revs, and a new far-off battle under the fighting away from the camera. The
+  interface sounds are Kenney's Interface Sounds. All recordings are CC0 or
+  CC BY, credited in `content/audio/RECORDINGS.md`; made by
+  `tools/audio/recordings_922.py`.
 - **Part 9 - the interface, first new iteration.** The sidebar is gone: the
   battlefield has the whole screen, with floating dark-glass panels - supplies
   and power top right with the minimap under them, production down the right

@@ -390,7 +390,11 @@
    "files": [
     "rec/tank_short.ogg",
     "rec/truck_pullaway.ogg",
-    "rec/tank_driving.ogg"
+    "rec/tank_driving.ogg",
+    "rec/engine_rev_sherman.ogg",
+    "rec/engine_rev_heavy.ogg",
+    "rec/engine_rev_truck.ogg",
+    "rec/engine_rev_tracks.ogg"
    ],
    "bus": "sfx",
    "volume": 0.45,
@@ -418,7 +422,7 @@
   },
   "tank_engine": {
    "files": [
-    "rec/tank_engine.ogg"
+    "rec/tank_engine_922.ogg"
    ],
    "bus": "sfx",
    "volume": 0.42,
@@ -430,7 +434,7 @@
   },
   "truck_engine": {
    "files": [
-    "rec/truck_engine.ogg"
+    "rec/truck_engine_922.ogg"
    ],
    "bus": "sfx",
    "volume": 0.32,
@@ -466,7 +470,7 @@
   },
   "ui_click": {
    "files": [
-    "sfx/ui_click.ogg"
+    "rec/ui/ui_click.ogg"
    ],
    "bus": "ui",
    "volume": 0.45,
@@ -479,7 +483,7 @@
   },
   "ui_tab": {
    "files": [
-    "sfx/ui_tab.ogg"
+    "rec/ui/ui_tab.ogg"
    ],
    "bus": "ui",
    "volume": 0.35,
@@ -492,7 +496,7 @@
   },
   "ui_ready": {
    "files": [
-    "sfx/ui_ready.ogg"
+    "rec/ui/ui_ready.ogg"
    ],
    "bus": "ui",
    "volume": 0.5,
@@ -505,7 +509,7 @@
   },
   "ui_denied": {
    "files": [
-    "sfx/ui_denied.ogg"
+    "rec/ui/ui_denied.ogg"
    ],
    "bus": "ui",
    "volume": 0.45,
@@ -518,7 +522,7 @@
   },
   "ui_place": {
    "files": [
-    "sfx/ui_place.ogg"
+    "rec/ui/ui_place.ogg"
    ],
    "bus": "ui",
    "volume": 0.55,
@@ -531,7 +535,7 @@
   },
   "ui_sell": {
    "files": [
-    "sfx/ui_sell.ogg"
+    "rec/ui/ui_sell.ogg"
    ],
    "bus": "ui",
    "volume": 0.45,
@@ -544,7 +548,7 @@
   },
   "ui_message": {
    "files": [
-    "sfx/ui_message.ogg"
+    "rec/ui/ui_message.ogg"
    ],
    "bus": "ui",
    "volume": 0.4,
@@ -557,7 +561,7 @@
   },
   "ui_objective": {
    "files": [
-    "sfx/ui_objective.ogg"
+    "rec/ui/ui_objective.ogg"
    ],
    "bus": "ui",
    "volume": 0.55,
@@ -570,7 +574,7 @@
   },
   "ui_captured": {
    "files": [
-    "sfx/ui_captured.ogg"
+    "rec/ui/ui_captured.ogg"
    ],
    "bus": "ui",
    "volume": 0.6,
@@ -583,7 +587,7 @@
   },
   "ui_convoy": {
    "files": [
-    "sfx/ui_convoy.ogg"
+    "rec/ui/ui_convoy.ogg"
    ],
    "bus": "ui",
    "volume": 0.4,
@@ -630,8 +634,9 @@
   },
   "plane_heavy": {
    "files": [
-    "sfx/plane_heavy_0.ogg",
-    "sfx/plane_heavy_1.ogg"
+    "rec/plane_lancaster_flyover.ogg",
+    "rec/plane_lancaster.ogg",
+    "rec/plane_b24.ogg"
    ],
    "bus": "sfx",
    "volume": 0.75,
@@ -644,8 +649,9 @@
   },
   "plane_fighter": {
    "files": [
-    "sfx/plane_fighter_0.ogg",
-    "sfx/plane_fighter_1.ogg"
+    "rec/plane_bf109_flyby.ogg",
+    "rec/plane_p47_flyby.ogg",
+    "rec/plane_fw190_flyby.ogg"
    ],
    "bus": "sfx",
    "volume": 0.7,
@@ -658,8 +664,9 @@
   },
   "bomb_fall": {
    "files": [
-    "sfx/bomb_fall_0.ogg",
-    "sfx/bomb_fall_1.ogg"
+    "rec/bomb_fall_craig.ogg",
+    "rec/bomb_fall_1.ogg",
+    "rec/bomb_fall_2.ogg"
    ],
    "bus": "sfx",
    "volume": 0.45,
@@ -672,8 +679,10 @@
   },
   "naval_gun": {
    "files": [
-    "sfx/naval_gun_0.ogg",
-    "sfx/naval_gun_1.ogg"
+    "rec/naval_turret_0.ogg",
+    "rec/naval_turret_1.ogg",
+    "rec/naval_big_gun.ogg",
+    "rec/naval_distant_cannon_0.ogg"
    ],
    "bus": "sfx",
    "volume": 0.85,
@@ -686,9 +695,10 @@
   },
   "flak_burst": {
    "files": [
-    "sfx/flak_burst_0.ogg",
-    "sfx/flak_burst_1.ogg",
-    "sfx/flak_burst_2.ogg"
+    "rec/flak_hit.ogg",
+    "rec/flak_antiair_0.ogg",
+    "rec/flak_antiair_1.ogg",
+    "rec/flak_shot.ogg"
    ],
    "bus": "sfx",
    "volume": 0.5,
@@ -701,8 +711,11 @@
   },
   "flame": {
    "files": [
-    "sfx/flame_0.ogg",
-    "sfx/flame_1.ogg"
+    "rec/flame_bursts_0.ogg",
+    "rec/flame_bursts_1.ogg",
+    "rec/flame_short.ogg",
+    "rec/flame_long.ogg",
+    "rec/flame_craig_0.ogg"
    ],
    "bus": "sfx",
    "volume": 0.55,
@@ -715,9 +728,11 @@
   },
   "hmg_slow": {
    "files": [
-    "sfx/hmg_slow_0.ogg",
-    "sfx/hmg_slow_1.ogg",
-    "sfx/hmg_slow_2.ogg"
+    "rec/hmg_maxim_0.ogg",
+    "rec/hmg_maxim_1.ogg",
+    "rec/hmg_slow_heavy_0.ogg",
+    "rec/hmg_slow_heavy_1.ogg",
+    "rec/hmg_yle_0.ogg"
    ],
    "bus": "sfx",
    "volume": 0.55,
@@ -730,8 +745,9 @@
   },
   "mortar_light": {
    "files": [
-    "sfx/mortar_light_0.ogg",
-    "sfx/mortar_light_1.ogg"
+    "rec/mortar_shots_0.ogg",
+    "rec/mortar_shots_1.ogg",
+    "rec/mortar_light_120.ogg"
    ],
    "bus": "sfx",
    "volume": 0.5,
@@ -744,7 +760,7 @@
   },
   "amphibian_water": {
    "files": [
-    "sfx/amphibian_water.ogg"
+    "rec/amphibian_water.ogg"
    ],
    "bus": "sfx",
    "volume": 0.4,
@@ -753,6 +769,81 @@
    "reverb": 0.05,
    "pitch": 0.0,
    "loop": true
+  },
+  "smg": {
+   "bus": "sfx",
+   "volume": 0.46,
+   "range": 12,
+   "priority": 2,
+   "reverb": 0.15,
+   "pitch": 0.05,
+   "perSecond": 8,
+   "limit": 4,
+   "files": [
+    "rec/smg_ppsh_0.ogg",
+    "rec/smg_ppsh_1.ogg",
+    "rec/smg_mp40_0.ogg",
+    "rec/smg_mp40_1.ogg",
+    "rec/smg_mp38_0.ogg",
+    "rec/smg_mp38_1.ogg"
+   ]
+  },
+  "shell_incoming": {
+   "bus": "sfx",
+   "volume": 0.55,
+   "range": 14,
+   "priority": 5,
+   "reverb": 0.2,
+   "pitch": 0.06,
+   "perSecond": 2,
+   "limit": 2,
+   "files": [
+    "rec/incoming_artillery.ogg",
+    "rec/incoming_mortar_1.ogg",
+    "rec/incoming_mortar_2.ogg",
+    "rec/incoming_mortar_3.ogg"
+   ]
+  },
+  "bullet_whiz": {
+   "bus": "sfx",
+   "volume": 0.32,
+   "range": 5,
+   "priority": 1,
+   "reverb": 0.05,
+   "pitch": 0.12,
+   "perSecond": 4,
+   "limit": 2,
+   "files": [
+    "rec/whiz_passbys_0.ogg",
+    "rec/whiz_2.ogg",
+    "rec/whiz_3.ogg",
+    "rec/whiz_4.ogg",
+    "rec/crack_1.ogg"
+   ]
+  },
+  "rain": {
+   "bus": "ambience",
+   "volume": 0.7,
+   "range": 0,
+   "priority": 3,
+   "reverb": 0.0,
+   "pitch": 0.0,
+   "loop": true,
+   "files": [
+    "rec/rain.ogg"
+   ]
+  },
+  "storm": {
+   "bus": "ambience",
+   "volume": 0.6,
+   "range": 0,
+   "priority": 3,
+   "reverb": 0.0,
+   "pitch": 0.0,
+   "loop": true,
+   "files": [
+    "rec/storm.ogg"
+   ]
   }
  },
  "music": {
@@ -1130,24 +1221,24 @@
      "priority": 3,
      "lines": [
       {
-        "file": "rec/voice/vo_pain_0.ogg",
-        "text": "(a cry of pain)"
+       "file": "rec/voice/vo_pain_0.ogg",
+       "text": "(a cry of pain)"
       },
       {
-        "file": "rec/voice/vo_pain_1.ogg",
-        "text": "(a cry of pain)"
+       "file": "rec/voice/vo_pain_1.ogg",
+       "text": "(a cry of pain)"
       },
       {
-        "file": "rec/voice/vo_pain_2.ogg",
-        "text": "(a cry of pain)"
+       "file": "rec/voice/vo_pain_2.ogg",
+       "text": "(a cry of pain)"
       },
       {
-        "file": "rec/voice/vo_pain_3.ogg",
-        "text": "(a cry of pain)"
+       "file": "rec/voice/vo_pain_3.ogg",
+       "text": "(a cry of pain)"
       },
       {
-        "file": "rec/voice/vo_pain_4.ogg",
-        "text": "(a cry of pain)"
+       "file": "rec/voice/vo_pain_4.ogg",
+       "text": "(a cry of pain)"
       }
      ]
     }

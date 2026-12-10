@@ -293,6 +293,16 @@ void GameAudio::onEvent(const SimEvent& ev, const Simulation& sim, uint8_t playe
       }
       play(s, from);
       addHeat(from.x, from.y, 0.5f + static_cast<float>(w.damage) / 80.0f);
+      // A shell from far off whistles down just before it lands where the camera is (9.22).
+      if (w.indirect() && w.speed > 0 && !w.flame && hear(at, ear_).gain > 0.35f && now_ - lastShellIn_ > 1.2) {
+        const float dx = static_cast<float>(ev.at.x - ev.from.x), dy = static_cast<float>(ev.at.y - ev.from.y);
+        const double flight = std::sqrt(dx * dx + dy * dy) / static_cast<double>(w.speed) / TICKS_PER_SECOND;
+        const double lead = 1.6;  // the whistle's length up to its end
+        if (flight > lead + 0.3) {
+          lastShellIn_ = now_;
+          due_.push_back(Due{gameNow_ + flight - lead, "shell_incoming", at});
+        }
+      }
       break;
     }
     case EventType::Impact: {
@@ -307,6 +317,12 @@ void GameAudio::onEvent(const SimEvent& ev, const Simulation& sim, uint8_t playe
         else if (!ev.hit && std::uniform_int_distribution<int>(0, 7)(rng_) == 0) s = "ricochet";
       }
       if (!s.empty()) play(s, at);
+      // Rounds that miss close to the camera crack and whizz past (9.22): now and then, not for every one.
+      if (wh == "bullet" && !ev.hit && now_ - lastWhiz_ > 0.35 && hear(at, ear_).gain > 0.6f &&
+          std::uniform_int_distribution<int>(0, 3)(rng_) == 0) {
+        lastWhiz_ = now_;
+        play("bullet_whiz", at);
+      }
       if (wh != "bullet") addHeat(at.x, at.y, 1.0f + static_cast<float>(w.damage) / 60.0f);
       // Enemy shells landing where the player is looking: someone shouts a warning.
       if (playing && wh == "he" && w.splash >= 192 && !sim.allied(ev.owner, player) && now_ - lastIncoming_ > 3.0 &&
@@ -522,6 +538,7 @@ void GameAudio::newBattle() {
   if (director_) director_->clear();
   near_ = far_ = 0;
   quiet_ = 0;
+  due_.clear();
   scripted_ = false;
   scriptTrack_ = nullptr;
   if (mood_ != MusicMood::Calm) startMusic(MusicMood::Calm, 4.0f);
@@ -541,7 +558,18 @@ void GameAudio::update(float dt, const Listener& ear, bool menu, bool overlay, b
   }
   if (!live()) return;
   now_ += dt;
+  if (!paused && !menu) gameNow_ += dt * speed;
   speed_ = speed;
+  // Sounds that were waiting for their moment.
+  for (size_t i = 0; i < due_.size();) {
+    if (due_[i].at <= gameNow_) {
+      if (!menu && speed <= 4.0f) play(due_[i].name, due_[i].where);
+      due_[i] = due_.back();
+      due_.pop_back();
+    } else {
+      ++i;
+    }
+  }
   mixer_->setListener(ear);
   if (events_) events_->tick(now_, speed);
   if (director_) {
@@ -599,6 +627,9 @@ void GameAudio::update(float dt, const Listener& ear, bool menu, bool overlay, b
   bed(marchVoice_, "march", !still && beds.marching >= 3, level(beds.marching / 3), beds.marchX, beds.marchY, true, 1.0f);
   bed(fireVoice_, "fire", !menu && beds.burning > 0, level(beds.burning), beds.fireX, beds.fireY, true, 1.5f);
   bed(afloatVoice_, "amphibian_water", !still && beds.afloat > 0, level(beds.afloat), beds.afloatX, beds.afloatY, true, 0.8f);
+  // The weather (9.22): rain over the land, a storm's thunder under it. Heard everywhere, not placed.
+  bed(rainVoice_, "rain", !menu && beds.rain > 0, beds.rain > 1 ? 1.0f : 0.75f, 0, 0, false, 4.0f);
+  bed(stormVoice_, "storm", !menu && beds.rain > 1, 1.0f, 0, 0, false, 4.0f);
 
   // Music.
   if (menu) {

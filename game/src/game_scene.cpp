@@ -1948,6 +1948,9 @@ void GameScene::updateAudio(float dt) {
     centre(beds.tracked, beds.trackedX, beds.trackedY);
     centre(beds.burning, beds.fireX, beds.fireY);
     centre(beds.afloat, beds.afloatX, beds.afloatY);
+    // Rain on the land (9.22): a storm adds thunder. Snow and mist are quiet.
+    const auto w = static_cast<pioneer::Weather>(sim_->environment().weather);
+    beds.rain = w == pioneer::Weather::Storm ? 2 : w == pioneer::Weather::Rain ? 1 : 0;
   }
   if (player_ < players_.size()) {
     const FactionDef* army = types_.factions().get(players_[player_].faction);

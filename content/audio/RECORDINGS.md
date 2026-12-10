@@ -116,3 +116,67 @@ or layered with others.
 | vo_usmc_incoming | Soldier-Yelling Incoming | TyrantTim | [800876](https://freesound.org/people/TyrantTim/sounds/800876/) | CC0 1.0 |
 | whistle_police | Old rusty police whistle being blowen.wav | bigal13 | [654496](https://freesound.org/people/bigal13/sounds/654496/) | CC BY 4.0 |
 | whistle_trench | FM trench whistle.wav | FreqMan | [25872](https://freesound.org/people/FreqMan/sounds/25872/) | CC BY 4.0 |
+
+## Added in 9.22
+
+Made by `tools/audio/recordings_922.py`: the call-ins' planes, bombs, flak and naval guns, the
+flamethrower, the Type 92 machine gun, the knee mortar and the amtrac (synthesised until 9.22),
+submachine guns, a shell's whistle before it lands, rounds passing close, rain and storm beds,
+new engine beds and the far-off battle.
+
+| Recording | Title | User | Freesound | Licence |
+| --- | --- | --- | --- | --- |
+| amb_rain | Ambience, Rain, Moderate, A.wav | InspectorJ | [321176](https://freesound.org/people/InspectorJ/sounds/321176/) | CC BY 4.0 |
+| amb_rain_thunder | Rain distant thunder.wav | papedo | [478073](https://freesound.org/people/papedo/sounds/478073/) | CC0 1.0 |
+| amphib_boat | Boat engine.wav | XiiiSamples | [382002](https://freesound.org/people/XiiiSamples/sounds/382002/) | CC0 1.0 |
+| amphib_landing | Landing II | Coral_Island_Studios | [432593](https://freesound.org/people/Coral_Island_Studios/sounds/432593/) | CC0 1.0 |
+| battle_distant_expl | distant explosions | Kostrava | [320788](https://freesound.org/people/Kostrava/sounds/320788/) | CC0 1.0 |
+| battle_soundscape | Distant Battlefield Soundscape | Kostas17 | [542827](https://freesound.org/people/Kostas17/sounds/542827/) | CC BY 3.0 |
+| battle_ww2_kent | Distant WW2 Gunfire Kent.wav | Cheeseheadburger | [170478](https://freesound.org/people/Cheeseheadburger/sounds/170478/) | CC BY 4.0 |
+| bomb_fall_1 | Falling Bomb.wav | Daleonfire | [506313](https://freesound.org/people/Daleonfire/sounds/506313/) | CC0 1.0 |
+| bomb_fall_2 | Bomb Dropping.wav | morganpurkis | [398255](https://freesound.org/people/morganpurkis/sounds/398255/) | CC0 1.0 |
+| bomb_fall_craig | R12-27-Falling Bombs Whistle.wav | craigsmith | [479924](https://freesound.org/people/craigsmith/sounds/479924/) | CC0 1.0 |
+| crack_1 | Bullet Crack.wav | morganpurkis | [386854](https://freesound.org/people/morganpurkis/sounds/386854/) | CC0 1.0 |
+| flak_antiair | antiair.ogg | PicassoCT | [260939](https://freesound.org/people/PicassoCT/sounds/260939/) | CC0 1.0 |
+| flak_hit | flak_hit.wav | smcameron | [51466](https://freesound.org/people/smcameron/sounds/51466/) | CC BY 4.0 |
+| flak_shot | Flak_Shot.wav | kantouth | [104399](https://freesound.org/people/kantouth/sounds/104399/) | CC BY 4.0 |
+| flame_bursts | Flamethrower_Weapon_Short_Medium_Bursts.wav | AslakHostaker | [395038](https://freesound.org/people/AslakHostaker/sounds/395038/) | CC0 1.0 |
+| flame_craig | S31-10 Flame thrower.wav | craigsmith | [675762](https://freesound.org/people/craigsmith/sounds/675762/) | CC0 1.0 |
+| flame_long | Flamethrower | SamsterBirdies | [490166](https://freesound.org/people/SamsterBirdies/sounds/490166/) | CC0 1.0 |
+| flame_short | Flamethrower | LilMati | [459884](https://freesound.org/people/LilMati/sounds/459884/) | CC0 1.0 |
+| hmg_maxim | Maxim Russian machinegun | poissonmort | [160773](https://freesound.org/people/poissonmort/sounds/160773/) | CC BY 4.0 |
+| hmg_slow_heavy | Slowfiringheavyweapon.wav | SuperPhat | [417148](https://freesound.org/people/SuperPhat/sounds/417148/) | CC0 1.0 |
+| hmg_yle | Konekivääri, sarjatuli, ampuminen / A machine gun, Russian Maxim, shooting, sustained fire, variable distances | YleArkisto | [255271](https://freesound.org/people/YleArkisto/sounds/255271/) | CC BY 4.0 |
+| incoming_artillery | Incoming Artillery.wav | bendodge | [170991](https://freesound.org/people/bendodge/sounds/170991/) | CC BY 3.0 |
+| incoming_mortar_1 | Incoming mortar 1 | Zagge28 | [241840](https://freesound.org/people/Zagge28/sounds/241840/) | CC0 1.0 |
+| incoming_mortar_2 | Incoming mortar 2 | Zagge28 | [241839](https://freesound.org/people/Zagge28/sounds/241839/) | CC0 1.0 |
+| incoming_mortar_3 | Incoming mortar 3 | Zagge28 | [241838](https://freesound.org/people/Zagge28/sounds/241838/) | CC0 1.0 |
+| mortar_120 | 120mm Mortar Shell Shot 2 | qubodup | [854478](https://freesound.org/people/qubodup/sounds/854478/) | CC0 1.0 |
+| mortar_shots | Mortar Shots.flac | qubodup | [184382](https://freesound.org/people/qubodup/sounds/184382/) | CC0 1.0 |
+| naval_big_gun | Gun_big_reverb 3.wav | deleted_user_2104797 | [164668](https://freesound.org/people/deleted_user_2104797/sounds/164668/) | CC0 1.0 |
+| naval_distant_cannon | S20-12 Distant cannon fire.wav | craigsmith | [675613](https://freesound.org/people/craigsmith/sounds/675613/) | CC0 1.0 |
+| naval_turret | Navy Battleship Soundscape: Turret Gunshots, Mechanical Engine Humm, Radio Chatter, Officer Command Voices.flac | qubodup | [162365](https://freesound.org/people/qubodup/sounds/162365/) | CC0 1.0 |
+| plane_b24 | b24.wav | relwin | [391516](https://freesound.org/people/relwin/sounds/391516/) | CC BY 4.0 |
+| plane_bf109_flyby | Bf-109 Flyby | Fight2FlyPhoto | [143558](https://freesound.org/people/Fight2FlyPhoto/sounds/143558/) | CC BY 3.0 |
+| plane_fw190_flyby | Fw-190 Flyby | Fight2FlyPhoto | [143562](https://freesound.org/people/Fight2FlyPhoto/sounds/143562/) | CC BY 3.0 |
+| plane_lancaster | lancaster bomber.wav | confusion_music | [103439](https://freesound.org/people/confusion_music/sounds/103439/) | CC BY 4.0 |
+| plane_lancaster_flyover | Lancaster flyover | surrey_film | [162240](https://freesound.org/people/surrey_film/sounds/162240/) | CC0 1.0 |
+| plane_p47_flyby | P-47 Flyby | Fight2FlyPhoto | [143560](https://freesound.org/people/Fight2FlyPhoto/sounds/143560/) | CC BY 3.0 |
+| smg_mp38 | mp 38 schmeisser (Variations) WW2.wav | Lubini | [338046](https://freesound.org/people/Lubini/sounds/338046/) | CC BY 4.0 |
+| smg_mp40 | mp 40.mp3 | sgtmurphy | [158724](https://freesound.org/people/sgtmurphy/sounds/158724/) | CC BY 3.0 |
+| smg_ppsh | PPSh-41 - Soviet Submachine Gun.wav | Lubini | [338323](https://freesound.org/people/Lubini/sounds/338323/) | CC BY 4.0 |
+| tank_leopard_rev | WAR-LEOPARD, TANK-ENGINE, THROTTLES-Leopard 2A4 engine, throttle-0002.wav | JoniHeinonen | [161882](https://freesound.org/people/JoniHeinonen/sounds/161882/) | CC BY 3.0 |
+| tank_sherman_drive | Sherman E8 ("Easy 8") tank driving | nicStage | [368671](https://freesound.org/people/nicStage/sounds/368671/) | CC BY 4.0 |
+| tank_sherman_start | Sherman E8 ("Easy 8") tank starting up and running | nicStage | [368670](https://freesound.org/people/nicStage/sounds/368670/) | CC BY 4.0 |
+| tank_t26 | t26_moving_01.wav | greatmganga | [329800](https://freesound.org/people/greatmganga/sounds/329800/) | CC0 1.0 |
+| tank_tracked | tracked vehicle.wav | cognito%20perceptu | [121531](https://freesound.org/people/cognito%20perceptu/sounds/121531/) | CC0 1.0 |
+| truck_military | OldMilitaryTrucks.wav | daveincamas | [43804](https://freesound.org/people/daveincamas/sounds/43804/) | CC BY 4.0 |
+| truck_old_start | R19-48-Old Large Truck Start Idle Out.wav | craigsmith | [487161](https://freesound.org/people/craigsmith/sounds/487161/) | CC0 1.0 |
+| vehicle_hum | Military Vehicle Humming.flac | qubodup | [182793](https://freesound.org/people/qubodup/sounds/182793/) | CC0 1.0 |
+| whiz_2 | Bullet_Flyby_2.wav | kMoon | [90782](https://freesound.org/people/kMoon/sounds/90782/) | CC BY 3.0 |
+| whiz_3 | Bullet_Flyby_3.wav | kMoon | [90783](https://freesound.org/people/kMoon/sounds/90783/) | CC BY 3.0 |
+| whiz_4 | Bullet_Flyby_4.wav | kMoon | [90784](https://freesound.org/people/kMoon/sounds/90784/) | CC BY 3.0 |
+| whiz_passbys | Bullet passbys.wav | Audionautics | [134024](https://freesound.org/people/Audionautics/sounds/134024/) | CC BY 3.0 |
+
+The interface sounds (`rec/ui/`) are from Kenney's **Interface Sounds**
+(https://kenney.nl/assets/interface-sounds, **CC0 1.0**): `ui_click` ← interface-sounds/select_002.ogg, `ui_tab` ← interface-sounds/back_004.ogg, `ui_ready` ← interface-sounds/confirmation_002.ogg, `ui_denied` ← interface-sounds/error_008.ogg, `ui_place` ← interface-sounds/drop_002.ogg, `ui_sell` ← interface-sounds/drop_004.ogg, `ui_message` ← interface-sounds/glass_002.ogg, `ui_objective` ← interface-sounds/confirmation_004.ogg, `ui_captured` ← interface-sounds/maximize_009.ogg, `ui_convoy` ← interface-sounds/pluck_002.ogg.

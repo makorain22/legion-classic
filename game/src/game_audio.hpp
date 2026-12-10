@@ -43,6 +43,7 @@ struct AudioBeds {
   int tracked = 0, wheeled = 0, marching = 0, burning = 0, afloat = 0;  // afloat: amphibians in the water (9.19)
   float trackedX = 0, trackedY = 0, wheeledX = 0, wheeledY = 0, marchX = 0, marchY = 0, fireX = 0, fireY = 0;  // tiles
   float afloatX = 0, afloatY = 0;
+  int rain = 0;  // 0 dry, 1 rain, 2 storm (9.22)
 };
 
 enum class MusicMood { None, Menu, Calm, Battle, Victory, Defeat };
@@ -170,9 +171,17 @@ class GameAudio {
   MusicMood mood_ = MusicMood::None;
   std::string lastTrack_, nowPlaying_;
   float musicVolume_ = 1;
-  double lastOrderSound_ = -10, lastWhistle_ = -10;
+  double lastOrderSound_ = -10, lastWhistle_ = -10, lastWhiz_ = -10, lastShellIn_ = -10;
   pioneer::audio::VoiceId ambienceVoice_ = 0, battleVoice_ = 0, tankVoice_ = 0, truckVoice_ = 0, marchVoice_ = 0, fireVoice_ = 0,
-                              afloatVoice_ = 0;
+                              afloatVoice_ = 0, rainVoice_ = 0, stormVoice_ = 0;
+  // Sounds due a little later (9.22): a shell's whistle just before it lands. Times in game seconds.
+  struct Due {
+    double at;
+    std::string name;
+    pioneer::audio::Emitter where;
+  };
+  std::vector<Due> due_;
+  double gameNow_ = 0;  // seconds of game time heard so far (now_ scaled by the game speed)
   pioneer::Biome biome_ = pioneer::Biome::Temperate;
   int ambienceSound_ = -1;
   bool menu_ = false;

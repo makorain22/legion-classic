@@ -618,7 +618,11 @@ def main():
         m = by_name[name]
         lic = 'CC0 1.0' if 'publicdomain/zero' in m['license'] else ('CC BY ' + m['license'].rstrip('/').split('/')[-1])
         rows.append(f"| {name} | {m['title'].replace('|', '/')} | {m['user']} | [{m['id']}]({m['page']}) | {lic} |")
-    with open(os.path.join(audio, 'RECORDINGS.md'), 'w') as f:
+    rec_md = os.path.join(audio, 'RECORDINGS.md')
+    later = ''  # the 9.22 pass's section (recordings_922.py) is kept
+    if os.path.exists(rec_md) and '\n## Added in 9.22' in open(rec_md).read():
+        later = '\n## Added in 9.22' + open(rec_md).read().split('\n## Added in 9.22', 1)[1]
+    with open(rec_md, 'w') as f:
         f.write('# Recordings\n\n'
                 'The sounds in `rec/` are cut, cleaned and levelled from these field recordings by\n'
                 '`tools/audio/recordings.py`. All are from [Freesound](https://freesound.org). CC0 recordings are\n'
@@ -628,6 +632,7 @@ def main():
                 'or layered with others.\n\n'
                 '| Recording | Title | User | Freesound | Licence |\n| --- | --- | --- | --- | --- |\n')
         f.write('\n'.join(rows) + '\n')
+        f.write(later)
     if MISSING:
         print('not available (kept what was there):', ', '.join(sorted(set(MISSING))))
     print(f'{sum(len(v) for v in made.values())} sounds, {sum(len(v) for v in far.values())} far, {len(amb)} beds, '
