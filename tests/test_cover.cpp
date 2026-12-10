@@ -121,3 +121,93 @@ TEST_CASE("cover: men shot at in the open beside a wood step into its edge; on H
     else CHECK(cover >= 25);
   }
 }
+
+// --- The battle's own cover (9.22): craters, wrecks, reverse slopes -------------------------------
+namespace {
+struct Battlefield {
+  Map map{64, 64, 300};
+  WeaponRegistry weapons;
+  UnitTypeRegistry types;
+  Battlefield() {
+    std::string err;
+    REQUIRE_MESSAGE(weapons.loadJson(nlohmann::json::parse(R"({
+      "warheads": {"bullet": {"infantry":100,"soft":100,"light":100,"medium":100,"heavy":100,"structure":5},
+                   "he": {"infantry":100,"soft":100,"light":80,"medium":40,"heavy":25,"structure":60}},
+      "weapons": [{"id":"rifle","warhead":"bullet","damage":10,"range":12,"cooldown":20,"accuracy":100},
+                  {"id":"shell","warhead":"he","damage":200,"range":40,"cooldown":60,"projectile":"shell","splash":1.0},
+                  {"id":"mortar","warhead":"he","damage":50,"range":9,"cooldown":60,"projectile":"shell","splash":0.5}]})"), err), err);
+    REQUIRE_MESSAGE(types.loadJson(nlohmann::json::parse(R"({"units":[
+      {"id":"man","model":"rifleman","speed":14,"turnTicks":0,"radius":28,"health":100000,"armor":"infantry",
+       "sight":14,"locomotor":"foot","weapons":["rifle"]},
+      {"id":"dummy","model":"rifleman","speed":14,"turnTicks":0,"radius":28,"health":100000,"armor":"infantry",
+       "sight":9,"locomotor":"foot"},
+      {"id":"tank","model":"tank","speed":20,"turnTicks":1,"radius":90,"health":1000,"armor":"medium","sight":8}
+    ]})"), err), err);
+    REQUIRE(types.resolveWeapons(weapons, err));
+    REQUIRE(types.resolveLinks(err));
+  }
+};
+void strike(Simulation& sim, const WeaponRegistry& weapons, const char* weapon, Vec2i at) {
+  Command c;
+  c.type = CommandType::Strike;
+  c.player = 0;
+  c.weapon = static_cast<uint16_t>(weapons.find(weapon));
+  c.count = 1;
+  c.radius = 0;
+  c.target = at;
+  sim.queue(c);
+  for (int i = 0; i < 6 * TICKS_PER_SECOND; ++i) sim.tick();
+}
+}  // namespace
+
+TEST_CASE("cover: heavy shells leave craters men can use; light ones don't") {
+  Battlefield w;
+  Simulation sim(w.map, w.types, w.weapons, 3);
+  sim.tick();
+  strike(sim, w.weapons, "shell", tile(20, 20));
+  strike(sim, w.weapons, "mortar", tile(40, 40));
+  CHECK(sim.battleCoverAt(20, 20) == Simulation::kCraterCover);
+  CHECK(sim.coverAt(20, 20) == Simulation::kCraterCover);
+  CHECK(sim.battleCoverAt(40, 40) == 0);
+  // A crater stays for the whole battle, and through a save.
+  for (int i = 0; i < 60 * TICKS_PER_SECOND; ++i) sim.tick();
+  CHECK(sim.battleCoverAt(20, 20) == Simulation::kCraterCover);
+  ByteWriter bw;
+  sim.saveState(bw);
+  Simulation copy(w.map, w.types, w.weapons, 3);
+  ByteReader br(bw.bytes());
+  std::string err;
+  REQUIRE_MESSAGE(copy.loadState(br, err), err);
+  copy.tick();
+  CHECK(copy.battleCoverAt(20, 20) == Simulation::kCraterCover);
+}
+
+TEST_CASE("cover: a knocked-out tank is cover while its wreck stands, then not") {
+  Battlefield w;
+  Simulation sim(w.map, w.types, w.weapons, 4);
+  const Entity tank = spawn(sim, w.types.find("tank"), 1, tile(30, 30));
+  Command k;
+  k.type = CommandType::Kill;
+  k.units = {tank};
+  sim.queue(k);
+  for (int i = 0; i < 3; ++i) sim.tick();
+  CHECK(sim.battleCoverAt(30, 30) == Simulation::kWreckCover);
+  for (uint32_t i = 0; i < Simulation::kWreckTicks + TICKS_PER_SECOND * 2; ++i) sim.tick();
+  CHECK(sim.battleCoverAt(30, 30) == 0);
+}
+
+TEST_CASE("cover: behind a fold in the ground from the shooter takes less fire (reverse slope)") {
+  Battlefield w;
+  // A ridge along x = 30..31 (corners raised 40 height units), flat either side.
+  for (int cy = 0; cy <= 64; ++cy)
+    for (int cx = 30; cx <= 31; ++cx) w.map.setCorner(cx, cy, 340);
+  w.map.recomputeInfo();
+  Simulation sim(w.map, w.types, w.weapons, 5);
+  sim.tick();
+  // A target one tile behind the ridge, the shooter eight tiles in front of it; the same on open ground.
+  CHECK(sim.reverseSlopePercent(tile(32, 20), tile(24, 20)) < 100);
+  CHECK(sim.reverseSlopePercent(tile(20, 50), tile(12, 50)) == 100);  // flat
+  CHECK(sim.reverseSlopePercent(tile(24, 20), tile(32, 20)) == 100);  // the shooter is the one behind the crest
+  CHECK(sim.reverseSlopePercent(tile(32, 20), tile(30, 20)) == 100);  // point blank
+  CHECK(sim.reverseSlopePercent(tile(32, 20), tile(5, 20)) == 100);   // too far: indirect fire
+}

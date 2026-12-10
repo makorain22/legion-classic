@@ -100,7 +100,68 @@ Entity Simulation::structureAt(int tx, int ty) const {
 uint8_t Simulation::coverAt(int tx, int ty) const {
   if (!map_.inBounds(tx, ty)) return 0;
   const size_t i = static_cast<size_t>(ty) * map_.width() + tx;
-  return std::max(cover_[i], i < groundCover_.size() ? groundCover_[i] : uint8_t{0});
+  const uint8_t ground = std::max(i < groundCover_.size() ? groundCover_[i] : uint8_t{0}, i < battleCover_.size() ? battleCover_[i] : uint8_t{0});
+  return std::max(cover_[i], ground);
+}
+
+uint8_t Simulation::battleCoverAt(int tx, int ty) const {
+  if (!map_.inBounds(tx, ty)) return 0;
+  const size_t i = static_cast<size_t>(ty) * map_.width() + tx;
+  return i < battleCover_.size() ? battleCover_[i] : 0;
+}
+
+void Simulation::addBattleMark(Vec2i at, uint8_t cover, uint32_t until) {
+  const int tx = at.x >> LEPTON_SHIFT, ty = at.y >> LEPTON_SHIFT;
+  if (!map_.inBounds(tx, ty) || structureAt(tx, ty).valid()) return;
+  const int32_t tile = ty * map_.width() + tx;
+  for (BattleMark& m : battleMarks_)
+    if (m.tile == tile) {  // a second crater in the same hole, or a wreck in a crater: the better of them
+      if (cover >= m.cover) {
+        m.cover = cover;
+        m.until = std::max(m.until, until);
+      }
+      battleDirty_ = true;
+      return;
+    }
+  if (battleMarks_.size() >= kMaxBattleMarks) battleMarks_.erase(battleMarks_.begin());
+  battleMarks_.push_back({tile, until, cover});
+  battleDirty_ = true;
+}
+
+void Simulation::stepBattleMarks() {
+  if (tick_ % TICKS_PER_SECOND == 0) {
+    const size_t before = battleMarks_.size();
+    std::erase_if(battleMarks_, [&](const BattleMark& m) { return m.until <= tick_; });
+    if (battleMarks_.size() != before) battleDirty_ = true;
+  }
+  const size_t n = static_cast<size_t>(map_.width()) * map_.height();
+  if (!battleDirty_ && battleCover_.size() == n) return;
+  battleCover_.assign(n, 0);
+  for (const BattleMark& m : battleMarks_)
+    if (m.tile >= 0 && static_cast<size_t>(m.tile) < n)
+      battleCover_[static_cast<size_t>(m.tile)] = std::max(battleCover_[static_cast<size_t>(m.tile)], m.cover);
+  battleDirty_ = false;
+}
+
+int32_t Simulation::reverseSlopePercent(Vec2i target, Vec2i shooter) const {
+  // Sample the ground on the line from the target toward the shooter, 1 to 3 tiles out: where it rises above the
+  // line of sight (with half a man's height to spare), the target is behind the fold.
+  const int64_t dx = shooter.x - target.x, dy = shooter.y - target.y;
+  const int64_t dist = static_cast<int64_t>(distance(static_cast<int32_t>(dx), static_cast<int32_t>(dy)));
+  if (dist < 4 * LEPTONS_PER_TILE || dist > 13 * LEPTONS_PER_TILE) return 100;  // point blank, or indirect fire
+  auto h = [&](int64_t lx, int64_t ly) -> int32_t {
+    const int cx = std::clamp(static_cast<int>((lx + LEPTONS_PER_TILE / 2) >> LEPTON_SHIFT), 0, map_.cornersX() - 1);
+    const int cy = std::clamp(static_cast<int>((ly + LEPTONS_PER_TILE / 2) >> LEPTON_SHIFT), 0, map_.cornersY() - 1);
+    return map_.corner(cx, cy);
+  };
+  const int32_t ht = h(target.x, target.y), hs = h(shooter.x, shooter.y);
+  for (int k = 1; k <= 3; ++k) {
+    const int64_t d = static_cast<int64_t>(k) * LEPTONS_PER_TILE;
+    const int32_t crest = h(target.x + dx * d / dist, target.y + dy * d / dist);
+    const int32_t sight = ht + static_cast<int32_t>(static_cast<int64_t>(hs - ht) * d / dist) + HEIGHT_UNITS_PER_TILE / 4;
+    if (crest > sight && crest >= ht + HEIGHT_UNITS_PER_TILE / 3) return 70;  // 30 % less
+  }
+  return 100;
 }
 
 uint8_t Simulation::groundCoverAt(int tx, int ty) const {

@@ -188,6 +188,7 @@ void Simulation::tick() {
   // The ground's cover is used every tick (damage, units taking cover): built before anything asks, the same in
   // a battle and in its loaded copy (9.22).
   if (groundDirty_ || groundCover_.empty() || groundProps_ != map_.props().size()) rebuildGround();
+  stepBattleMarks();  // craters and wrecks as cover (9.22)
   {
     PNR_PROFILE("Sim: orders and formations");
     stepOrders();

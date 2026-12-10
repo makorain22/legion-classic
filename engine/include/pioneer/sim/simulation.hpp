@@ -307,6 +307,19 @@ class Simulation {
   // Damage reduction (percent) infantry gets on a tile from fortifications.
   uint8_t coverAt(int tx, int ty) const;  // percent less damage for men there: works, buildings, and the ground (9.22)
   uint8_t groundCoverAt(int tx, int ty) const;  // the ground's share: woods, their edge, rocks, logs, fences (9.22)
+  // The battle's own cover (9.22): shell craters (for good) and burnt-out vehicles (while their wreck stands).
+  struct BattleMark {
+    int32_t tile = 0;
+    uint32_t until = 0;  // tick it goes (UINT32_MAX: stays)
+    uint8_t cover = 0;
+  };
+  const std::vector<BattleMark>& battleMarks() const { return battleMarks_; }
+  uint8_t battleCoverAt(int tx, int ty) const;
+  // A fold of the ground between a shooter and its target hides most of the target (9.22): percent less damage.
+  int32_t reverseSlopePercent(Vec2i target, Vec2i shooter) const;
+  static constexpr uint8_t kCraterCover = 25, kWreckCover = 30;
+  static constexpr uint32_t kWreckTicks = 480 * TICKS_PER_SECOND;  // as long as the wreck is drawn
+  static constexpr size_t kMaxBattleMarks = 4096;
   // Idle units under fire or in a fight step to the best cover close by (9.22).
   void stepCover();
   const Vision& vision() const { return vision_; }
@@ -799,6 +812,11 @@ class Simulation {
   std::vector<uint32_t> tileStructure_;  // entity index per tile, UINT32_MAX = none
   std::vector<uint8_t> cover_;
   std::vector<uint8_t> groundCover_;  // derived from the props and the wood layer (rebuildGround), not saved
+  std::vector<BattleMark> battleMarks_;  // craters and wrecks (saved, section BATT)
+  std::vector<uint8_t> battleCover_;     // the marks laid on the tiles (derived, not saved)
+  bool battleDirty_ = true;
+  void addBattleMark(Vec2i at, uint8_t cover, uint32_t until);
+  void stepBattleMarks();
   bool coverDirty_ = false;
   std::array<bool, MAX_PLAYERS> playedOnce_{};
   int32_t structureReach_ = 0;  // how far a structure's edge reaches beyond its centre (largest standing)

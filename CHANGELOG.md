@@ -64,6 +64,13 @@
   deck, thicker as they get worse (enemies only while seen). Model sheets for
   checking models: run with `PIONEER_DUMP_VOXELS=<folder>` and
   `tools/art/model_sheet.py`.
+- **Craters, wrecks and reverse slopes as cover.** Heavy high explosive
+  (artillery, bombs, the big guns' HE) leaves a crater that gives 25 % cover
+  for the rest of the battle; a knocked-out vehicle's hulk gives 30 % while
+  its wreck stands (8 minutes). A man or vehicle just behind a fold in the
+  ground from the shooter takes 30 % less from direct fire (a reverse slope).
+  Craters and wrecks are kept in saves and replays. **Low cloud drifts round
+  the gameboard's rim**, over the table just outside the frame.
 - **Part 8 - sounds.** Everything that was still synthesised is now a real
   recording: the call-ins' fighters and bombers flying over (a Bf 109, a P-47,
   an Fw 190, a Lancaster, a B-24), falling bombs, flak, naval guns, the

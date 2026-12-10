@@ -45,6 +45,9 @@ class TerrainRenderer {
   // (translucent; call after the opaque models). `shadow` may be null.
   void draw3D(const Camera& cam, float timeSeconds, const ShadowMap* shadow);
   void drawWater3D(const Camera& cam, float timeSeconds);
+  // Low cloud drifting round the gameboard's rim (9.22): soft wisps over the table just outside the frame,
+  // so the board seems to stand in weather of its own. Blended; after the water. Nothing without the board.
+  void drawBoardClouds(const Camera& cam, float timeSeconds);
   // The ground into a depth-only target (the sun's shadow map).
   void drawDepth(const Mat4& viewProj);
   // Lowest and highest ground (and water), in tiles.
@@ -101,7 +104,10 @@ class TerrainRenderer {
   GLsizei skirtVerts_ = 0;
   bool board_ = true;
   float boardBase_ = 0;  // height of the table, tiles
-  gl::Shader board3D_;
+  gl::Shader board3D_, clouds3D_;
+  GLuint cloudVao_ = 0, cloudVbo_ = 0;
+  GLsizei cloudVerts_ = 0;
+  float cloudHeight_ = 0;  // tiles: a little above the board's rim
   void uploadSplat(int sx0, int sy0, int sx1, int sy1);
 
   const Map* map_ = nullptr;

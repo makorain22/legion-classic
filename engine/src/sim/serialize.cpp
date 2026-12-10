@@ -157,7 +157,8 @@ constexpr uint32_t Head = fourcc("HEAD"), Cmds = fourcc("CMDS"), Ecs = fourcc("E
                    Vision_ = fourcc("VISN"), Script = fourcc("SCRP"), Ai = fourcc("AI  "), Tutorial = fourcc("TUTR"),
                    Formations = fourcc("FORM"), Logistics = fourcc("LOGI"), Mission = fourcc("MISN"),
                    Vision2 = fourcc("VIS2"), Mission2 = fourcc("MIS2"), Lua = fourcc("LUA "), Environment = fourcc("ENV "),
-                   Support = fourcc("SUPP"), Commander = fourcc("AIC ");
+                   Support = fourcc("SUPP"), Commander = fourcc("AIC "),
+                   Battle = fourcc("BATT");
 }
 
 const std::vector<Simulation::SectionInfo>& Simulation::stateSections() {
@@ -185,6 +186,7 @@ const std::vector<Simulation::SectionInfo>& Simulation::stateSections() {
       {sect::Environment, "ENV", "the time of day, the clock and the weather", false, 9},
       {sect::Support, "SUPP", "call-ins: charges, planes and ships on their way, crates, downed planes", false, 9},
       {sect::Commander, "AIC", "the computer players' commanders: personality, fronts, task groups", false, 9},
+      {sect::Battle, "BATT", "craters and wrecks men take cover in (9.22)", false, 9},
   };
   return list;
 }
@@ -305,6 +307,14 @@ void Simulation::saveSection(uint32_t tag, ByteWriter& w) const {
       break;
     case sect::Commander:
       ai_.saveCommand(w);
+      break;
+    case sect::Battle:
+      w.u32(static_cast<uint32_t>(battleMarks_.size()));
+      for (const BattleMark& m : battleMarks_) {
+        w.i32(m.tile);
+        w.u32(m.until);
+        w.u8(m.cover);
+      }
       break;
     case sect::Tutorial:
       for (uint8_t p = 0; p < MAX_PLAYERS; ++p) {
@@ -601,6 +611,19 @@ bool Simulation::loadSection(uint32_t tag, ByteReader& r, int version, std::stri
       return (ai_.load(r, std::min(version, 8)) && r.ok()) || damaged("computer players");
     case sect::Commander:
       return ai_.loadCommand(r) || damaged("computer commanders");
+    case sect::Battle: {
+      battleMarks_.clear();
+      const uint32_t n = r.u32();
+      for (uint32_t i = 0; i < n && r.ok() && i < kMaxBattleMarks; ++i) {
+        BattleMark m;
+        m.tile = r.i32();
+        m.until = r.u32();
+        m.cover = r.u8();
+        battleMarks_.push_back(m);
+      }
+      battleDirty_ = true;
+      return r.ok() || damaged("craters and wrecks");
+    }
     case sect::Tutorial: {
       for (uint8_t p = 0; p < MAX_PLAYERS; ++p) {
         hints_[p] = r.str();
@@ -757,6 +780,8 @@ bool Simulation::loadState(ByteReader& r, std::string& error, const std::vector<
                            bool* remapped) {
   if (remapped) *remapped = false;
   loadNotes_.clear();
+  battleMarks_.clear();  // a save from before 9.22 has none (section BATT)
+  battleDirty_ = true;
   const uint32_t magic = r.u32();
   const int version = magic == kStateMagic ? 9 : magic == kStateMagicV8 ? 8 : magic == kStateMagicV7 ? 7 : magic == kStateMagicV6 ? 6 : magic == kStateMagicV5 ? 5 : magic == kStateMagicV4 ? 4 : magic == kStateMagicV3 ? 3 : magic == kStateMagicV2 ? 2 : 0;
   if (version == 0) {

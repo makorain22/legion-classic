@@ -352,6 +352,12 @@ void Simulation::impact(int weapon, uint8_t owner, Vec2i at, Entity directTarget
     const int tx = at.x >> LEPTON_SHIFT, ty = at.y >> LEPTON_SHIFT;
     if (map_.iced(tx, ty) && map_.setIce(tx, ty, tx, ty, false)) drownIn(tx, ty, tx, ty);
   }
+  // Big high explosive leaves a crater men can get into (9.22): artillery, bombs, the heavy guns' HE.
+  if (wd.splash >= 192 && wd.damage >= 100 && weapons_.warhead(wd.warhead).id == "he" && wd.smoke == 0) {
+    const int tx = at.x >> LEPTON_SHIFT, ty = at.y >> LEPTON_SHIFT;
+    if (map_.inBounds(tx, ty) && !map_.iced(tx, ty) && map_.info(tx, ty).waterDepth <= 0)
+      addBattleMark(at, kCraterCover, UINT32_MAX);
+  }
   SimEvent ev;
   ev.type = EventType::Impact;
   ev.owner = owner;
@@ -374,6 +380,13 @@ void Simulation::damage(uint32_t victim, int32_t amount, Entity shooter) {
     const CPosition& vp = reg_.pool<CPosition>().get(victim);
     const uint8_t cover = coverAt(vp.x >> LEPTON_SHIFT, vp.y >> LEPTON_SHIFT) / 2;
     if (cover) amount = std::max(1, static_cast<int32_t>(static_cast<int64_t>(amount) * (100 - cover) / 100));
+  }
+  // Behind a fold in the ground from the shooter (9.22): a reverse slope. Direct fire only (4-13 tiles off).
+  if (!vd.isStructure() && shooter.valid() && reg_.alive(shooter) && reg_.has<CPosition>(shooter) && !burning_) {
+    const CPosition& vp = reg_.pool<CPosition>().get(victim);
+    const CPosition& sp = reg_.get<CPosition>(shooter);
+    const int32_t fold = reverseSlopePercent({vp.x, vp.y}, {sp.x, sp.y});
+    if (fold < 100) amount = std::max(1, static_cast<int32_t>(static_cast<int64_t>(amount) * fold / 100));
   }
   // Infantry in a trench or behind sandbags take less; inside a building, half.
   if (vd.infantry()) {
@@ -454,6 +467,11 @@ void Simulation::damage(uint32_t victim, int32_t amount, Entity shooter) {
   }
   const CPosition& p = reg_.pool<CPosition>().get(victim);
   if (vd.infantry() && u.owner < MAX_PLAYERS) shaken({p.x, p.y}, u.owner);  // friends close by are shaken (9.15)
+  // A knocked-out vehicle's hulk is cover while it stands (9.22).
+  if (!vd.infantry() && !vd.isStructure() && vd.locomotor != Locomotor::Amphibious && vd.radius >= 64) {
+    const int tx = p.x >> LEPTON_SHIFT, ty = p.y >> LEPTON_SHIFT;
+    if (map_.inBounds(tx, ty) && map_.info(tx, ty).waterDepth <= 0) addBattleMark({p.x, p.y}, kWreckCover, tick_ + kWreckTicks);
+  }
   SimEvent ev;
   ev.type = EventType::UnitDied;
   ev.owner = u.owner;

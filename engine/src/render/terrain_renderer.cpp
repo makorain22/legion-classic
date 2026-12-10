@@ -251,6 +251,56 @@ void main() {
 }
 )";
 
+// Rim clouds (9.22): a ring of quads round the board; aTile the position, aZ the height, aExtra how far out
+// across the ring (0 at the frame, 1 at its outer edge).
+const char* kCloudVertex = R"(#version 330 core
+layout(location = 0) in vec2 aScreen;
+layout(location = 1) in vec2 aTile;
+layout(location = 2) in float aZ;
+layout(location = 3) in float aExtra;
+uniform mat4 uViewProj;
+out vec2 vTile;
+out float vAcross;
+void main() {
+  vTile = aTile;
+  vAcross = aExtra;
+  gl_Position = uViewProj * vec4(aTile, aZ, 1.0);
+}
+)";
+
+const char* kCloudFragment = R"(#version 330 core
+in vec2 vTile;
+in float vAcross;
+uniform sampler2D uMacro;
+uniform float uTime;
+uniform vec3 uCloud;
+uniform float uDensity;
+out vec4 fragColor;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int k = 0; k < 5; ++k) { v += a * vnoise(p); p = p * 2.03 + vec2(17.0, 9.0); a *= 0.5; }
+  return v;
+}
+void main() {
+  // Soft billows: smooth noise drifting slowly, two scales moving different ways.
+  vec2 p = vTile * 0.045;
+  float n = fbm(p + vec2(uTime * 0.012, uTime * 0.007)) * 0.7 + fbm(p * 1.9 - vec2(uTime * 0.009, -uTime * 0.013)) * 0.3;
+  float puff = smoothstep(0.38, 0.70, n);
+  // Thin at the frame (the board stays clear), thickest a little way out, gone at the ring's far edge.
+  float band = smoothstep(0.0, 0.25, vAcross) * (1.0 - smoothstep(0.5, 1.0, vAcross));
+  float alpha = puff * band * uDensity;
+  if (alpha < 0.01) discard;
+  vec3 col = uCloud * (0.80 + 0.30 * smoothstep(0.4, 0.9, n));  // brighter tops
+  fragColor = vec4(col, alpha);
+}
+)";
+
 const char* kWaterFragment = R"(#version 330 core
 in vec2 vTile;
 in float vExtra;  // depth in height units (64 per tile)
@@ -363,6 +413,8 @@ TerrainRenderer::~TerrainRenderer() {
   chunks_.clear();
   if (skirtVbo_) glDeleteBuffers(1, &skirtVbo_);
   if (skirtVao_) glDeleteVertexArrays(1, &skirtVao_);
+  if (cloudVbo_) glDeleteBuffers(1, &cloudVbo_);
+  if (cloudVao_) glDeleteVertexArrays(1, &cloudVao_);
   if (indexBuffer_) glDeleteBuffers(1, &indexBuffer_);
 }
 
@@ -372,6 +424,7 @@ bool TerrainRenderer::init(std::string& error) {
   if (!terrain3D_.compile(k3DVertex, kTerrainFragment, error)) return false;
   if (!water3D_.compile(k3DVertex, kWaterFragment, error)) return false;
   if (!board3D_.compile(kBoardVertex, kBoardFragment, error)) return false;
+  if (!clouds3D_.compile(kCloudVertex, kCloudFragment, error)) return false;
   if (!depth3D_.compile(k3DVertex, kDepthFragment, error)) return false;
 
   const GroundTextureSet tex = makeGroundTextures(1024);  // 9.22: was 512; relief baked in
@@ -621,6 +674,32 @@ void TerrainRenderer::buildSkirt() {
     quad(vert(-r, -o, tb, 4, 0, 0, 1), vert(-o, -o, tb, 4, 0, 0, 1), vert(-o, fh + o, tb, 4, 0, 0, 1), vert(-r, fh + o, tb, 4, 0, 0, 1));
     quad(vert(fw + o, -o, tb, 4, 0, 0, 1), vert(fw + r, -o, tb, 4, 0, 0, 1), vert(fw + r, fh + o, tb, 4, 0, 0, 1),
          vert(fw + o, fh + o, tb, 4, 0, 0, 1));
+    // The rim's cloud: a ring from just outside the frame to kRing tiles out, a little above the rim.
+    {
+      float rim = water;
+      for (int y = 0; y <= H; ++y)
+        for (int x = 0; x <= W; ++x)
+          if (x == 0 || y == 0 || x == W || y == H) rim = std::max(rim, ground(x, y));
+      cloudHeight_ = rim + 1.6f;
+      constexpr float kRing = 22.0f;
+      std::vector<Vertex> c;
+      auto cv = [&](float x, float y, float across) { return Vertex{0, 0, x, y, cloudHeight_, across}; };
+      auto cq = [&](Vertex a, Vertex b, Vertex cc, Vertex d) { c.insert(c.end(), {a, b, cc, a, cc, d}); };
+      const float i0 = frameW * 0.6f, i1 = i0 + kRing;
+      // Four sides, each split along its length so the ring bends round the corners as a square.
+      cq(cv(-i0, -i0, 0), cv(fw + i0, -i0, 0), cv(fw + i1, -i1, 1), cv(-i1, -i1, 1));
+      cq(cv(fw + i0, -i0, 0), cv(fw + i0, fh + i0, 0), cv(fw + i1, fh + i1, 1), cv(fw + i1, -i1, 1));
+      cq(cv(fw + i0, fh + i0, 0), cv(-i0, fh + i0, 0), cv(-i1, fh + i1, 1), cv(fw + i1, fh + i1, 1));
+      cq(cv(-i0, fh + i0, 0), cv(-i0, -i0, 0), cv(-i1, -i1, 1), cv(-i1, fh + i1, 1));
+      if (!cloudVao_) {
+        glGenVertexArrays(1, &cloudVao_);
+        glGenBuffers(1, &cloudVbo_);
+        setupVao(cloudVao_, cloudVbo_, 0);
+      }
+      glBindBuffer(GL_ARRAY_BUFFER, cloudVbo_);
+      glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(c.size() * sizeof(Vertex)), c.data(), GL_STATIC_DRAW);
+      cloudVerts_ = static_cast<GLsizei>(c.size());
+    }
     if (!skirtVao_) {
       glGenVertexArrays(1, &skirtVao_);
       glGenBuffers(1, &skirtVbo_);
@@ -929,6 +1008,29 @@ void TerrainRenderer::bindGround(const gl::Shader& s, int u) const {
   glUniform3f(s.uniform("uTint"), light.tint[0] * tint_[0], light.tint[1] * tint_[1], light.tint[2] * tint_[2]);
   glUniform1f(s.uniform("uSat"), light.saturation * tintSat_);
   glActiveTexture(GL_TEXTURE0);
+}
+
+void TerrainRenderer::drawBoardClouds(const Camera& cam, float timeSeconds) {
+  if (!map_ || !board_ || !cloudVerts_) return;
+  glEnable(GL_DEPTH_TEST);
+  glEnable(GL_BLEND);
+  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  glDepthMask(GL_FALSE);
+  clouds3D_.use();
+  glUniformMatrix4fv(clouds3D_.uniform("uViewProj"), 1, GL_FALSE, cam.viewProj().m);
+  glUniform1i(clouds3D_.uniform("uMacro"), 0);
+  glUniform1f(clouds3D_.uniform("uTime"), timeSeconds);
+  // White in the light, greyer under an overcast or a storm, by the biome's tint.
+  const BiomeLight& light = biomeLight(map_->biome);
+  const float k = 0.62f + 0.32f * direct_;
+  glUniform3f(clouds3D_.uniform("uCloud"), k * light.tint[0] * tint_[0], k * light.tint[1] * tint_[1], k * light.tint[2] * tint_[2]);
+  glUniform1f(clouds3D_.uniform("uDensity"), 0.66f);
+  macro_.bind(0);
+  glBindVertexArray(cloudVao_);
+  glDrawArrays(GL_TRIANGLES, 0, cloudVerts_);
+  glBindVertexArray(0);
+  glDepthMask(GL_TRUE);
+  glDisable(GL_BLEND);
 }
 
 void TerrainRenderer::drawWater3D(const Camera& cam, float timeSeconds) {

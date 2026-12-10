@@ -414,6 +414,7 @@ void GameScene::render3D() {
     PNR_INFO("3D: %zu models drawn, %.0fk triangles, %zu meshes, zoom %.2f", meshes_.instancesLastFrame(),
              meshes_.trianglesLastFrame() / 1000.0, meshes_.meshCount(), cam_.zoom());
   terrain_.drawWater3D(cam_, time_);
+  terrain_.drawBoardClouds(cam_, time_);  // the rim's low cloud (9.22)
   meshes_.drawSilhouettes(cam_);  // units hidden by trees, roofs and hills, as solid shapes (9.22)
 
   // Things of the world that are sprites: river ice (9.11), units with no model.
