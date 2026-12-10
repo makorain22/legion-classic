@@ -45,8 +45,9 @@ std::vector<Side> sidesOf(const UnitTypeRegistry& types) {
   if (out.empty()) out.push_back({"", "All", "All"});
   return out;
 }
-const char* kArmour[ARMOR_COUNT] = {"Infantry", "Light", "Medium", "Heavy", "Structure"};
-const char* kArmourShort[ARMOR_COUNT] = {"Inf", "Light", "Med", "Heavy", "Bldg"};
+// One name per ArmorClass (9.22: "Soft" was missing, so every class read as the next one up, a tank as "Structure").
+const char* kArmour[ARMOR_COUNT] = {"Infantry", "Soft", "Light", "Medium", "Heavy", "Structure"};
+const char* kArmourShort[ARMOR_COUNT] = {"Inf", "Soft", "Light", "Med", "Heavy", "Bldg"};
 
 // The unit drawn from its sprites (body and turret), turning slowly.
 void drawUnit(ImDrawList* dl, const SpriteRenderer& r, const UnitArt& art, ImVec2 a, ImVec2 size, int facing) {
@@ -59,7 +60,7 @@ void drawUnit(ImDrawList* dl, const SpriteRenderer& r, const UnitArt& art, ImVec
     maxW = std::max(maxW, b.w);
     maxH = std::max(maxH, b.h);
   }
-  const float k = std::min({size.x / maxW, size.y / maxH, 3.0f}) * 0.85f;
+  const float k = std::min({size.x / maxW, size.y / maxH, 5.0f}) * 0.85f;
   const ImVec2 anchor(a.x + size.x * 0.5f, a.y + size.y * 0.62f);
   auto put = [&](const AtlasFrame& f, float ox, float oy) {
     const ImVec2 p(anchor.x + (ox - f.anchorX) * k, anchor.y + (oy - f.anchorY) * k);
@@ -91,7 +92,7 @@ void Encyclopedia::draw() {
   if (!open_) return;
   const auto& types = scene_.types();
   const ImGuiIO& io = ImGui::GetIO();
-  const ImVec2 size(std::min(900.0f, io.DisplaySize.x - 40), std::min(600.0f, io.DisplaySize.y - 40));
+  const ImVec2 size(std::min(1080.0f, io.DisplaySize.x - 40), std::min(720.0f, io.DisplaySize.y - 40));
   ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
   ImGui::SetNextWindowSize(size, ImGuiCond_Appearing);
   ui::pushTheme();
@@ -122,12 +123,14 @@ void Encyclopedia::draw() {
   const std::string& sideId = sides[static_cast<size_t>(side_)].id;
   ImGui::BeginChild("##list", ImVec2(250, 0), true);
   {
-    const float bw = (ImGui::GetContentRegionAvail().x - 4 * (sideCount - 1)) / sideCount;
-    for (int i = 0; i < sideCount; ++i) {
-      if (i) ImGui::SameLine(0, 4);
-      const Side& s = sides[static_cast<size_t>(i)];
-      if (ui::plateButton(("##side" + s.id).c_str(), s.shortName.c_str(), ImVec2(bw, 24), side_ == i)) side_ = i;
-      if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", s.name.c_str());
+    // The army (9.22: a list to pick from; ten short names side by side ran into each other).
+    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::kStencilDim), "ARMY");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::BeginCombo("##army", sides[static_cast<size_t>(side_)].name.c_str(), ImGuiComboFlags_HeightLarge)) {
+      for (int i = 0; i < sideCount; ++i)
+        if (ImGui::Selectable(sides[static_cast<size_t>(i)].name.c_str(), side_ == i)) side_ = i;
+      ImGui::EndCombo();
     }
     ImGui::Dummy(ImVec2(0, 2));
     for (int c = 0; c < static_cast<int>(UnitCategory::Count); ++c) {
@@ -156,7 +159,7 @@ void Encyclopedia::draw() {
     const UnitArt& art = scene_.unitArt(selected_);
     // Picture: the painted icon if there is one, and the unit itself turning.
     const ImVec2 p0 = ImGui::GetCursorScreenPos();
-    const ImVec2 box(ImGui::GetContentRegionAvail().x, 190);
+    const ImVec2 box(ImGui::GetContentRegionAvail().x, 250);
     ui::panel(dl, p0, ImVec2(p0.x + box.x, p0.y + box.y), true);
     float pictureX = p0.x;
     if (art.icon >= 0) {

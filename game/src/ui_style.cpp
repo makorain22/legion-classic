@@ -240,7 +240,119 @@ void pictogram(ImDrawList* dl, Picto p, ImVec2 c, float s, ImU32 col) {
       dl->AddLine(P(-0.18f, 0.36f), P(0.18f, 0.36f), col, t);          // tailplane
       break;
     }
+    case Picto::Aggressive: {  // an arrow striking forward
+      dl->AddLine(P(-0.4f, 0.32f), P(0.3f, -0.38f), col, t * 1.3f);
+      dl->AddTriangleFilled(P(0.42f, -0.42f), P(0.06f, -0.34f), P(0.34f, -0.06f), col);
+      dl->AddLine(P(-0.4f, 0.04f), P(-0.12f, 0.32f), col, t);
+      break;
+    }
+    case Picto::Hold: {  // a shield
+      dl->PathLineTo(P(-0.34f, -0.36f));
+      dl->PathLineTo(P(0.34f, -0.36f));
+      dl->PathLineTo(P(0.34f, 0.02f));
+      dl->PathLineTo(P(0, 0.42f));
+      dl->PathLineTo(P(-0.34f, 0.02f));
+      dl->PathStroke(col, ImDrawFlags_Closed, t);
+      dl->AddLine(P(0, -0.36f), P(0, 0.4f), col, t * 0.8f);
+      break;
+    }
+    case Picto::HoldFire: {  // a circle struck through
+      dl->AddCircle(c, 0.36f * s, col, 20, t);
+      dl->AddLine(P(-0.25f, 0.25f), P(0.25f, -0.25f), col, t * 1.2f);
+      break;
+    }
+    case Picto::Box:
+    case Picto::Line:
+    case Picto::Column:
+    case Picto::Wedge:
+    case Picto::Loose: {  // nine men as dots in the formation's shape
+      ImVec2 dots[9];
+      for (int i = 0; i < 9; ++i) {
+        float x = 0, y = 0;
+        if (p == Picto::Box) x = (i % 3 - 1) * 0.3f, y = (i / 3 - 1) * 0.3f;
+        else if (p == Picto::Line) x = (i - 4) * 0.105f, y = 0;
+        else if (p == Picto::Column) x = (i % 2 ? 0.1f : -0.1f) * (i < 8), y = (i / 2 - 2) * 0.19f;
+        else if (p == Picto::Wedge) x = ((i % 2) ? 1.0f : -1.0f) * ((i + 1) / 2) * 0.1f, y = ((i + 1) / 2) * 0.1f - 0.2f;
+        else x = std::sin(i * 2.4f) * 0.34f, y = std::cos(i * 3.7f) * 0.32f;
+        dots[i] = P(x, y);
+      }
+      for (const ImVec2& d : dots) dl->AddCircleFilled(d, std::max(1.4f, s * 0.07f), col, 8);
+      break;
+    }
+    case Picto::Evacuate: {  // a man stepping out under an arrow
+      dl->AddCircleFilled(P(-0.12f, -0.26f), s * 0.09f, col, 10);
+      dl->AddLine(P(-0.12f, -0.14f), P(-0.12f, 0.12f), col, t);
+      dl->AddLine(P(-0.12f, 0.12f), P(-0.28f, 0.4f), col, t);
+      dl->AddLine(P(-0.12f, 0.12f), P(0.04f, 0.4f), col, t);
+      dl->AddLine(P(0.08f, -0.02f), P(0.42f, -0.02f), col, t);
+      dl->AddTriangleFilled(P(0.46f, -0.02f), P(0.3f, -0.14f), P(0.3f, 0.1f), col);
+      break;
+    }
+    case Picto::Target: {  // a gunsight
+      dl->AddCircle(c, 0.3f * s, col, 20, t);
+      dl->AddLine(P(-0.46f, 0), P(-0.14f, 0), col, t);
+      dl->AddLine(P(0.14f, 0), P(0.46f, 0), col, t);
+      dl->AddLine(P(0, -0.46f), P(0, -0.14f), col, t);
+      dl->AddLine(P(0, 0.14f), P(0, 0.46f), col, t);
+      break;
+    }
+    case Picto::Retreat: {  // a hooked arrow turning back
+      dl->PathArcTo(P(0.02f, -0.02f), 0.3f * s, -1.57f, 1.57f, 12);
+      dl->PathStroke(col, 0, t * 1.2f);
+      dl->AddLine(P(0.02f, 0.28f), P(-0.3f, 0.28f), col, t * 1.2f);
+      dl->AddTriangleFilled(P(-0.44f, 0.28f), P(-0.24f, 0.14f), P(-0.24f, 0.42f), col);
+      break;
+    }
+    case Picto::Radio: {  // a field radio with its whip aerial and waves
+      dl->AddRect(P(-0.34f, -0.06f), P(0.2f, 0.4f), col, 2, 0, t);
+      dl->AddLine(P(0.12f, -0.06f), P(0.28f, -0.44f), col, t);
+      dl->PathArcTo(P(0.28f, -0.44f), 0.14f * s, -0.3f, 1.2f, 6);
+      dl->PathStroke(col, 0, t * 0.8f);
+      dl->AddCircleFilled(P(-0.18f, 0.12f), s * 0.06f, col, 8);
+      dl->AddLine(P(-0.02f, 0.06f), P(0.1f, 0.06f), col, t * 0.8f);
+      dl->AddLine(P(-0.02f, 0.2f), P(0.1f, 0.2f), col, t * 0.8f);
+      break;
+    }
+    case Picto::Clock: {  // a stopwatch
+      dl->AddCircle(P(0, 0.06f), 0.34f * s, col, 20, t);
+      dl->AddLine(P(0, 0.06f), P(0, -0.16f), col, t);
+      dl->AddLine(P(0, 0.06f), P(0.16f, 0.12f), col, t);
+      dl->AddLine(P(-0.08f, -0.4f), P(0.08f, -0.4f), col, t * 1.2f);
+      break;
+    }
+    case Picto::Ability: {  // a star burst
+      for (int i = 0; i < 8; ++i) {
+        const float a = i * 0.7854f;
+        const float r0 = 0.1f, r1 = i % 2 ? 0.28f : 0.42f;
+        dl->AddLine(P(std::cos(a) * r0, std::sin(a) * r0), P(std::cos(a) * r1, std::sin(a) * r1), col, t);
+      }
+      break;
+    }
   }
+}
+
+bool iconButton(const char* id, Picto p, const char* label, ImVec2 size, bool lit, bool flash, bool enabled) {
+  const char* end = std::strstr(label, "##");
+  const float iconSize = std::min(size.y * 0.62f, 18.0f);
+  const ImVec2 ts = ImGui::CalcTextSize(label, end);
+  const bool withText = size.x >= iconSize + ts.x + 16;
+  const ImVec2 a = ImGui::GetCursorScreenPos();
+  // The plate itself, with no label: the icon and the label go on top.
+  const bool clicked = plateButton(id, "", size, lit, flash, enabled);
+  const bool hovered = ImGui::IsItemHovered(), held = ImGui::IsItemActive();
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  const ImU32 col = !enabled ? kStencilDim : lit ? IM_COL32(255, 255, 255, 255) : kStencil;
+  const float off = held ? 1.0f : 0.0f;
+  if (withText) {
+    const float w = iconSize + 6 + ts.x;
+    const float x0 = a.x + (size.x - w) * 0.5f + off;
+    pictogram(dl, p, ImVec2(x0 + iconSize * 0.5f, a.y + size.y * 0.5f + off), iconSize, col);
+    dl->AddText(ImVec2(x0 + iconSize + 6, a.y + (size.y - ts.y) * 0.5f + off), col, label, end);
+  } else {
+    pictogram(dl, p, ImVec2(a.x + size.x * 0.5f + off, a.y + size.y * 0.5f + off), iconSize, col);
+    if (hovered) ImGui::SetTooltip("%.*s", static_cast<int>(end ? end - label : std::strlen(label)), label);
+  }
+  return clicked;
 }
 
 bool iconTab(const char* id, Picto p, const char* label, ImVec2 size, bool lit, bool flash) {

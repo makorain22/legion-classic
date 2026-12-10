@@ -237,7 +237,7 @@ void GameScene::drawMission() {
   }
   // Countdown clocks, top centre (under the hint panel's place).
   {
-    float y = 10;
+    float y = std::max(10.0f, objectivesBottom_);  // under the objective banner (9.22)
     for (const MissionCountdown& d : sim_->countdowns()) {
       if (!forMe(d.player, player_) && !sim_->allied(d.player, player_)) continue;
       const int32_t left = sim_->countdownLeft(d.label);

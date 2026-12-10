@@ -300,6 +300,8 @@ class GameScene final : public pioneer::Scene {
   Sidebar& sidebar() { return *sidebar_; }
   // The game's sidebar on the right, or nothing while the Mission Maker is open (9.21).
   float sidebarWidth() const;
+  // Width the editor's left panel takes when it is open (9.22): the selection panel and unit bar move right of it.
+  float leftInset() const;
   void setPaused(bool p) { paused_ = p; }
   float speed() const { return speed_; }
   void setSpeed(float s) { speed_ = s; }
@@ -472,6 +474,7 @@ class GameScene final : public pioneer::Scene {
   void drawFormationPicker();
   bool formationPicker_ = false;
   float hudBottom_ = 8;
+  float objectivesBottom_ = 8;  // under the objective banner (9.22): the clocks and hints go below it
   pioneer::Vec2f pickerScreen_;
   pioneer::Vec2i pickerTarget_;
   // Overlays over the battlefield (unit_cards.cpp).

@@ -2987,7 +2987,7 @@ void GameScene::onImGui() {
   if (mode_ != Mode::Menu && !sim_->hint(player_).empty()) {
     const ImGuiIO& io = ImGui::GetIO();
     const float w = std::min(520.0f, io.DisplaySize.x - sidebarWidth() - 40);
-    ui::hintPanel(sim_->hint(player_), (io.DisplaySize.x - sidebarWidth() - w) * 0.5f, 54, w);
+    ui::hintPanel(sim_->hint(player_), (io.DisplaySize.x - sidebarWidth() - w) * 0.5f, std::max(54.0f, objectivesBottom_), w);
   }
   encyclopedia_->draw();
   rulesEditor_->draw();
@@ -3176,30 +3176,114 @@ void GameScene::drawDefeatOptions() {
   ImGui::End();
 }
 
+// Interface iteration 2 (9.22): the open objective and the battle clock in a
+// glass banner at the top centre of the battlefield (the whole list when the
+// mouse is over it), and mission messages as radio toasts down the left side.
+float GameScene::leftInset() const { return editor_ && editor_->active() ? editor_->leftWidth() : 0.0f; }
+
 void GameScene::drawObjectives() {
+  objectivesBottom_ = 8;
+  if (!sim_ || mode_ != Mode::Game || app_.takingPhoto()) return;
+  const ImGuiIO& io = ImGui::GetIO();
+  const bool cine = sim_->cinematic(player_);
+  const float left = editor_->active() ? editor_->leftWidth() : 0.0f;
+  const float viewW = io.DisplaySize.x - (cine ? 0.0f : sidebarWidth());
   std::vector<const Objective*> mine;
   for (const Objective& o : sim_->objectives())
     if ((o.player == ANY_PLAYER || sim_->allied(o.player, player_)) && o.state != 3) mine.push_back(&o);
-  if (mine.empty() && messages_.empty()) return;
-  ImGui::SetNextWindowPos(ImVec2(editor_->active() ? editor_->leftWidth() + 8 : 8, hudBottom_), ImGuiCond_Always);
-  ImGui::SetNextWindowBgAlpha(0.75f);
-  ImGui::Begin("##objectives", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
-                                            ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
-                                            ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove);
-  if (!mine.empty()) {
-    ImGui::TextColored(ImVec4(0.93f, 0.78f, 0.38f, 1), "Objectives");
-    for (const Objective* o : mine) {
-      const ImVec4 c = o->state == 1 ? ImVec4(0.55f, 0.9f, 0.5f, 1) : o->state == 2 ? ImVec4(1, 0.45f, 0.35f, 1) : ImVec4(0.9f, 0.88f, 0.8f, 1);
-      ImGui::TextColored(c, "%s %s%s", o->state == 1 ? "[x]" : o->state == 2 ? "[!]" : "[ ]", o->text.c_str(), o->optional ? "  (optional)" : "");
+  // The banner: the first open objective that isn't optional (else the first open one).
+  const Objective* lead = nullptr;
+  int open = 0;
+  for (const Objective* o : mine)
+    if (o->state == 0) {
+      ++open;
+      if (!lead || (lead->optional && !o->optional)) lead = o;
+    }
+  if (!mine.empty() && !cine) {
+    const int secs = static_cast<int>(sim_->tickCount() / TICKS_PER_SECOND);
+    char clockText[32];
+    std::snprintf(clockText, sizeof clockText, "%d:%02d", secs / 60, secs % 60);
+    const std::string head = lead ? (lead->optional ? "OPTIONAL OBJECTIVE" : "OBJECTIVE") : "ALL OBJECTIVES DONE";
+    const std::string text = lead ? lead->text : std::string("Hold on until the battle is decided.");
+    const std::string more = open > 1 ? "+" + std::to_string(open - 1) + " more" : std::string();
+    const float small = ImGui::GetFontSize() * 0.82f, big = ImGui::GetFontSize() * 1.15f;
+    ImFont* font = ImGui::GetFont();
+    const float tw = font->CalcTextSizeA(big, FLT_MAX, 0, text.c_str()).x;
+    const float cw = font->CalcTextSizeA(big, FLT_MAX, 0, clockText).x;
+    const float w = std::clamp(tw + cw + 92, 340.0f, std::min(760.0f, viewW - left - 40));
+    const float x = left + (viewW - left - w) * 0.5f, y = 8;
+    const float h = small + big + 18;
+    ImGui::SetNextWindowPos(ImVec2(x, y));
+    ImGui::SetNextWindowSize(ImVec2(w, h));
+    ImGui::SetNextWindowBgAlpha(0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::Begin("##objbanner", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                                             ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav |
+                                             ImGuiWindowFlags_NoBringToFrontOnFocus);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    ui::panel(dl, ImVec2(x, y), ImVec2(x + w, y + h), false, 6.0f);
+    const ImU32 accent = ui::kBrass;
+    ui::pictogram(dl, lead ? ui::Picto::Target : ui::Picto::Hold, ImVec2(x + 24, y + h * 0.5f), 22, accent);
+    dl->AddText(font, small, ImVec2(x + 46, y + 6), accent, head.c_str());
+    if (!more.empty())
+      dl->AddText(font, small, ImVec2(x + 52 + font->CalcTextSizeA(small, FLT_MAX, 0, head.c_str()).x, y + 6), ui::kStencilDim, more.c_str());
+    dl->PushClipRect(ImVec2(x + 40, y), ImVec2(x + w - cw - 30, y + h), true);
+    dl->AddText(font, big, ImVec2(x + 46, y + 8 + small), ui::kStencil, text.c_str());
+    dl->PopClipRect();
+    // The battle clock, right, under a stopwatch.
+    dl->AddLine(ImVec2(x + w - cw - 24, y + 8), ImVec2(x + w - cw - 24, y + h - 8), IM_COL32(255, 255, 255, 30), 1.0f);
+    ui::pictogram(dl, ui::Picto::Clock, ImVec2(x + w - 12 - cw * 0.5f, y + 4 + small * 0.5f), small * 1.1f, ui::kStencilDim);
+    dl->AddText(font, big, ImVec2(x + w - 12 - cw, y + 8 + small), ui::kStencil, clockText);
+    const bool hovered = ImGui::IsWindowHovered();
+    ImGui::End();
+    ImGui::PopStyleVar();
+    objectivesBottom_ = y + h + 6;
+    // Over the banner: every objective, done, failed and open.
+    if (hovered) {
+      ImGui::SetNextWindowPos(ImVec2(x, y + h + 4));
+      ImGui::SetNextWindowSizeConstraints(ImVec2(w, 0), ImVec2(w, 600));
+      ImGui::SetNextWindowBgAlpha(0.0f);
+      ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14, 10));
+      ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+      ImGui::Begin("##objlist", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                                             ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing |
+                                             ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoInputs);
+      const ImVec2 p0 = ImGui::GetWindowPos(), sz = ImGui::GetWindowSize();
+      ui::panel(ImGui::GetWindowDrawList(), p0, ImVec2(p0.x + sz.x, p0.y + sz.y), false, 6.0f);
+      for (const Objective* o : mine) {
+        const ImVec4 c = o->state == 1 ? ImGui::ColorConvertU32ToFloat4(ui::uiGood())
+                       : o->state == 2 ? ImGui::ColorConvertU32ToFloat4(ui::uiBad())
+                                       : ImGui::ColorConvertU32ToFloat4(ui::kStencil);
+        ImGui::TextColored(c, "%s  %s%s", o->state == 1 ? "Done" : o->state == 2 ? "Failed" : "Open ", o->text.c_str(),
+                           o->optional ? "  (optional)" : "");
+      }
+      ImGui::End();
+      ImGui::PopStyleVar(2);
     }
   }
-  for (const Message& m : messages_) {
-    const float a = std::clamp(14.0f - m.age, 0.0f, 1.0f);
-    ImGui::PushTextWrapPos(420);
-    ImGui::TextColored(ImVec4(0.95f, 0.92f, 0.8f, a), "%s", m.text.c_str());
-    ImGui::PopTextWrapPos();
+  // Radio toasts: each message a card with a radio set, sliding in and fading out.
+  float ty = std::max(hudBottom_, 8.0f);
+  const float tx = left + 8;
+  ImDrawList* fg = ImGui::GetForegroundDrawList();
+  ImFont* font = ImGui::GetFont();
+  int shown = 0;
+  for (auto it = messages_.rbegin(); it != messages_.rend() && shown < 4; ++it, ++shown) {
+    const Message& m = *it;
+    const float a = std::clamp(std::min(m.age * 5.0f, 14.0f - m.age), 0.0f, 1.0f);
+    const float slide = (1.0f - std::clamp(m.age * 5.0f, 0.0f, 1.0f)) * -40.0f;
+    const float wrap = 380.0f;
+    const ImVec2 ts = font->CalcTextSizeA(ImGui::GetFontSize(), FLT_MAX, wrap, m.text.c_str());
+    const float w = ts.x + 54, h = std::max(ts.y + 16, 36.0f);
+    const ImVec2 a0(tx + slide, ty), a1(tx + slide + w, ty + h);
+    const auto alpha = [&](ImU32 c) { return (c & 0x00FFFFFFu) | (static_cast<ImU32>(((c >> 24) & 255) * a) << 24); };
+    fg->AddRectFilled(ImVec2(a0.x + 2, a0.y + 3), ImVec2(a1.x + 2, a1.y + 3), alpha(IM_COL32(0, 0, 0, 70)), 6);
+    fg->AddRectFilled(a0, a1, alpha(IM_COL32(20, 24, 26, 215)), 6);
+    fg->AddRectFilled(a0, ImVec2(a0.x + 3, a1.y), alpha(ui::kBrass), 2);
+    fg->AddRect(a0, a1, alpha(IM_COL32(255, 255, 255, 34)), 6);
+    ui::pictogram(fg, ui::Picto::Radio, ImVec2(a0.x + 22, a0.y + h * 0.5f), 20, alpha(ui::kBrass));
+    fg->AddText(font, ImGui::GetFontSize(), ImVec2(a0.x + 42, a0.y + (h - ts.y) * 0.5f), alpha(ui::kStencil), m.text.c_str(), nullptr, wrap);
+    ty += h + 6;
   }
-  ImGui::End();
 }
 
 void GameScene::drawHud() {

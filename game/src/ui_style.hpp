@@ -61,8 +61,16 @@ bool plateButton(const char* id, const char* label, ImVec2 size, bool lit = fals
                  bool enabled = true);
 
 // Little pictograms drawn with lines, for tabs and buttons.
-enum class Picto { Building, Defence, Infantry, Vehicle, Book, Sell, Deploy, Stance, Formation, Plane };
+enum class Picto { Building, Defence, Infantry, Vehicle, Book, Sell, Deploy, Stance, Formation, Plane,
+                   // The command bar (9.22, interface iteration 2).
+                   Aggressive, Hold, HoldFire, Box, Line, Column, Wedge, Loose, Evacuate, Target, Retreat, Radio, Clock,
+                   Ability };
 void pictogram(ImDrawList* dl, Picto p, ImVec2 centre, float size, ImU32 col);
+// A plate button with a pictogram: the icon beside the label, or the icon
+// alone (the label as a tooltip) when the button is too narrow for both.
+bool iconButton(const char* id, Picto p, const char* label, ImVec2 size, bool lit = false, bool flash = false,
+                bool enabled = true);
+
 // A tab with a pictogram above a small label.
 bool iconTab(const char* id, Picto p, const char* label, ImVec2 size, bool lit, bool flash);
 

@@ -92,6 +92,18 @@
 
 ## 0.9.10 (Milestone 9.21: the Mission Maker)
 
+- **Interface, second iteration.** **Objective banner**: the open objective
+  and the battle clock in a glass banner at the top centre (the whole list,
+  done and failed included, when the mouse is over it); mission clocks and
+  hints sit below it. **Radio toasts**: mission messages slide in as cards
+  with a radio set down the left side, four at most. **Icons on the command
+  bar** for every stance, formation and order (icons alone, with the name as
+  a tooltip, when the bar is narrow). **Encyclopedia**: an army list instead
+  of ten cramped tabs, a bigger window and a bigger picture; the armour
+  names were one class off ("Soft" was missing: a Churchill read as
+  "Structure"), and so were the columns of the weapons table. **Editor
+  (F2)**: the selection panel, unit bar and command bar move right of the
+  editor's panel instead of showing through it.
 - **The Mission Maker** (main menu): the editor laid out for making missions,
   with no game sidebar - a top bar, a mission panel down the left (Mission,
   Map, Places, Story, Goals, Waves, Campaign) and the phase board along the

@@ -29,6 +29,9 @@ const char* kStanceTips[3] = {
     "Don't shoot unless ordered to attack. For ambushes.",
 };
 const char* kFormationNames[5] = {"Box", "Line", "Col.", "Wedge", "Loose"};
+// Their pictograms on the command bar (9.22, interface iteration 2).
+const ui::Picto kStancePictos[3] = {ui::Picto::Aggressive, ui::Picto::Hold, ui::Picto::HoldFire};
+const ui::Picto kFormationPictos[5] = {ui::Picto::Box, ui::Picto::Line, ui::Picto::Column, ui::Picto::Wedge, ui::Picto::Loose};
 const char* kFormationTips[5] = {
     "A compact block. The selected units form it now and keep it on the move.",
     "A broad front: one rank for a handful, two for a platoon, three beyond.",
@@ -693,7 +696,7 @@ void Sidebar::drawOrders(float width) {
   }
   for (int s = 0; s < 3; ++s) {
     if (s) ImGui::SameLine(0, 4);
-    const bool stanceClicked = ui::plateButton(kStanceNames[s], kStanceNames[s], ImVec2(bw, bh), common == s, false, !sel.empty());
+    const bool stanceClicked = ui::iconButton(kStanceNames[s], kStancePictos[s], kStanceNames[s], ImVec2(bw, bh), common == s, false, !sel.empty());
     ui::glowIfHighlighted((std::string("order.stance.") + kStanceNames[s]).c_str());
     if (stanceClicked) {
       Command c;
@@ -710,7 +713,7 @@ void Sidebar::drawOrders(float width) {
   const float fw = bw;
   for (int f = 0; f < 5; ++f) {
     ImGui::SameLine(0, f ? 4.0f : gap);
-    const bool formClicked = ui::plateButton(kFormationNames[f], kFormationNames[f], ImVec2(fw, bh), shape == f, false, shape >= 0);
+    const bool formClicked = ui::iconButton(kFormationNames[f], kFormationPictos[f], kFormationNames[f], ImVec2(fw, bh), shape == f, false, shape >= 0);
     ui::glowIfHighlighted((std::string("order.formation.") + kFormationNames[f]).c_str());
     if (formClicked) scene_.setFormation(static_cast<Formation>(f));
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
@@ -718,7 +721,7 @@ void Sidebar::drawOrders(float width) {
                         kFormationTips[f]);
   }
   // Special orders.
-  const bool deployClicked = ui::plateButton("deploy", "Deploy", ImVec2(bw2, bh), false, false, !deployers.empty());
+  const bool deployClicked = ui::iconButton("deploy", ui::Picto::Deploy, "Deploy", ImVec2(bw2, bh), false, false, !deployers.empty());
   ui::glowIfHighlighted("order.deploy");
   if (deployClicked) {
     Command c;
@@ -729,7 +732,7 @@ void Sidebar::drawOrders(float width) {
   if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
     ImGui::SetTooltip("Unfold a construction truck into a Construction Yard (Ctrl+D).");
   ImGui::SameLine(0, 4);
-  const bool evacuateClicked = ui::plateButton("evacuate", "Evacuate", ImVec2(bw2, bh), false, false, scene_.selectionCanEvacuate());
+  const bool evacuateClicked = ui::iconButton("evacuate", ui::Picto::Evacuate, "Evacuate", ImVec2(bw2, bh), false, false, scene_.selectionCanEvacuate());
   ui::glowIfHighlighted("order.evacuate");
   if (evacuateClicked)
     scene_.evacuateSelection();
@@ -737,14 +740,14 @@ void Sidebar::drawOrders(float width) {
     ImGui::SetTooltip("Men in trenches stay dug in until evacuated; men in buildings come out too (E).");
   ImGui::SameLine(0, 4);
   const bool canFire = scene_.selectionCanFire();
-  const bool fireClicked = ui::plateButton("fireground", "Fire here", ImVec2(bw2, bh), scene_.attackGroundMode(), false, canFire);
+  const bool fireClicked = ui::iconButton("fireground", ui::Picto::Target, "Fire here", ImVec2(bw2, bh), scene_.attackGroundMode(), false, canFire);
   ui::glowIfHighlighted("order.fireground");
   if (fireClicked) scene_.startAttackGround();
   if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
     ImGui::SetTooltip("Fire at a point, seen or not: a wood, a crossroads, a chip in the fog (V, then click). Guns keep "
                       "firing there until given another order.");
   ImGui::SameLine(0, 4);
-  const bool sellClicked = ui::plateButton("sell", sellMode_ ? "Selling" : "Sell", ImVec2(bw2, bh), sellMode_);
+  const bool sellClicked = ui::iconButton("sell", ui::Picto::Sell, sellMode_ ? "Selling" : "Sell", ImVec2(bw2, bh), sellMode_);
   ui::glowIfHighlighted("order.sell");
   if (sellClicked) {
     sellMode_ = !sellMode_;
@@ -752,13 +755,13 @@ void Sidebar::drawOrders(float width) {
   }
   if (ImGui::IsItemHovered()) ImGui::SetTooltip("Click your structures to sell them for half their cost. Esc stops.");
   ImGui::SameLine(0, 4);
-  const bool retreatClicked = ui::plateButton("retreat", "Retreat", ImVec2(bw2, bh), false, false, scene_.selectionCanFire());
+  const bool retreatClicked = ui::iconButton("retreat", ui::Picto::Retreat, "Retreat", ImVec2(bw2, bh), false, false, scene_.selectionCanFire());
   ui::glowIfHighlighted("order.retreat");
   if (retreatClicked) scene_.retreatSelection();
   if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
     ImGui::SetTooltip("Fall back to the nearest construction yard at a forced march, not stopping to fight (H).");
   ImGui::SameLine(0, 4);
-  const bool encyclopediaClicked = ui::plateButton("book", "Units", ImVec2(bw2, bh));
+  const bool encyclopediaClicked = ui::iconButton("book", ui::Picto::Book, "Units", ImVec2(bw2, bh));
   ui::glowIfHighlighted("order.encyclopedia");
   if (encyclopediaClicked) scene_.openEncyclopedia(hoveredType_ >= 0 ? hoveredType_ : -1);
   if (ImGui::IsItemHovered()) ImGui::SetTooltip("Every unit and building, with its weapons and numbers (K).");
@@ -896,14 +899,15 @@ void Sidebar::draw() {
   }
   // The selection, bottom left.
   {
-    begin("##selection", ImVec2(m, io.DisplaySize.y - kSelectH - m), ImVec2(kSelectW, kSelectH));
+    begin("##selection", ImVec2(m + scene_.leftInset(), io.DisplaySize.y - kSelectH - m), ImVec2(kSelectW, kSelectH));
     drawSelection(kSelectW - 16, kSelectH - 16);
     end();
   }
   // The command bar, bottom centre (between the selection and the production panel).
   {
-    const float bw = std::min(820.0f, io.DisplaySize.x - kSelectW - W - 4 * m);
-    const float left = m + kSelectW + m, right = x - m;
+    const float inset = scene_.leftInset();
+    const float bw = std::clamp(io.DisplaySize.x - inset - kSelectW - W - 4 * m, 360.0f, 820.0f);
+    const float left = inset + m + kSelectW + m, right = x - m;
     const float bx = std::max(left, left + (right - left - bw) * 0.5f);
     const float h = 82;
     begin("##orders", ImVec2(bx, io.DisplaySize.y - h - m), ImVec2(bw, h));
