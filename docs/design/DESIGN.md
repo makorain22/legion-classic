@@ -775,13 +775,27 @@ recognition flash on vehicles and a roundel in the interface.
      force with a deployment screen, medals and the company, the campaign
      map, battle barks, the war beyond the map, sound emitters, flags over
      captured points.
-   - **9.25
-     Map, assets and terrain**, (campaign finalisation when the user's packs
-     arrive), **9.26 Big scenarios** – large stand-alone battles inspired by
-     great battles and long operations, with many units.
-   - **9.27 Tuning and debugging** – always last: playtest, missions'
+   - **9.25 Sight, cover and artillery - done (11 Dec 2026)**: line of sight
+     always on (buildings, wrecks, rubble, hills, smoke; woods thin it;
+     garrisons see from the roof), line of fire per shot, units step out to
+     get a shot; artillery as visible shells on an arc with scatter, leading,
+     whistle and crater, firing at heard chips, +40 % range; the hidden-unit
+     shape fixed for units in the open; the sight fan.
+   - **9.26 Infantry that fight like infantry - done (11 Dec 2026)**: foot
+     speed x1.5, loose uneven slots, file on roads and wedge or loose line in
+     the open, cover at the end of a march, bounding overwatch, machine guns
+     pinned and flanked; lorries as a look of the infantry unit (one per ten
+     men, x3, never destroyed); roads quicker.
+   - **9.27 Cards, unit panel and readability - done (11 Dec 2026)**: every
+     unit gets a card, the unit panel with portraits (list in
+     docs/PORTRAITS.md), bigger text and an interface size of 100-200 %.
+   - **9.28 Towns, bases and placement**, **9.29 Assets: the big expansion**,
+     **9.30 Fortifications and base building at any angle** (the user's
+     playtest notes of 11 Dec), (campaign finalisation when the user's packs
+     arrive), **9.31 Big scenarios**.
+   - **9.32 Tuning and debugging** – always last: playtest, missions'
      difficulty, performance, bugs, documentation, unit balance checked
-     again.
+     again (artillery ranges, infantry and lorry speeds).
    - Not planned: air units and controllable warships (25 Nov: call-ins and
      set pieces instead). Later: packaging and 1.0.
    - **Other platforms** (user, 7 Dec: "later in the build"). **Linux and

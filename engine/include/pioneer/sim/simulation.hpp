@@ -971,6 +971,7 @@ class Simulation {
     uint8_t owner;
     uint8_t scout;
     int32_t eye = 0;  // absolute height of the eye (9.25)
+    int16_t skip = 0;  // steps of its own building's roof to look past (a garrison)
   };
   std::vector<VisionStamp> visionStamps_;
   VisionRules visionRules_;

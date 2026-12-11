@@ -88,7 +88,7 @@ const gl::Texture* Sidebar::portrait(int type) {
   std::unique_ptr<gl::Texture> tex;
   std::vector<uint8_t> bytes;
   const std::string path = "art/portraits/" + scene_.types().get(type).id + ".png";
-  if (const auto* fs = scene_.content().fileSystem(); fs && fs->exists(path) && fs->read(path, bytes)) {
+  if (const auto fs = scene_.content().fileSystem(); fs && fs->exists(path) && fs->read(path, bytes)) {
     Image img;
     if (img.loadPngBytes(bytes.data(), bytes.size()) && img.w > 0) {
       tex = std::make_unique<gl::Texture>();
@@ -979,48 +979,81 @@ void Sidebar::drawSelection(float width, float height) {
     const Entity e = sel.front();
     const CUnit& u = reg.get<CUnit>(e);
     const UnitTypeDef& d = scene_.types().get(u.type);
-    // The picture on a dark card, the side's colour along its foot.
-    const ImVec2 p0 = a, p1(a.x + 112, a.y + height);
-    dl->AddRectFilledMultiColor(p0, p1, IM_COL32(44, 50, 56, 255), IM_COL32(44, 50, 56, 255), IM_COL32(16, 18, 21, 255), IM_COL32(16, 18, 21, 255));
-    dl->AddRectFilled(ImVec2(p0.x, p1.y - 3), p1, scene_.teamColor(u.owner) | 0xFF000000u);
-    drawIcon(dl, r, scene_.unitArt(u.type), ImVec2(p0.x + 4, p0.y + 6), ImVec2(104, height - 16), IM_COL32_WHITE);
-    const float tx = a.x + 122, tw = width - 122;
-    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 1.25f, ImVec2(tx, a.y), ui::kStencil, d.name.c_str());
+    const float L = ui::layout();
+    // 9.27: the portrait on a lit backdrop, the side's colour along its foot. Drawn art from
+    // art/portraits/<id>.png when there is some; else the unit's own model (docs/PORTRAITS.md lists them all).
+    const float pw = std::min(width * 0.36f, height * 0.8f);
+    const ImVec2 p0 = a, p1(a.x + pw, a.y + height);
+    dl->AddRectFilledMultiColor(p0, p1, IM_COL32(58, 64, 70, 255), IM_COL32(58, 64, 70, 255), IM_COL32(14, 16, 19, 255), IM_COL32(14, 16, 19, 255));
+    dl->AddCircleFilled(ImVec2((p0.x + p1.x) * 0.5f, p0.y + height * 0.42f), pw * 0.42f, IM_COL32(255, 236, 190, 22), 32);
+    if (const gl::Texture* t = portrait(u.type)) {
+      const float k = std::min(pw / t->width(), height / t->height());
+      const float iw = t->width() * k, ih = t->height() * k;
+      const ImVec2 i0((p0.x + p1.x - iw) * 0.5f, (p0.y + p1.y - ih) * 0.5f);
+      dl->AddImage(ImTextureRef(static_cast<ImTextureID>(t->id())), i0, ImVec2(i0.x + iw, i0.y + ih));
+    } else {
+      drawIcon(dl, r, scene_.unitArt(u.type), ImVec2(p0.x + 4, p0.y + 6), ImVec2(pw - 8, height - 18), IM_COL32_WHITE);
+    }
+    dl->AddRectFilled(ImVec2(p0.x, p1.y - 4 * L), p1, scene_.teamColor(u.owner) | 0xFF000000u);
+    dl->AddRect(p0, p1, IM_COL32(120, 112, 90, 200), 0, 0, 1.0f);
+    const float tx = a.x + pw + 10 * L, tw = width - pw - 10 * L;
+    const float fs = ImGui::GetFontSize();
+    float yy = a.y;
+    ui::shadowText(dl, ImVec2(tx, yy), ui::kStencil, d.name.c_str(), fs * 1.3f);
+    yy += fs * 1.4f;
     const char* kind = d.isStructure() ? "Structure" : d.infantry() ? "Infantry" : d.armor >= ArmorClass::Light ? "Armour" : "Vehicle";
     static const char* kArmour[] = {"", "soft-skinned", "light armour", "medium armour", "heavy armour", ""};
     const int ai = std::clamp(static_cast<int>(d.armor), 0, 5);
     std::string line = std::string(kind) + (!d.infantry() && !d.isStructure() && kArmour[ai][0] ? std::string("  -  ") + kArmour[ai] : "");
-    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.9f, ImVec2(tx, a.y + 24), ui::kStencilDim, line.c_str());
-    // Health.
-    char buf[64];
+    if (const CGroup* g = sim.groupOf(e)) line += "  -  " + scene_.groupName(*g);
+    dl->AddText(ImGui::GetFont(), fs * 0.92f, ImVec2(tx, yy), ui::kStencilDim, line.c_str());
+    yy += fs * 1.2f;
+    // Health: a thick bar with the numbers on it.
+    char buf[96];
     const float frac = static_cast<float>(u.health) / std::max(1, d.maxHealth);
-    healthBar(ImVec2(tx, a.y + 46), tw, 8, frac);
-    std::snprintf(buf, sizeof buf, "%d / %d", u.health, d.maxHealth);
-    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(tx, a.y + 56), ui::kStencilDim, buf);
-    // Experience, cover, stance.
-    float yy = a.y + 76;
-    if (const CCondition* c = reg.pool<CCondition>().tryGet(e.index); c && c->experience > 0) {
-      std::snprintf(buf, sizeof buf, "Experience %u", static_cast<unsigned>(c->experience));
-      dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(tx, yy), ui::kBrass, buf);
-      yy += 16;
-    }
+    const float bh = std::max(12.0f, fs * 0.95f);
+    healthBar(ImVec2(tx, yy), tw, bh, frac);
+    std::snprintf(buf, sizeof buf, "%d / %d", std::max(0, u.health), d.maxHealth);
+    const ImVec2 ts = ImGui::CalcTextSize(buf);
+    ui::shadowText(dl, ImVec2(tx + (tw - ts.x * 0.85f) * 0.5f, yy + (bh - fs * 0.85f) * 0.5f), IM_COL32(255, 250, 235, 255), buf, fs * 0.85f);
+    yy += bh + 5 * L;
+    // Status lines: what it is doing and how it stands.
+    auto status = [&](const char* text, ImU32 col) {
+      if (yy + fs > a.y + height) return;
+      dl->AddText(ImGui::GetFont(), fs * 0.9f, ImVec2(tx, yy), col, text);
+      yy += fs * 1.1f;
+    };
     if (!d.isStructure()) {
       const CPosition& pos = reg.get<CPosition>(e);
       const int cover = sim.coverAt(pos.x >> LEPTON_SHIFT, pos.y >> LEPTON_SHIFT) / (d.infantry() ? 1 : 2);
       static const char* kStances[3] = {"Aggressive", "Holding ground", "Holding fire"};
-      std::snprintf(buf, sizeof buf, "%s%s", kStances[static_cast<int>(u.stance) % 3], cover > 0 ? "" : "  -  in the open");
-      dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(tx, yy), ui::kStencilDim, buf);
-      if (cover > 0) {
-        std::snprintf(buf, sizeof buf, "In cover %d%%", cover);
-        dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(tx + tw - ImGui::CalcTextSize(buf).x * 0.85f, yy), ui::uiGood(), buf);
+      if (cover > 0) std::snprintf(buf, sizeof buf, "%s  -  in cover %d%%", kStances[static_cast<int>(u.stance) % 3], cover);
+      else std::snprintf(buf, sizeof buf, "%s  -  in the open", kStances[static_cast<int>(u.stance) % 3]);
+      status(buf, cover > 0 ? ui::uiGood() : ui::kStencilDim);
+      if (const CCondition* c = reg.pool<CCondition>().tryGet(e.index)) {
+        if (c->flags & CCondition::kMounted) status("Riding in the lorries", ui::kBrass);
+        else if (c->flags & CCondition::kStayOnFoot) status("Keeping to their feet (no lorries)", ui::kStencilDim);
+        if (c->posture == Posture::Pinned) status("Pinned down", ui::uiBad());
+        else if (c->posture == Posture::Prone) status("Prone under fire", ui::uiMiddling());
+        else if (c->suppression > 300) status("Under fire", ui::uiMiddling());
+        if (c->experience > 0) {
+          std::snprintf(buf, sizeof buf, "Experience %u", static_cast<unsigned>(c->experience));
+          status(buf, ui::kBrass);
+        }
       }
-      yy += 16;
       if (d.towed())
         if (const CDeploy* dp = reg.pool<CDeploy>().tryGet(e.index)) {
           static const char* kDeploy[4] = {"Limbered - sets up when it stops", "Setting up...", "Set up to fire", "Packing up..."};
-          dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(tx, yy), dp->state == CDeploy::kDeployed ? ui::uiGood() : ui::kBrass,
-                      kDeploy[dp->state & 3]);
+          status(kDeploy[dp->state & 3], dp->state == CDeploy::kDeployed ? ui::uiGood() : ui::kBrass);
         }
+    }
+    // Its weapons and their reach.
+    for (int w : d.weapons) {
+      if (w < 0) continue;
+      const WeaponDef& wd = sim.weapons().get(w);
+      std::snprintf(buf, sizeof buf, "%s  -  %.0f tiles%s", wd.name.empty() ? wd.id.c_str() : wd.name.c_str(), wd.range / 256.0,
+                    wd.indirect() ? ", indirect" : "");
+      status(buf, ui::kStencilDim);
     }
     ImGui::Dummy(ImVec2(width, height));
     return;

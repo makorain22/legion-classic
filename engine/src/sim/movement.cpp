@@ -664,17 +664,20 @@ void Simulation::stepVision() {
     VisionStamp st{static_cast<int16_t>(p.x >> LEPTON_SHIFT), static_cast<int16_t>(p.y >> LEPTON_SHIFT),
                    static_cast<int16_t>(r), u.owner, static_cast<uint8_t>(def.scout ? 1 : 0)};
     st.eye = visionRules_.lineOfSight() ? eyeOf(ei) : 0;  // garrisons and high ground see over (9.25)
+    if (const CGarrisoned* g = reg_.pool<CGarrisoned>().tryGet(ei); g && reg_.alive(g->building))
+      if (const CStructure* bs = reg_.pool<CStructure>().tryGet(g->building.index))
+        st.skip = static_cast<int16_t>((std::max(bs->w, bs->h) + 1) / 2);  // from the edge of its roof
     visionStamps_.push_back(st);
   });
   // The same eye on the same tile sees the same: a squad's men standing together are cast once.
   std::sort(visionStamps_.begin(), visionStamps_.end(), [&](const VisionStamp& a, const VisionStamp& b) {
     const uint8_t ta = team_[a.owner], tb = team_[b.owner];
-    return std::tie(ta, a.y, a.x, a.r, a.eye, a.scout) < std::tie(tb, b.y, b.x, b.r, b.eye, b.scout);
+    return std::tie(ta, a.y, a.x, a.r, a.eye, a.scout, a.skip) < std::tie(tb, b.y, b.x, b.r, b.eye, b.scout, b.skip);
   });
   visionStamps_.erase(std::unique(visionStamps_.begin(), visionStamps_.end(),
                                   [&](const VisionStamp& a, const VisionStamp& b) {
                                     return team_[a.owner] == team_[b.owner] && a.x == b.x && a.y == b.y && a.r == b.r &&
-                                           a.eye == b.eye && a.scout == b.scout;
+                                           a.eye == b.eye && a.scout == b.scout && a.skip == b.skip;
                                   }),
                       visionStamps_.end());
   // Each team's sight is cast once, into the grid of its first player; its other players are given the same
@@ -700,7 +703,7 @@ void Simulation::stepVision() {
               if (team_[s.owner] != team_[viewer]) continue;
               const uint8_t bits = static_cast<uint8_t>(Vision::kVisible | Vision::kExplored | (s.scout ? Vision::kScouted : 0));
               // Over the ground and what stands on it, through woods that thin it (9.25); smoke stops it.
-              if (los) vision_.stampSight(static_cast<int>(viewer), s.x, s.y, s.r, bits, heights, s.eye, kTargetLift, 1);
+              if (los) vision_.stampSight(static_cast<int>(viewer), s.x, s.y, s.r, bits, heights, s.eye, kTargetLift, 1, s.skip);
               else if (rays) vision_.stampRays(static_cast<int>(viewer), s.x, s.y, s.r, bits, nullptr, 0);
               else vision_.stamp(static_cast<int>(viewer), s.x, s.y, s.r, bits);
             }

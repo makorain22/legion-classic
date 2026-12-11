@@ -97,7 +97,7 @@ bool GameScene::init(const std::string& contentDir, std::string& error) {
     PNR_WARN("Mods switched off: %s", why.c_str());
   }
   // The interface's fonts come from the content (a mod may bring its own), at the size the player chose.
-  pioneer::ui::loadFonts(*content_.fileSystem());
+  pioneer::ui::loadFonts(*content_.fileSystem(), 17.0f);  // 9.27: bigger text everywhere (was 15 px at 100 %)
   pioneer::ui::setScale(opt_.uiScale > 0 ? opt_.uiScale : settings_.uiScale);
   // The interface's words, in the player's language over English (mods add their own).
   {

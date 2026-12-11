@@ -43,8 +43,10 @@ class Vision {
   // Line of sight (9.25): rays from an eye at the absolute height `eyeZ`, over `heights` that hold the ground plus
   // whatever stands on it (buildings, wrecks, rubble). A tile is seen if something `lift` high there shows over the
   // highest line so far. Each wooded tile a ray crosses costs `woodCost` tiles of its reach (woods thin sight).
+  // `skip`: the first so many steps of every ray don't hide what is beyond them (the roof of the building a garrison
+  // looks out from).
   void stampSight(int player, int tx, int ty, int radiusTiles, uint8_t bits, const int32_t* heights, int32_t eyeZ,
-                  int32_t lift, int woodCost);
+                  int32_t lift, int woodCost, int skip = 0);
   // The same rays into a grid of the caller's (1 = seen), with no player: what one would see from a spot (the
   // sight fan shown while giving a move order). Thread-safe; builds its own circle.
   void sightFrom(std::vector<uint8_t>& out, int tx, int ty, int radiusTiles, const int32_t* heights, int32_t eyeZ,
@@ -89,7 +91,7 @@ class Vision {
   static std::vector<int16_t> makeCircle(int r);
   template <typename Mark>
   void castRays(const std::vector<int16_t>& rows, int tx, int ty, const int32_t* heights, int32_t eyeZ, int32_t lift,
-                int woodCost, Mark&& mark) const;
+                int woodCost, int skip, Mark&& mark) const;
 
   int w_ = 0, h_ = 0;
   std::array<std::vector<uint8_t>, kMaxPlayers> grid_;

@@ -774,7 +774,7 @@ void Menus::drawSettings() {
         if (pending == 0) pending = st.uiScale;
         int percent = static_cast<int>(pending * 100.0f + 0.5f);
         ImGui::SetNextItemWidth(200);
-        if (ImGui::SliderInt(pioneer::loc::tr("settings.display.interface_size"), &percent, 90, 200, "%d%%")) pending = static_cast<float>(percent) / 100.0f;
+        if (ImGui::SliderInt(pioneer::loc::tr("settings.display.interface_size"), &percent, 100, 200, "%d%%")) pending = static_cast<float>(percent) / 100.0f;
         if (ImGui::IsItemDeactivatedAfterEdit()) {
           st.uiScale = pending;
           pioneer::ui::setScale(st.uiScale);

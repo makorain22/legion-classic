@@ -107,7 +107,7 @@ bool Settings::load(const std::string& path) {
   mouseLock = j.value("mouseLock", mouseLock);
   edgeScroll = j.value("edgeScroll", edgeScroll);
   scrollSpeed = j.value("scrollSpeed", scrollSpeed);
-  uiScale = std::clamp(j.value("uiScale", uiScale), 0.9f, 2.0f);
+  uiScale = std::clamp(j.value("uiScale", uiScale), 1.0f, 2.0f);  // 9.27: 100 to 200 %
   language = j.value("language", language);
   playerName = j.value("playerName", playerName);
   lastServer = j.value("lastServer", lastServer);

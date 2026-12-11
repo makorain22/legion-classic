@@ -59,7 +59,7 @@ void Vision::stamp(int player, int tx, int ty, int radiusTiles, uint8_t bits) {
 // enters smoke ends there; woods eat into its reach.
 template <typename Mark>
 void Vision::castRays(const std::vector<int16_t>& rows, int tx, int ty, const int32_t* heights, int32_t eyeZ,
-                      int32_t lift, int woodCost, Mark&& mark) const {
+                      int32_t lift, int woodCost, int skip, Mark&& mark) const {
   mark(index(tx, ty));
   auto ray = [&](int ex, int ey) {
     const int dx = ex - tx, dy = ey - ty;
@@ -79,7 +79,7 @@ void Vision::castRays(const std::vector<int16_t>& rows, int tx, int ty, const in
         // line of the highest ground so far (so the flat top of a hill is
         // seen from below, the valley behind it is not).
         if ((rise + lift) * topRun >= topRise * run) mark(at);
-        if (rise * topRun > topRise * run) {
+        if (i > skip && rise * topRun > topRise * run) {
           topRise = rise;
           topRun = run;
         }
@@ -117,11 +117,11 @@ void Vision::stampRays(int player, int tx, int ty, int radiusTiles, uint8_t bits
 }
 
 void Vision::stampSight(int player, int tx, int ty, int radiusTiles, uint8_t bits, const int32_t* heights, int32_t eyeZ,
-                        int32_t lift, int woodCost) {
+                        int32_t lift, int woodCost, int skip) {
   if (player < 0 || player >= kMaxPlayers || radiusTiles <= 0 || !inBounds(tx, ty)) return;
   active_[static_cast<size_t>(player)] = true;
   uint8_t* g = grid_[static_cast<size_t>(player)].data();
-  castRays(circle(radiusTiles), tx, ty, heights, eyeZ, lift, woodCost, [&](size_t at) { g[at] |= bits; });
+  castRays(circle(radiusTiles), tx, ty, heights, eyeZ, lift, woodCost, skip, [&](size_t at) { g[at] |= bits; });
 }
 
 void Vision::sightFrom(std::vector<uint8_t>& out, int tx, int ty, int radiusTiles, const int32_t* heights, int32_t eyeZ,
@@ -129,7 +129,7 @@ void Vision::sightFrom(std::vector<uint8_t>& out, int tx, int ty, int radiusTile
   out.assign(static_cast<size_t>(w_) * h_, 0);
   if (radiusTiles <= 0 || !inBounds(tx, ty)) return;
   uint8_t* g = out.data();
-  castRays(makeCircle(radiusTiles), tx, ty, heights, eyeZ, lift, woodCost, [&](size_t at) { g[at] = 1; });
+  castRays(makeCircle(radiusTiles), tx, ty, heights, eyeZ, lift, woodCost, 0, [&](size_t at) { g[at] = 1; });
 }
 
 }  // namespace pioneer

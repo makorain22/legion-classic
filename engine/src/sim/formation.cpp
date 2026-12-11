@@ -506,7 +506,7 @@ void Simulation::orderMove(const std::vector<Entity>& units, Vec2i target, Order
     fm.formation = fe;
     fm.offset = {L.local[s].x - L.centre.x, L.local[s].y - L.centre.y};
     fm.goal = goal;
-    fm.shape = static_cast<uint8_t>(cmd.formation);
+    fm.shape = static_cast<uint8_t>(order.formation);  // the player's choice (Box: chosen by the ground each time, 9.26)
     fm.heading = facing0;
     fm.flags = distance(start[s].x - p.x, start[s].y - p.y) <= static_cast<uint32_t>(kJoin) ? CFormationMember::kJoined : 0;
     fms.add(e.index, fm);
