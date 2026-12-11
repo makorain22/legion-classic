@@ -33,6 +33,8 @@
 
 namespace legion {
 
+struct GroupRule;  // mission_maker.hpp
+
 class GameScene;
 
 enum class Tool {
@@ -68,6 +70,8 @@ class Editor {
   void startMakerTour(int step = 0);  // the guided tour of the Mission Maker
   // A scene from a template in the open mission, on the Scenes page at `tenths` (or tested from there) - screenshots, self-test.
   void makerSceneDemo(const std::string& tpl, int tenths, bool test);
+  // The demo mission with civilians, a reinforcement call-in, the war beyond the map and veterancy (9.24).
+  void makerSetPiecesDemo(bool test);
   void showMakerWizard(int step = 0);
   void makerDemo(int kind, int trigger);  // a mission from a template at once, that trigger chosen (screenshots)
   void makerEdited();        // the script was changed from code: an undo step as the panels make one
@@ -207,6 +211,8 @@ class Editor {
   void drawMakerStoryPage(bool& changed);
   void drawMakerGoalsPage(bool& changed);
   void drawMakerWavesPage(bool& changed);
+  void drawMakerSetPiecesPage(bool& changed);  // 9.24, mission_setpieces.cpp
+  pioneer::Trigger groupRuleTrigger(const GroupRule& r) const;
   void drawMakerScenesPage(bool& changed);  // 9.23, mission_scenes.cpp
   void drawSceneTimeline(bool& changed);
   bool sceneField(const pioneer::seq::Param& p, pioneer::MissionSequence::Event& e);

@@ -351,6 +351,7 @@ bool GameScene::startMission(const std::string& campaign, int mission, std::stri
   missionResult_ = 0;
   banner_ = c->missions[static_cast<size_t>(mission)].title;
   bannerTime_ = 4;
+  beginDeployment();  // a mission with a core force: the player picks who goes in (9.24)
   return true;
 }
 
@@ -365,6 +366,7 @@ void GameScene::missionOver(bool won) {
   missionResult_ = won ? 1 : 2;
   const CampaignInfo* c = currentCampaign();
   if (!won || !c) return;
+  recordCoreForce();  // survivors, the wounded, recruits and medals (9.24)
   progress_.recordWin(campaignId_, c->missions[static_cast<size_t>(missionIndex_)].id, sim_->flags());
   progress_.save(app_.userDir() + "progress.json");
 }

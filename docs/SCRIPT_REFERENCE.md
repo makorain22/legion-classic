@@ -639,6 +639,39 @@ True once a sequence has played to its end (or been skipped) at least once.
 
 *Watch out:* A scene that is stopped by Stop scene without skipping never counts as played.
 
+### Reactive groups and prisoners
+
+#### Group lost (`named_lost_percent`)
+
+True once the units of a name have lost so many percent of the most there ever were (killed, or given up).
+
+*Reads:* when {text} have lost {value} of their men
+
+| Field | In files | Kind | What |
+| --- | --- | --- | --- |
+| Unit name | `text` | text | The group's name. |
+| Lost | `value` | percent | At least this many percent of them gone. |
+
+*Example:* 'Outpost' lost 50 %: they fall back to the main line.
+
+*Watch out:* The most there were is counted once a second from the moment the name is given: name a group before the fighting starts.
+
+#### Prisoners held (`prisoners_at_least`)
+
+True while a side holds so many prisoners (men who surrendered with that side's men nearest), in an area or anywhere.
+
+*Reads:* when {player} holds at least {value} prisoners in {area}
+
+| Field | In files | Kind | What |
+| --- | --- | --- | --- |
+| Side | `player` | side 0-7 | The side holding them. |
+| Prisoners | `value` | number | At least this many. |
+| Area | `area` | area or none | Where (or anywhere). |
+
+*Example:* Side 0 holds 10 prisoners in 'Prison camp': the round-up is done.
+
+*Watch out:* Prisoners are freed when their own side comes within three tiles with no guard about. The counters 'prisoners', 'prisoners_in_camp' and 'prisoners_freed' count them too.
+
 ## Actions
 
 ### Messages and story
@@ -1903,6 +1936,87 @@ Stops a sequence that is playing, or skips it to its end (what was still to happ
 *Example:* Skip 'Column arrives' when the player attacks early.
 
 *Watch out:* Stopping (not skipping) leaves undone what the scene had not yet done.
+
+### Reactive groups and prisoners
+
+#### Surrender (`surrender`)
+
+The units give up: hands up, they stop fighting and nobody shoots them. The nearest enemy is their captor: they follow his men about, and into the prison camp if the mission has one (Set pieces page).
+
+*Reads:* then {units} surrender
+
+| Field | In files | Kind | What |
+| --- | --- | --- | --- |
+| Unit name | `text` | text (may be empty) | Act on the units with this name. Leave empty to pick them by side, area and type instead. |
+| Side | `player` | side 0-7 or everyone | Whose units, or every side's (when not picked by name). |
+| In area | `area` | area or none | Units in this area, or anywhere on the map. |
+| Unit type | `unit` | unit type or any | Only this type of unit, or any. |
+
+*Example:* When 'Garrison' has lost 70 %: they surrender.
+
+*Watch out:* Their own side frees them by coming within three tiles with no guard about. Vehicles don't surrender.
+
+#### Withdraw (`withdraw`)
+
+A fighting withdrawal: the units fall back to an area at a forced march, then hold their ground there.
+
+*Reads:* then {units} withdraw to {area2}
+
+| Field | In files | Kind | What |
+| --- | --- | --- | --- |
+| Unit name | `text` | text (may be empty) | Act on the units with this name. Leave empty to pick them by side, area and type instead. |
+| Side | `player` | side 0-7 or everyone | Whose units, or every side's (when not picked by name). |
+| In area | `area` | area or none | Units in this area, or anywhere on the map. |
+| Unit type | `unit` | unit type or any | Only this type of unit, or any. |
+| To area | `area2` | area | Where they fall back to. |
+
+*Example:* When 'Outpost' has lost half its men: they withdraw to 'Main line'.
+
+*Watch out:* They don't stop to fight on the way. Men in trenches stay put: Evacuate them first.
+
+#### Rout (`rout`)
+
+The units break and run for home, deaf to orders, until their nerve comes back.
+
+*Reads:* then {units} break and run
+
+| Field | In files | Kind | What |
+| --- | --- | --- | --- |
+| Unit name | `text` | text (may be empty) | Act on the units with this name. Leave empty to pick them by side, area and type instead. |
+| Side | `player` | side 0-7 or everyone | Whose units, or every side's (when not picked by name). |
+| In area | `area` | area or none | Units in this area, or anywhere on the map. |
+| Unit type | `unit` | unit type or any | Only this type of unit, or any. |
+
+*Example:* When the bridge falls, 'Rearguard' routs.
+
+*Watch out:* Routing men recover by themselves once they are safe (their morale climbs back).
+
+#### Demolish bridges (`demolish`)
+
+The bridges in an area are blown: whatever stands on them goes into the river.
+
+*Reads:* then the bridges in {area} are blown
+
+| Field | In files | Kind | What |
+| --- | --- | --- | --- |
+| Area | `area` | area | Where the bridges are. |
+
+*Example:* When the first tank reaches 'East bank', demolish 'Bridge'.
+
+*Watch out:* Only bridges: other buildings fall to Destroy units.
+
+#### Call reinforcements (`call_reinforcements`)
+
+A reinforcement call-in of the mission (Set pieces page) arrives now, free: no supplies, no wait, no charge used.
+
+*Reads:* then reinforcement call-in {value} arrives
+
+| Field | In files | Kind | What |
+| --- | --- | --- | --- |
+| Call-in | `value` | number | Its number: the first is 0. |
+
+*Example:* Call reinforcement 0 as phase 2 begins: the relief column drives in.
+
 
 ## The mission model
 

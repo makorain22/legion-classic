@@ -769,7 +769,13 @@ recognition flash on vehicles and a roundel in the interface.
      the right end state); intro and outro; the Mission Maker's Scenes page
      with a timeline, a live preview on the map, shots from the view, test
      from the playhead, six templates and a library.
-   - **9.24 Set pieces**, **9.25
+   - **9.24 Set pieces - done (11 Dec 2026)**: civilians (towns, farms,
+     refugee columns; panic and hiding; killable), prisoners and a prison
+     camp, reactive-group rules, reinforcement call-ins, veterancy, the core
+     force with a deployment screen, medals and the company, the campaign
+     map, battle barks, the war beyond the map, sound emitters, flags over
+     captured points.
+   - **9.25
      Map, assets and terrain**, (campaign finalisation when the user's packs
      arrive), **9.26 Big scenarios** – large stand-alone battles inspired by
      great battles and long operations, with many units.

@@ -128,6 +128,7 @@ bool Settings::load(const std::string& path) {
   silhouettes = std::clamp(j.value("silhouettes", silhouettes), 0, 100);
   colourSafe = std::clamp(j.value("colourSafe", colourSafe), 0, 2);
   unitBar = j.value("unitBar", unitBar);
+  barks = j.value("barks", barks);
   rangeRings = std::clamp(j.value("rangeRings", rangeRings), 0, 2);
   campaignDifficulty = std::clamp(j.value("campaignDifficulty", campaignDifficulty), 0, 2);
   artPack = j.value("artPack", artPack);
@@ -193,6 +194,7 @@ bool Settings::save(const std::string& path) const {
   j["silhouettes"] = silhouettes;
   j["colourSafe"] = colourSafe;
   j["unitBar"] = unitBar;
+  j["barks"] = barks;
   j["rangeRings"] = rangeRings;
   j["campaignDifficulty"] = campaignDifficulty;
   j["artPack"] = artPack;

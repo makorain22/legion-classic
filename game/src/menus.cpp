@@ -817,6 +817,7 @@ void Menus::drawSettings() {
         ImGui::SetTooltip("Where a tree, a roof or a hill hides one of your units, or an enemy you can see, its shape shows\n"
                           "through in its side's colour (3D view). 0 turns it off.");
       changed |= ImGui::Checkbox("Unit bar: control groups and idle units along the bottom", &st.unitBar);
+      changed |= ImGui::Checkbox("Battle barks: a few words over your men in a fight", &st.barks);
       ImGui::SetNextItemWidth(320);
       changed |= ImGui::Combo("Colours", &st.colourSafe,
                               "As designed\0Red-green safe (deuteranopia, protanopia)\0Blue-yellow safe (tritanopia)\0");
@@ -1025,6 +1026,21 @@ void Menus::drawMissions() {
     ImGui::EndListBox();
   }
   ImGui::TextDisabled("[x] won   [ ] open   [-] win the one before to open it");
+  // The campaign map and the company (9.24).
+  if (ImGui::SmallButton("Campaign map")) ImGui::OpenPopup("##campmap");
+  ImGui::SameLine();
+  if (ImGui::SmallButton("Your company")) ImGui::OpenPopup("##company");
+  ImGui::SetNextWindowSize(ImVec2(680, 0));
+  if (ImGui::BeginPopup("##campmap")) {
+    title(c.title.c_str());
+    scene_.drawCampaignMap(c);
+    ImGui::EndPopup();
+  }
+  ImGui::SetNextWindowSize(ImVec2(640, 0));
+  if (ImGui::BeginPopup("##company")) {
+    scene_.drawCompany(c.id);
+    ImGui::EndPopup();
+  }
   const bool can = mission_ >= 0 && scene_.progress().open(c, static_cast<size_t>(mission_));
   if (menuButton("Briefing", 160, can)) openBriefing(c.id, mission_);
   ImGui::SameLine();

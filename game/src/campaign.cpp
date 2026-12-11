@@ -36,6 +36,10 @@ CampaignInfo parseCampaign(const nlohmann::json& j, const std::filesystem::path&
     mi.next = m.value("next", std::string());
     for (const auto& b : m.value("branches", nlohmann::json::array()))
       if (b.is_object()) mi.branches.push_back({b.value("flag", std::string()), b.value("at_least", 1), b.value("next", std::string())});
+    if (m.contains("map_pos") && m["map_pos"].is_array() && m["map_pos"].size() == 2 && m["map_pos"][0].is_number() && m["map_pos"][1].is_number()) {
+      mi.mapX = std::clamp(m["map_pos"][0].get<float>(), 0.0f, 1.0f);
+      mi.mapY = std::clamp(m["map_pos"][1].get<float>(), 0.0f, 1.0f);
+    }
     if (mi.id.empty() || mi.map.empty()) {
       warnings += c.id + ": a mission without an id or map was skipped\n";
       continue;
@@ -104,6 +108,25 @@ bool CampaignProgress::load(const std::string& path) {
     const nlohmann::json f = c.value("flags", nlohmann::json::object());
     for (const auto& [k, v] : f.items())
       if (v.is_number_integer()) flags[id][k] = v.get<int32_t>();
+    if (c.contains("core") && c["core"].is_object()) {
+      CoreForce& cf = core[id];
+      cf.emblem = c["core"].value("emblem", cf.emblem);
+      cf.nextId = std::max(1, c["core"].value("next_id", 1));
+      for (const auto& u : c["core"].value("units", nlohmann::json::array())) {
+        if (!u.is_object()) continue;
+        CoreUnit cu;
+        cu.id = u.value("id", std::string());
+        cu.type = u.value("type", std::string());
+        cu.name = u.value("name", std::string());
+        cu.xp = std::max(0, u.value("xp", 0));
+        cu.missions = std::max(0, u.value("missions", 0));
+        cu.wounded = u.value("wounded", false);
+        cu.woundedTimes = std::max(0, u.value("wounded_times", 0));
+        for (const auto& m : u.value("medals", nlohmann::json::array()))
+          if (m.is_string()) cu.medals.push_back(m.get<std::string>());
+        if (!cu.id.empty() && !cu.type.empty()) cf.units.push_back(std::move(cu));
+      }
+    }
   }
   return true;
 }
@@ -113,6 +136,13 @@ bool CampaignProgress::save(const std::string& path) const {
   auto& cs = j["campaigns"] = nlohmann::json::object();
   for (const auto& [id, missions] : done) cs[id]["won"] = std::vector<std::string>(missions.begin(), missions.end());
   for (const auto& [id, f] : flags) cs[id]["flags"] = f;
+  for (const auto& [id, cf] : core) {
+    nlohmann::json units = nlohmann::json::array();
+    for (const CoreUnit& u : cf.units)
+      units.push_back({{"id", u.id}, {"type", u.type}, {"name", u.name}, {"xp", u.xp}, {"missions", u.missions},
+                       {"wounded", u.wounded}, {"wounded_times", u.woundedTimes}, {"medals", u.medals}});
+    cs[id]["core"] = {{"emblem", cf.emblem}, {"next_id", cf.nextId}, {"units", std::move(units)}};
+  }
   std::ofstream out(path);
   if (!out) return false;
   out << j.dump(2);
@@ -194,6 +224,7 @@ bool writeCampaign(const CampaignInfo& c, std::string& error) {
     if (!m.act.empty()) o["act"] = m.act;
     if (!m.formation.empty()) o["formation"] = m.formation;
     if (!m.next.empty()) o["next"] = m.next;
+    if (m.mapX >= 0 && m.mapY >= 0) o["map_pos"] = {m.mapX, m.mapY};
     if (!m.branches.empty()) {
       auto& bs = o["branches"] = nlohmann::ordered_json::array();
       for (const MissionInfo::Branch& b : m.branches) bs.push_back({{"flag", b.flag}, {"at_least", b.atLeast}, {"next", b.next}});
@@ -298,6 +329,61 @@ void CampaignProgress::recordWin(const std::string& campaign, const std::string&
                                  const std::map<std::string, int32_t>& f) {
   done[campaign].insert(mission);
   for (const auto& [k, v] : f) flags[campaign][k] = v;
+}
+
+const char* rankName(int rank) {
+  static const char* k[4] = {"Green", "Regular", "Veteran", "Elite"};
+  return k[std::clamp(rank, 0, 3)];
+}
+
+std::vector<std::string> recordCore(CoreForce& f, const CoreReturn& r, const std::vector<std::string>& deployed) {
+  std::vector<std::string> lines;
+  // Those who sat this one out (wounded last time) are fit again.
+  for (CoreUnit& u : f.units)
+    if (u.wounded && std::find(deployed.begin(), deployed.end(), u.id) == deployed.end()) u.wounded = false;
+  auto award = [&](CoreUnit& u, const char* medal) {
+    if (std::find(u.medals.begin(), u.medals.end(), medal) != u.medals.end()) return;
+    u.medals.push_back(medal);
+    lines.push_back(u.name + ": " + medal);
+  };
+  for (const CoreReturn::Unit& back : r.units) {
+    if (back.id.empty()) {
+      // A recruit from the mission's own men.
+      if (back.health <= 0 || f.units.size() >= 40) continue;
+      CoreUnit u;
+      u.id = "u" + std::to_string(f.nextId++);
+      u.type = back.type;
+      u.xp = back.xp;
+      u.missions = 1;
+      u.name = (back.kind.empty() ? std::string("Recruit") : back.kind) + " " + u.id.substr(1);
+      f.units.push_back(u);
+      lines.push_back(u.name + " joins the company");
+      continue;
+    }
+    auto it = std::find_if(f.units.begin(), f.units.end(), [&](const CoreUnit& u) { return u.id == back.id; });
+    if (it == f.units.end()) continue;
+    if (back.health <= 0) {
+      lines.push_back(it->name + " did not come back");
+      f.units.erase(it);
+      continue;
+    }
+    CoreUnit& u = *it;
+    const int before = u.rank();
+    u.xp = std::max(u.xp, back.xp);
+    ++u.missions;
+    u.wounded = back.health < 0.35f;
+    if (u.wounded) {
+      ++u.woundedTimes;
+      award(u, "Wound Badge");
+      lines.push_back(u.name + " is wounded and sits out the next mission");
+    }
+    if (u.rank() > before) lines.push_back(u.name + " is now " + rankName(u.rank()));
+    if (u.rank() >= 2) award(u, "Gallantry Star");
+    if (u.rank() >= 3) award(u, "Valour Cross");
+    if (u.missions >= 3) award(u, "Steadfast Ribbon");
+    if (u.missions >= 6) award(u, "Campaign Bar");
+  }
+  return lines;
 }
 
 std::vector<BriefingLine> parseBriefing(const std::string& md) {

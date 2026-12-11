@@ -33,7 +33,19 @@ struct ScriptStep : History::Action {
   bool survivesReload() const override { return true; }
 };
 
-enum MakerPage : int { kPageMission = 0, kPageMap, kPagePlaces, kPageStory, kPageGoals, kPageWaves, kPageScenes, kPageCampaign, kPageCount };
+enum MakerPage : int { kPageMission = 0, kPageMap, kPagePlaces, kPageStory, kPageGoals, kPageWaves, kPageSetPieces, kPageScenes, kPageCampaign, kPageCount };
+
+// A reactive group's rule being made on the Set pieces page (9.24): it becomes a trigger.
+struct GroupRule {
+  std::string group;
+  int when = 0;      // 0 lost percent, 1 enemy in an area, 2 attacked in an area
+  int percent = 50;
+  int enemy = 0;     // the enemy side looked for
+  int32_t area = -1;
+  int then = 0;      // 0 withdraw, 1 surrender, 2 rout, 3 counter-attack, 4 send a wave, 5 blow the bridge
+  int32_t to = -1;
+  int wave = -1;
+};
 
 struct Editor::Maker {
   int page = kPageMission;
@@ -68,6 +80,7 @@ struct Editor::Maker {
   int testPhase = 0;
   int testDifficulty = 1;  // 0 easy, 1 normal, 2 hard
 
+  GroupRule rule;  // the Set pieces page's reactive-group rule (9.24)
   // The Scenes page (9.23).
   int scene = -1;               // the sequence chosen
   int sceneEvent = -1;          // its event chosen on the timeline

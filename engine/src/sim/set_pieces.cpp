@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cstdlib>
 
+#include "pioneer/core/log.hpp"
 #include "pioneer/sim/simulation.hpp"
 
 namespace pioneer {
@@ -101,7 +102,10 @@ int32_t Simulation::namedLostPercent(const std::string& name) const {
 void Simulation::spawnCivilians() {
   civiliansSpawned_ = true;
   const int civ = types_.find("neutral_civilian"), civ2 = types_.find("neutral_civilian_woman");
-  if (civ < 0) return;
+  if (civ < 0) {
+    PNR_WARN("Civilians: the rules have no neutral_civilian");
+    return;
+  }
   for (size_t z = 0; z < script_.civilians.size() && z < 250; ++z) {
     const CivilianZone& cz = script_.civilians[z];
     Vec2i from{-1, -1};
@@ -143,6 +147,7 @@ void Simulation::spawnCivilians() {
     }
   }
   civiliansAlive_ = true;
+  PNR_INFO("Civilians: %zu in %zu zones", named("civilians").size(), script_.civilians.size());
 }
 
 void Simulation::stepSetPieces() {

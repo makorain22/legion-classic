@@ -68,6 +68,9 @@ the terrain survives a test.
   and hard** side by side, where, after how long, how often, and what they do
   on arrival (attack or move to an area, follow a path). The page says what
   sends each wave, and sends one as a phase begins with one click.
+- **Set pieces** – civilians, the prison camp, reinforcement call-ins,
+  sound emitters, the war beyond the map, veterancy and the core force, and
+  rules for reactive groups (below).
 - **Scenes** – cutscenes and scripted scenes on a timeline (below).
 - **Campaign** – putting missions together (below).
 
@@ -149,6 +152,37 @@ change of the computers' level on top (off for new missions).
 As each phase begins, the battle is kept. After a defeat the player can
 **restart from the checkpoint** instead of from the beginning — in scenarios,
 in campaign missions and in your tests.
+
+## Set pieces
+
+- **Reactive groups.** Choose a named group, *when* (it has lost so many of
+  its men; the enemy is in an area), and *then* (withdraw to an area,
+  surrender, break and run, counter-attack an area, call a wave, blow the
+  bridge in an area), and **Add the rule**: it becomes a trigger on the Story
+  page, where you can change it like any other. Chain rules for layered
+  defences: the outpost withdraws to the main line, the main line surrenders.
+- **Civilians.** *People in an area* (townsfolk or farm people, how many,
+  whether they come out again after hiding) or a *refugee column* along a
+  path. Use the counters `civilians_killed`, `civilians_hidden` and
+  `civilians_evacuated` in triggers (Counter at least): "if 5 civilians are
+  killed, the mission is lost".
+- **Prisoners.** Choose the prison camp area. Men surrender by the Surrender
+  action or a group's rule; the counters `prisoners`, `prisoners_in_camp`,
+  `prisoners_freed` and the condition *Prisoners held* follow them.
+- **Reinforcement call-ins.** A name, the units (`ger_rifleman*6,
+  ger_halftrack`), the side, the cost, the wait between calls, how many
+  times (-1: no limit), where they arrive (an area at a map edge) and where
+  they go. A script can bring one in free with *Call reinforcements*.
+- **Sounds and the war beyond the map.** Distant guns or a great battle all
+  round the map; sound emitters (a sound id, an area, how often).
+- **Veterancy and the core force.** Switch veterancy on for experience and
+  ranks. For a campaign's core force set the **slots** (how many of the
+  player's company may come), the **core areas** they arrive in, and whether
+  the mission's own survivors **join** the company afterwards. Missions with
+  slots open with the deployment screen.
+
+A campaign's missions can carry a place on the campaign map: `"map_pos":
+[x, y]` (0 to 1) in campaign.json; without it they are laid out in order.
 
 ## Scenes
 

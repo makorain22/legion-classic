@@ -36,7 +36,43 @@ struct MissionInfo {
   };
   std::string next;  // "" = the one after it in the list; "end" = the campaign ends here
   std::vector<Branch> branches;
+  float mapX = -1, mapY = -1;  // where it is on the campaign map, 0..1 (9.24; -1: laid out by order)
 };
+
+// The core force (9.24): a campaign's own men, carried from mission to mission.
+struct CoreUnit {
+  std::string id;      // "u7"
+  std::string type;    // unit type id
+  std::string name;    // given by the player (or "Rifleman 7")
+  int32_t xp = 0;      // experience (ranks at 100, 300, 700)
+  int32_t missions = 0;
+  bool wounded = false;  // sits out the next mission
+  int32_t woundedTimes = 0;
+  std::vector<std::string> medals;
+  int rank() const { return xp >= 700 ? 3 : xp >= 300 ? 2 : xp >= 100 ? 1 : 0; }
+};
+struct CoreForce {
+  std::vector<CoreUnit> units;
+  std::string emblem = "star";  // the company's emblem (an invented device: star, shield, swords, oak, mountain, bolt)
+  int32_t nextId = 1;
+};
+const char* rankName(int rank);  // Green, Regular, Veteran, Elite
+// What came back from a mission: the deployed core units by id (alive or not),
+// and the mission's own survivors who may join.
+struct CoreReturn {
+  struct Unit {
+    std::string id;    // "" for a recruit
+    std::string type;
+    int32_t xp = 0;
+    float health = 1;  // fraction of full health; <= 0: lost
+    std::string kind;  // recruits: what to call them ("Grenadier" -> "Grenadier 7")
+  };
+  std::vector<Unit> units;
+};
+// Updates the force after a won mission: the dead are gone, the badly hurt sit
+// out the next one, those who sat out are fit again, recruits join (up to 40),
+// medals are awarded. Returns lines for the debrief ("Pvt Weber: Gallantry Star").
+std::vector<std::string> recordCore(CoreForce& f, const CoreReturn& r, const std::vector<std::string>& deployed);
 
 struct CampaignInfo {
   std::string id, dir, title, faction, description;
@@ -72,6 +108,7 @@ std::vector<CampaignInfo> scanCampaigns(const std::vector<std::string>& dirs, st
 struct CampaignProgress {
   std::map<std::string, std::set<std::string>> done;                    // campaign -> missions won
   std::map<std::string, std::map<std::string, int32_t>> flags;         // campaign -> flags
+  std::map<std::string, CoreForce> core;                               // campaign -> its core force (9.24)
   bool load(const std::string& path);
   bool save(const std::string& path) const;
   bool won(const std::string& campaign, const std::string& mission) const;

@@ -122,6 +122,11 @@ int main(int argc, char** argv) {
       opt.missionMaker = std::max(0, opt.missionMaker);
     }
     else if (a == "--maker-trigger") opt.makerTrigger = std::atoi(next());
+    else if (a == "--maker-setpieces" || a == "--maker-setpieces-test") {
+      opt.makerSetPieces = a == "--maker-setpieces-test" ? 2 : 1;
+      opt.missionMaker = std::max(0, opt.missionMaker);
+      if (opt.makerKind < 0) opt.makerKind = 1;
+    }
     else if (a == "--maker-scene" || a == "--maker-scene-test") {
       // TEMPLATE[@TENTHS]: a scene from the template in the demo mission, shown at that moment (or tested from it).
       const std::string v = next();

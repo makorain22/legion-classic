@@ -172,8 +172,21 @@ void GameScene::runMakerSelfTest() {
       check(!missionInputBlocked(), "the player has the controls back");
       editor_->endMakerTest();
       break;
-    case 16: {
+    case 16:
       check(editor_->makerOpen() && scenario_.sequences.size() == 1, "back in the Mission Maker with the scene");
+      // Set pieces (9.24): civilians, a reinforcement call-in, the war beyond, veterancy - and a test with them.
+      editor_->makerSetPiecesDemo(true);
+      break;
+    case 18: {
+      check(editor_->makerTesting(), "testing the mission with set pieces");
+      check(sim_->named("civilians").size() >= 10, "the civilians are in the village (" + std::to_string(sim_->named("civilians").size()) + ")");
+      check(sim_->countUnits(ANY_PLAYER, 1, -1) < static_cast<int>(sim_->named("civilians").size()) + 200, "they count for no side");
+      check(sim_->canCallReinforcements(player_, 0) == (sim_->playerState(player_).credits >= 120), "the call-in is offered");
+      editor_->endMakerTest();
+      break;
+    }
+    case 19: {
+      check(editor_->makerOpen() && scenario_.civilians.size() == 1 && scenario_.reinforcements.size() == 1, "back, with the set pieces");
       // The campaign editor: a pack in the mods folder with this mission in it, exported as a zip.
       std::string zip, err;
       check(editor_->makerPackTest("Maker self-test pack", zip, err), "a pack made and exported" + (err.empty() ? "" : ": " + err));

@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.9.13 (Milestone 9.24: set pieces)
+
+- **Civilians.** A mission can have people living in it: townsfolk and farm
+  people walk about their area and, when shells land or bullets fly near
+  them, run for the nearest house and vanish into it (out again after a quiet
+  minute); a **refugee column** walks a road off the map. Nobody aims at
+  civilians and no condition counts them as anyone's force, but stray fire
+  kills them: the counters `civilians_killed`, `civilians_hidden` and
+  `civilians_evacuated` let a mission fail when too many die or reward
+  getting a column out. New figures: a man in a jacket and cap, a woman in a
+  dress and headscarf.
+- **Prisoners.** Men who surrender put their hands up and fight no more;
+  nobody shoots them. The nearest enemy is their captor: they follow his men
+  about, and into the mission's **prison camp** when brought near it. Their
+  own side frees them by coming close with no guard about. A white flag shows
+  over them. Counters `prisoners`, `prisoners_in_camp`, `prisoners_freed`;
+  the condition **Prisoners held**.
+- **Reactive groups.** New lines: **Group lost** (a named group has lost so
+  many percent of its men) and the actions **Surrender**, **Withdraw** (a
+  fighting withdrawal to another area, holding there), **Rout**, **Demolish
+  bridges** and **Call reinforcements**. The Mission Maker's new **Set
+  pieces** page builds rules in one go: "when *Outpost* has lost half its
+  men, it withdraws to *Main line*" - or surrenders, breaks, counter-attacks,
+  calls a wave, blows the bridge - written as a trigger on the Story page.
+- **Reinforcement call-ins.** Missions can give the player call-ins from a
+  map edge: units, a cost in supplies, a wait between calls, how many times;
+  a panel in the game calls them in.
+- **Veterancy** (missions that switch it on): kills give experience;
+  regular, veteran and elite men (gold chevrons) fire a little faster and
+  take a little less damage. Skirmish is unchanged.
+- **The core force.** A campaign's own men carry over from mission to
+  mission. A mission with core slots opens with a **deployment screen**: pick
+  who goes in (the wounded sit out); they arrive in the mission's core areas.
+  After a win the survivors keep their experience, the badly hurt sit out the
+  next mission, the dead are gone, the mission's own survivors can join, and
+  **medals** are given out (Wound Badge, Gallantry Star, Valour Cross,
+  Steadfast Ribbon, Campaign Bar), all listed in the debrief. The campaign
+  page has **Your company** (rename your men, pick the company's emblem) and
+  the **campaign map** (the missions where they happened, the course of the
+  war, the next push, the company).
+- **Ambience.** **Battle barks** over your men ("Contact!", "Man down!",
+  "Fall back!", "They're giving up!"; Options > Interface to switch off);
+  **the war beyond the map** (gun flashes on the horizon, smoke columns, a
+  distant rumble; distant or a great battle); **sound emitters** (a sound now
+  and again in an area: bells, a river, dogs); **flags over captured
+  logistics points** in their side's colour.
+- `--maker-setpieces` / `--maker-setpieces-test` dress the demo mission with
+  set pieces; the Mission Maker self-test tests one. 6 new tests.
+
 ## 0.9.12 (Milestone 9.23: cutscenes and event sequences)
 
 - **Scenes play in the game.** A mission can hold scenes: timelines of events

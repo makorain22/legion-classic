@@ -340,3 +340,55 @@ TEST_CASE("set pieces: veterancy only where the mission asks for it; the core fo
   CHECK(back.coreRecruit);
   CHECK(scriptToJson(ScenarioScript{}, nullptr).contains("set_pieces") == false);
 }
+
+#include <filesystem>
+
+#include "campaign.hpp"
+
+TEST_CASE("set pieces: the core force after a mission - the dead gone, the wounded sitting out, recruits, ranks and medals") {
+  using namespace legion;
+  CoreForce f;
+  f.units = {{"u1", "ger_rifleman", "Weber", 280, 2, false, 0, {}},
+             {"u2", "ger_mg_team", "Kranz", 50, 5, false, 0, {}},
+             {"u3", "ger_rifleman", "Hahn", 120, 1, true, 1, {}}};
+  f.nextId = 4;
+  CoreReturn back;
+  back.units = {{"u1", "ger_rifleman", 320, 0.9f, ""}, {"u2", "ger_mg_team", 90, 0.2f, ""}, {"", "ger_halftrack", 40, 0.7f, "Half-track"},
+                {"", "ger_rifleman", 0, 0.0f, "Grenadier"}};
+  const std::vector<std::string> lines = recordCore(f, back, {"u1", "u2"});
+  REQUIRE(f.units.size() == 4);
+  const CoreUnit& weber = f.units[0];
+  CHECK(weber.xp == 320);
+  CHECK(weber.rank() == 2);
+  CHECK(weber.missions == 3);
+  CHECK(std::find(weber.medals.begin(), weber.medals.end(), "Gallantry Star") != weber.medals.end());
+  CHECK(std::find(weber.medals.begin(), weber.medals.end(), "Steadfast Ribbon") != weber.medals.end());
+  const CoreUnit& kranz = f.units[1];
+  CHECK(kranz.wounded);
+  CHECK(kranz.missions == 6);
+  CHECK(std::find(kranz.medals.begin(), kranz.medals.end(), "Campaign Bar") != kranz.medals.end());
+  CHECK(std::find(kranz.medals.begin(), kranz.medals.end(), "Wound Badge") != kranz.medals.end());
+  CHECK_FALSE(f.units[2].wounded);  // Hahn sat this one out: fit again
+  CHECK(f.units[3].id == "u4");
+  CHECK(f.units[3].name == "Half-track 4");
+  CHECK(std::any_of(lines.begin(), lines.end(), [](const std::string& l) { return l == "Weber is now Veteran"; }));
+  // A unit lost is gone.
+  CoreReturn lost;
+  lost.units = {{"u1", "ger_rifleman", 0, 0.0f, ""}};
+  recordCore(f, lost, {"u1"});
+  CHECK(std::none_of(f.units.begin(), f.units.end(), [](const CoreUnit& u) { return u.id == "u1"; }));
+  // Kept in progress.json.
+  CampaignProgress p;
+  p.core["test"] = f;
+  p.core["test"].emblem = "oak";
+  const std::string path = (std::filesystem::temp_directory_path() / "legion_core_test.json").string();
+  REQUIRE(p.save(path));
+  CampaignProgress q;
+  REQUIRE(q.load(path));
+  REQUIRE(q.core.count("test") == 1);
+  CHECK(q.core["test"].emblem == "oak");
+  CHECK(q.core["test"].units.size() == f.units.size());
+  CHECK(q.core["test"].units[0].medals == f.units[0].medals);
+  CHECK(q.core["test"].nextId == f.nextId);
+  std::filesystem::remove(path);
+}

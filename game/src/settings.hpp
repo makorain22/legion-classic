@@ -57,6 +57,7 @@ struct Settings {
   int silhouettes = 60;        // 3D: units hidden behind trees and buildings shown as a solid team-coloured shape, percent opacity (0 off; 9.22)
   int colourSafe = 0;          // side and marker colours: 0 as designed, 1 red-green safe, 2 blue-yellow safe (9.15)
   bool unitBar = true;         // the strip of control groups and idle units along the bottom (9.15)
+  bool barks = true;           // a few words over your men in a fight: "Contact!", "Man down!" (9.24)
   int rangeRings = 1;          // circles showing weapon range: 0 off, 1 selection and the unit under the mouse, 2 every unit in view
   int campaignDifficulty = 1;  // 0 easy, 1 normal, 2 hard: enemy reinforcements and computer skill in missions
   bool atmosphere = true;      // colour grading and a vignette over the battlefield

@@ -100,6 +100,7 @@ struct SceneOptions {
   std::string makerScene;        // --maker-scene <template>[@tenths]: a scene from that template in the demo mission (screenshots)
   int makerSceneAt = 0;
   bool makerSceneTest = false;   // --maker-scene-test: ... played in a test from that moment
+  int makerSetPieces = 0;        // --maker-setpieces (1) / --maker-setpieces-test (2): the demo mission with set pieces
   bool makerSelfTest = false;    // --maker-self-test: builds, tests and undoes a mission through the Mission Maker
   int makerTour = -1;            // --maker-tour <step>: the guided tour open on that step (screenshots)
   std::string makerPack;         // --maker-pack <name>: the mission put into a new pack of that name (screenshots)
@@ -360,6 +361,11 @@ class GameScene final : public pioneer::Scene {
   // The ready-made skirmish maps (content/maps/skirmish/maps.json, then the mods').
   std::vector<SkirmishMapInfo> skirmishMaps() const;
   const CampaignProgress& progress() const { return progress_; }
+  void saveProgress() { progress_.save(app_.userDir() + "progress.json"); }
+  // The core force and the campaign map (9.24, core_force.cpp): drawn inside the caller's window.
+  void drawCompany(const std::string& campaign);
+  void drawCampaignMap(const CampaignInfo& c);
+  bool deploying() const { return deploying_; }
   bool startMission(const std::string& campaign, int mission, std::string& error);
   const CampaignInfo* currentCampaign() const;
   int currentMission() const { return missionIndex_; }
@@ -745,6 +751,28 @@ class GameScene final : public pioneer::Scene {
   float sceneYaw_ = 0, scenePitch_ = 0.8f, sceneZoom_ = 1;
   float sceneReturn_ = 0;        // > 0: easing back to the player's view after a scene
   bool sceneLetterbox_ = false;  // a scene in the game asked for the bars
+  // Set pieces (9.24, set_pieces_view.cpp).
+  void barkFor(const pioneer::SimEvent& ev, bool seen);
+  void updateSetPieces(float dt);
+  void drawSetPieces();
+  struct Bark {
+    pioneer::Vec2i at;
+    std::string text;
+    float age = 0;
+  };
+  std::vector<Bark> barks_;
+  float barkGap_ = 0;
+  uint32_t barkSeed_ = 0x51ed2701u;
+  float warTimer_ = 2.0f, warSmoke_ = 0;
+  std::vector<float> emitterTimers_;
+  // The core force (9.24, core_force.cpp).
+  bool coreMission() const;
+  void beginDeployment();
+  void finishDeployment();
+  void drawDeployment();
+  void recordCoreForce();
+  bool deploying_ = false;
+  std::vector<std::string> deployPick_, deployedCore_, coreNews_;
   std::vector<uint8_t> playGrid_;          // the play area as a ground shade (inside lit, outside dim)
   pioneer::TileRect playGridRect_{0, 0, -1, -2};
   uint32_t playGridRevision_ = 1;

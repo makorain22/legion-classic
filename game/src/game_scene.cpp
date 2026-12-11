@@ -259,6 +259,7 @@ bool GameScene::init(const std::string& contentDir, std::string& error) {
     }
     editor_->setMakerPage(opt_.missionMaker);
     if (!opt_.makerScene.empty()) editor_->makerSceneDemo(opt_.makerScene, opt_.makerSceneAt, opt_.makerSceneTest);
+    if (opt_.makerSetPieces) editor_->makerSetPiecesDemo(opt_.makerSetPieces == 2);
     if (opt_.makerWizard >= 0) editor_->showMakerWizard(opt_.makerWizard);
     if (opt_.makerTour >= 0) editor_->startMakerTour(opt_.makerTour);
   }
@@ -2077,6 +2078,7 @@ void GameScene::simTick() {
     if (audio_) audio_->onEvent(ev, *sim_, player_, mode_ == Mode::Game);
     announce(ev);
     callInEvent(ev);
+    barkFor(ev, seen);
     if (seen || mode_ == Mode::Replay) noteAction(ev);
     if (!opt_.showcase.empty() && (ev.type == EventType::Impact || ev.type == EventType::UnitDied) && seen)
       hot_.push_back({ev.at, showTime_});
@@ -2360,6 +2362,7 @@ void GameScene::onUpdate(float dt, float alpha) {
   // a mission's play area (and the mission's camera, radio and clocks).
   updateMission(dt);
   updateScenes(dt);
+  updateSetPieces(dt);
   updateIntel();
   terrain_.updateFog(dt);
   fx_.update(dt * timeScale());
@@ -2939,7 +2942,15 @@ void GameScene::drawHealthBar(uint32_t e, bool selected) {
                      c->posture == Posture::Pinned ? rgba8(235, 70, 50) : rgba8(240, 150, 50));
     }
     if ((c->flags & CCondition::kAmbush) && u.owner == player_) renderer_.rect(x + w + 2, y - 1, 3, 4, rgba8(240, 240, 230, 230));
+    // A white flag over men who gave up (9.24).
+    if (c->flags & CCondition::kSurrendered) {
+      renderer_.rect(x + w / 2, y - 12, 1, 11, rgba8(60, 50, 40, 255));
+      renderer_.rect(x + w / 2 + 1, y - 12, 7, 5, rgba8(245, 245, 240, 255));
+    }
   }
+  // Rank (9.24, missions with veterancy): gold chevrons left of the bar.
+  if (const int r = sim_->rank(e); r > 0)
+    for (int k = 0; k < r; ++k) renderer_.rect(x - 6, y - 1 + k * 3 - (r - 1), 4, 2, rgba8(236, 200, 96, 255));
 }
 
 void GameScene::updateCursor() {
@@ -2996,11 +3007,13 @@ void GameScene::onImGui() {
   if (mode_ == Mode::Game) editor_->imgui();
   if (mode_ == Mode::Game) editor_->drawMakerTestBar();
   if (!editor_->makerOpen()) drawObjectives();
+  drawSetPieces();
   drawMission();
   drawScenes();  // over the letterbox: the skip hint sits in its bar
   drawSubtitles();
   if (net_ && mode_ == Mode::Game) net_->drawOverlay();
   drawDebrief();
+  drawDeployment();
   drawDefeatOptions();
   if (mode_ != Mode::Menu && !sim_->hint(player_).empty()) {
     const ImGuiIO& io = ImGui::GetIO();
@@ -3086,6 +3099,13 @@ void GameScene::drawDebrief() {
   const int next = nextMission(*c, static_cast<size_t>(missionIndex_), fl == progress_.flags.end() ? noFlags : fl->second);
   const bool last = next < 0;
   if (won && last) ImGui::TextWrapped("That was the last mission of %s.", c->title.c_str());
+  // What became of the company (9.24).
+  if (won && !coreNews_.empty()) {
+    ImGui::TextColored(ImVec4(0.93f, 0.78f, 0.38f, 1), "Your company");
+    for (size_t i = 0; i < coreNews_.size() && i < 10; ++i) ImGui::BulletText("%s", coreNews_[i].c_str());
+    if (coreNews_.size() > 10) ImGui::TextDisabled("... and %zu more", coreNews_.size() - 10);
+    ImGui::Separator();
+  }
   const std::string id = c->id;
   if (won && !last) {
     if (ImGui::Button(("Next: " + c->missions[static_cast<size_t>(next)].title).c_str(), ImVec2(-1, 30))) {
