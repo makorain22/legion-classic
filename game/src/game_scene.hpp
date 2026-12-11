@@ -100,6 +100,7 @@ struct SceneOptions {
   std::string makerScene;        // --maker-scene <template>[@tenths]: a scene from that template in the demo mission (screenshots)
   int makerSceneAt = 0;
   bool makerSceneTest = false;   // --maker-scene-test: ... played in a test from that moment
+  bool coreDemo = false;         // --core-demo: a made-up company on the deployment screen, with the campaign map (screenshots)
   int makerSetPieces = 0;        // --maker-setpieces (1) / --maker-setpieces-test (2): the demo mission with set pieces
   bool makerSelfTest = false;    // --maker-self-test: builds, tests and undoes a mission through the Mission Maker
   int makerTour = -1;            // --maker-tour <step>: the guided tour open on that step (screenshots)
@@ -772,6 +773,8 @@ class GameScene final : public pioneer::Scene {
   void drawDeployment();
   void recordCoreForce();
   bool deploying_ = false;
+  bool coreDemo_ = false;
+  void drawCoreDemo();
   std::vector<std::string> deployPick_, deployedCore_, coreNews_;
   std::vector<uint8_t> playGrid_;          // the play area as a ground shade (inside lit, outside dim)
   pioneer::TileRect playGridRect_{0, 0, -1, -2};

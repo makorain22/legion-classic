@@ -260,6 +260,26 @@ bool GameScene::init(const std::string& contentDir, std::string& error) {
     editor_->setMakerPage(opt_.missionMaker);
     if (!opt_.makerScene.empty()) editor_->makerSceneDemo(opt_.makerScene, opt_.makerSceneAt, opt_.makerSceneTest);
     if (opt_.makerSetPieces) editor_->makerSetPiecesDemo(opt_.makerSetPieces == 2);
+    if (opt_.coreDemo) {
+      // A company of six (one wounded) for a mission with four slots, in the demo mission (screenshots of 9.24).
+      CoreForce f;
+      const std::string a = players_[0].faction;
+      f.units = {{"u1", a + "_rifleman", "Sgt Weber", 720, 7, false, 1, {"Gallantry Star", "Valour Cross", "Steadfast Ribbon", "Campaign Bar"}},
+                 {"u2", a + "_mg_team", "Kranz and Ott", 340, 4, false, 0, {"Gallantry Star", "Steadfast Ribbon"}},
+                 {"u3", a + "_rifleman", "Pvt Hahn", 120, 2, true, 1, {"Wound Badge"}},
+                 {"u4", a + "_at_team", "Lt Brandt's team", 60, 1, false, 0, {}},
+                 {"u5", a + "_rifleman", "Recruit 5", 0, 0, false, 0, {}},
+                 {"u6", a + "_mg_team", "Recruit 6", 0, 0, false, 0, {}}};
+      f.emblem = "pine";
+      progress_.core["core_demo"] = f;
+      campaignId_ = "core_demo";
+      missionIndex_ = 0;
+      scenario_.coreSlots = 4;
+      scenario_.veterancy = true;
+      editor_->setActive(false);
+      coreDemo_ = true;
+      beginDeployment();
+    }
     if (opt_.makerWizard >= 0) editor_->showMakerWizard(opt_.makerWizard);
     if (opt_.makerTour >= 0) editor_->startMakerTour(opt_.makerTour);
   }
@@ -3014,6 +3034,7 @@ void GameScene::onImGui() {
   if (net_ && mode_ == Mode::Game) net_->drawOverlay();
   drawDebrief();
   drawDeployment();
+  drawCoreDemo();
   drawDefeatOptions();
   if (mode_ != Mode::Menu && !sim_->hint(player_).empty()) {
     const ImGuiIO& io = ImGui::GetIO();

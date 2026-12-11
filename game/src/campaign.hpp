@@ -53,7 +53,7 @@ struct CoreUnit {
 };
 struct CoreForce {
   std::vector<CoreUnit> units;
-  std::string emblem = "star";  // the company's emblem (an invented device: star, shield, swords, oak, mountain, bolt)
+  std::string emblem = "star";  // the company's emblem (an invented device: star, shield, swords, pine, mountain, bolt)
   int32_t nextId = 1;
 };
 const char* rankName(int rank);  // Green, Regular, Veteran, Elite

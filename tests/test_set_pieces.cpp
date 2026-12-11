@@ -380,13 +380,13 @@ TEST_CASE("set pieces: the core force after a mission - the dead gone, the wound
   // Kept in progress.json.
   CampaignProgress p;
   p.core["test"] = f;
-  p.core["test"].emblem = "oak";
+  p.core["test"].emblem = "pine";
   const std::string path = (std::filesystem::temp_directory_path() / "legion_core_test.json").string();
   REQUIRE(p.save(path));
   CampaignProgress q;
   REQUIRE(q.load(path));
   REQUIRE(q.core.count("test") == 1);
-  CHECK(q.core["test"].emblem == "oak");
+  CHECK(q.core["test"].emblem == "pine");
   CHECK(q.core["test"].units.size() == f.units.size());
   CHECK(q.core["test"].units[0].medals == f.units[0].medals);
   CHECK(q.core["test"].nextId == f.nextId);

@@ -28,6 +28,7 @@ void usage() {
            "         --menu --ai-battle --side N --biome temperate|winter|desert|tropical|urban --gallery --base-demo [--base-style camp|fixed] --works-demo --formation-demo --cover-demo --town-demo --village-demo --bridge-demo --logistics-demo\n"
            "         --showcase out.mp4 [--showcase-warm SECONDS --showcase-seconds N --cinematic --fps 30]\n"
            "         --maker-scene TEMPLATE[@TENTHS] | --maker-scene-test TEMPLATE[@TENTHS] (a scene in the Mission Maker demo: shown, or tested)\n"
+           "         --maker-setpieces | --maker-setpieces-test (the demo mission with set pieces) --core-demo (deployment, company, campaign map)\n"
            "         --factions ger,rus[,..] --personalities blitz,raider[,..] (who plays each side of an --ai-battle, and how)\n"
            "         --ffa (every side for itself) --bench MINUTES (an --ai-battle played without drawing; prints what each side did)\n"
            "         --threads N (job system: 0 = one per core, 1 = no extra threads) --exec \"console commands\"\n"
@@ -122,6 +123,7 @@ int main(int argc, char** argv) {
       opt.missionMaker = std::max(0, opt.missionMaker);
     }
     else if (a == "--maker-trigger") opt.makerTrigger = std::atoi(next());
+    else if (a == "--core-demo") opt.coreDemo = true;
     else if (a == "--maker-setpieces" || a == "--maker-setpieces-test") {
       opt.makerSetPieces = a == "--maker-setpieces-test" ? 2 : 1;
       opt.missionMaker = std::max(0, opt.missionMaker);

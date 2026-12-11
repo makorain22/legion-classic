@@ -27,11 +27,11 @@ namespace legion {
 
 namespace {
 const ImVec4 kGold(0.93f, 0.78f, 0.38f, 1);
-const char* const kEmblems[] = {"star", "shield", "swords", "oak", "mountain", "bolt"};
+const char* const kEmblems[] = {"star", "shield", "swords", "pine", "mountain", "bolt"};
 const char* emblemIcon(const std::string& e) {
   if (e == "shield") return ICON_SHIELD;
   if (e == "swords") return ICON_SWORDS;
-  if (e == "oak") return ICON_TREE_PINE;
+  if (e == "pine" || e == "oak") return ICON_TREE_PINE;
   if (e == "mountain") return ICON_MOUNTAIN;
   if (e == "bolt") return ICON_ZAP;
   return ICON_STAR;
@@ -190,7 +190,7 @@ void GameScene::drawDeployment() {
     ImGui::TextDisabled("%s", type >= 0 ? types_.get(type).name.c_str() : u.type.c_str());
     ImGui::SameLine(400);
     if (u.wounded) ImGui::TextColored(ImVec4(1, 0.55f, 0.45f, 1), "wounded");
-    else ImGui::TextDisabled("%s, %d missions", rankName(u.rank()), u.missions);
+    else ImGui::TextDisabled("%s, %d mission%s", rankName(u.rank()), u.missions, u.missions == 1 ? "" : "s");
     if (ImGui::IsItemHovered() && !u.medals.empty()) {
       std::string m;
       for (const std::string& x : u.medals) m += x + "\n";
@@ -201,6 +201,31 @@ void GameScene::drawDeployment() {
   ImGui::EndChild();
   ImGui::Text("%zu of %d chosen", deployPick_.size(), scenario_.coreSlots);
   if (ImGui::Button("Begin the mission", ImVec2(-1, 32))) finishDeployment();
+  ImGui::End();
+}
+
+void GameScene::drawCoreDemo() {
+  if (!coreDemo_) return;
+  CampaignInfo c;
+  c.id = "core_demo";
+  c.title = "Demo campaign";
+  for (int i = 0; i < 7; ++i) {
+    MissionInfo m;
+    m.id = "m" + std::to_string(i);
+    m.title = std::string("Mission ") + static_cast<char>('A' + i);
+    m.date = std::to_string(6 + i * 3) + " June";
+    c.missions.push_back(m);
+  }
+  progress_.done["core_demo"] = {"m0", "m1", "m2"};
+  ImGui::SetNextWindowPos(ImVec2(12, 60));
+  ImGui::SetNextWindowSize(ImVec2(520, 0));
+  ImGui::Begin("Campaign map (demo)", nullptr, ImGuiWindowFlags_NoSavedSettings);
+  drawCampaignMap(c);
+  ImGui::End();
+  ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x - 652, 60));
+  ImGui::SetNextWindowSize(ImVec2(640, 0));
+  ImGui::Begin("Your company (demo)", nullptr, ImGuiWindowFlags_NoSavedSettings);
+  drawCompany("core_demo");
   ImGui::End();
 }
 
@@ -236,7 +261,7 @@ void GameScene::drawCompany(const std::string& campaign) {
     const int type = types_.find(u.type);
     ImGui::TextDisabled("%s", type >= 0 ? types_.get(type).name.c_str() : u.type.c_str());
     ImGui::SameLine(360);
-    ImGui::Text("%s, %d missions%s", rankName(u.rank()), u.missions, u.wounded ? ", wounded" : "");
+    ImGui::Text("%s, %d mission%s%s", rankName(u.rank()), u.missions, u.missions == 1 ? "" : "s", u.wounded ? ", wounded" : "");
     if (!u.medals.empty()) {
       ImGui::SameLine();
       ImGui::TextColored(kGold, ICON_STAR " %zu", u.medals.size());
