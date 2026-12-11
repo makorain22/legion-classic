@@ -763,7 +763,13 @@ recognition flash on vehicles and a roundel in the interface.
      flamethrowers, SMGs, shell whistles, bullets passing, rain); a modern
      interface of floating glass panels with an objective banner, radio
      toasts and icons on the command bar. Balance round 16 after it.
-   - **9.23 Cutscenes and event sequences**, **9.24 Set pieces**, **9.25
+   - **9.23 Cutscenes and event sequences - done (11 Dec 2026)**: scenes as
+     timelines of camera, actor, effects, dialogue, screen and flow events,
+     played on the simulation's ticks (saves, replays, skipping that lands in
+     the right end state); intro and outro; the Mission Maker's Scenes page
+     with a timeline, a live preview on the map, shots from the view, test
+     from the playhead, six templates and a library.
+   - **9.24 Set pieces**, **9.25
      Map, assets and terrain**, (campaign finalisation when the user's packs
      arrive), **9.26 Big scenarios** – large stand-alone battles inspired by
      great battles and long operations, with many units.

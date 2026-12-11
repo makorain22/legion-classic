@@ -164,6 +164,7 @@ std::string GameScene::groupSymbol(const CGroup& g) const {
 
 void GameScene::drawWorldOverlays() {
   if (mode_ == Mode::Menu) return;
+  if (missionInputBlocked()) return;  // a cutscene shows the battlefield alone (9.23): no cards, rings, chips or markers
   Registry& reg = sim_->registry();
   ImDrawList* dl = ImGui::GetBackgroundDrawList();
   const float ps = app_.pixelScale();

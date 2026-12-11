@@ -71,9 +71,40 @@ void GameScene::applyScenePose(const seq::CameraPose& pose) {
   cam_.setZoom3D(std::clamp(sceneZoom_ * pose.zoom, 0.25f, 6.0f));
 }
 
+void GameScene::previewScene(int32_t seq, float tenths) {
+  if (!sim_) return;
+  const bool known = seq >= 0 && seq < static_cast<int32_t>(sim_->script().sequences.size());
+  if (!known) seq = -1;
+  if (seq >= 0 && previewSeq_ < 0) {
+    // The preview takes the view: remember it to give it back.
+    previewReturn_ = cameraFocus();
+    sceneYaw_ = cam_.yaw();
+    scenePitch_ = cam_.pitch();
+    sceneZoom_ = cam_.zoom();
+    sceneStart_ = seq::CameraPose{};
+    sceneStart_.x = previewReturn_.x / LEPTONS_PER_TILE;
+    sceneStart_.y = previewReturn_.y / LEPTONS_PER_TILE;
+  } else if (seq < 0 && previewSeq_ >= 0) {
+    focusCamera(previewReturn_);
+    if (cam_.is3D()) {
+      cam_.setYaw(sceneYaw_);
+      cam_.setPitch(scenePitch_);
+      cam_.setZoom3D(sceneZoom_);
+    }
+  }
+  previewSeq_ = seq;
+  previewTime_ = std::max(0.0f, tenths);
+  if (seq >= 0) {
+    const seq::CameraPose pose = seq::cameraAt(sim_->script().sequences[static_cast<size_t>(seq)], sim_->script(), previewTime_, sceneStart_, sceneLocator());
+    if (pose.active) applyScenePose(pose);
+  }
+}
+
 void GameScene::updateScenes(float dt) {
   sceneLetterbox_ = false;
   if (!sim_ || mode_ == Mode::Menu) return;
+  if (previewSeq_ >= 0 && !editor_->makerOpen()) previewScene(-1, 0);
+  if (previewSeq_ >= 0) return;  // the Mission Maker has the camera
   const ScenarioScript& s = sim_->script();
   const SequenceRun* cine = nullptr;
   for (const SequenceRun& r : sim_->sequenceRuns()) {
@@ -171,12 +202,24 @@ void GameScene::drawScenes() {
   if (!sim_ || mode_ == Mode::Menu) return;
   const ScenarioScript& s = sim_->script();
   std::vector<seq::ScreenItem> items;
+  if (previewSeq_ >= 0 && previewSeq_ < static_cast<int32_t>(s.sequences.size())) {
+    // The Mission Maker's preview: drawn under its panels, with the bars a cutscene would have.
+    const MissionSequence& q = s.sequences[static_cast<size_t>(previewSeq_)];
+    items = seq::screenAt(q, s, previewTime_);
+    if (q.cinematic) {
+      seq::ScreenItem lb;
+      lb.type = seq::ScreenItem::Letterbox;
+      items.push_back(lb);
+    }
+    drawSceneItems(items, true);
+    return;
+  }
   for (const SequenceRun& r : sim_->sequenceRuns()) {
     if (r.seq < 0 || r.seq >= static_cast<int32_t>(s.sequences.size())) continue;
     std::vector<seq::ScreenItem> mine = seq::screenAt(s.sequences[static_cast<size_t>(r.seq)], s, sceneTime(r));
     items.insert(items.end(), mine.begin(), mine.end());
   }
-  if (!items.empty()) drawSceneItems(items);
+  if (!items.empty()) drawSceneItems(items, false);
   // Space skips a cinematic that allows it.
   if (missionInputBlocked() && sim_->canSkipSequence()) {
     const ImGuiIO& io = ImGui::GetIO();
@@ -190,12 +233,18 @@ void GameScene::drawScenes() {
   }
 }
 
-void GameScene::drawSceneItems(const std::vector<seq::ScreenItem>& items) {
+void GameScene::drawSceneItems(const std::vector<seq::ScreenItem>& items, bool preview) {
   const ImGuiIO& io = ImGui::GetIO();
   const float W = io.DisplaySize.x, H = io.DisplaySize.y;
-  const float bar = H * 0.11f * letterbox_ * letterbox_ * (3 - 2 * letterbox_);
+  float bar = H * 0.11f * letterbox_ * letterbox_ * (3 - 2 * letterbox_);
   ImDrawList* bg = ImGui::GetBackgroundDrawList();
-  ImDrawList* fg = ImGui::GetForegroundDrawList();
+  // In the game the words lie over everything; in the Mission Maker's preview under its panels.
+  ImDrawList* fg = preview ? bg : ImGui::GetForegroundDrawList();
+  if (preview) {
+    bar = 0;
+    for (const seq::ScreenItem& it : items)
+      if (it.type == seq::ScreenItem::Letterbox) bar = H * 0.11f;
+  }
   ImFont* font = ImGui::GetFont();
   const float fs = ImGui::GetFontSize();
   const float ps = app_.pixelScale();
@@ -263,6 +312,10 @@ void GameScene::drawSceneItems(const std::vector<seq::ScreenItem>& items) {
   }
   for (const seq::ScreenItem& it : items)
     if (it.type == seq::ScreenItem::Fade) fg->AddRectFilled(ImVec2(0, 0), ImVec2(W, H), withAlpha(it.colour, it.alpha));
+  if (preview && bar > 0) {
+    fg->AddRectFilled(ImVec2(0, 0), ImVec2(W, bar), IM_COL32(0, 0, 0, 255));
+    fg->AddRectFilled(ImVec2(0, H - bar), ImVec2(W, H), IM_COL32(0, 0, 0, 255));
+  }
   for (const seq::ScreenItem& it : items) {
     switch (it.type) {
       case seq::ScreenItem::Title: {

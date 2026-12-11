@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.9.12 (Milestone 9.23: cutscenes and event sequences)
+
+- **Scenes play in the game.** A mission can hold scenes: timelines of events
+  on six tracks - the **camera** (cut, pan, dolly along a path, orbit, crane,
+  zoom, follow a unit, shake), **actors** (named units spawn, move, turn,
+  stop, go prone, get in and out, fire, are hurt, die, blow up, surrender, go
+  into buildings and come out), **effects** (explosions for the look or for
+  real, barrages, smoke, fire, collapsing buildings, blown bridges, planes
+  overhead, flares, gun flashes), **dialogue** (radio, subtitles, voice
+  lines, sounds, music, ambience), the **screen** (fades, chapter cards,
+  captions, arrows, lines and rings drawn on the map, objectives, letterbox)
+  and **flow** (wait, wait until something is true, branch, do something
+  else - a trigger, a phase, another scene, Lua, a flag, victory - end).
+- A **cutscene** takes the camera: letterbox, no orders, nothing over the
+  battlefield but the scene; **Space or Enter skips** it, and whatever was
+  still to happen in the world happens at once (units are put where they were
+  going). A scene that isn't a cutscene plays out while you go on playing - a
+  counter-attack, a convoy, a radio exchange - and may ask for the bars
+  without taking the controls. After a cutscene the view eases back to your
+  own angle and distance.
+- An **intro** plays as the mission begins and an **outro** on victory,
+  before the debrief. Any scene can be played by the new **Play scene**
+  action (from a trigger, a phase's start or a goal), stopped or skipped by
+  **Stop scene**, and waited on with **Scene playing** / **Scene played**.
+- Scenes run on the simulation's ticks: saves, replays and multiplayer see
+  the same scene, and a game loaded in the middle of one carries on with the
+  camera and titles where they were. The units a scene orders about are its
+  actors: you can't order them and the computer leaves them alone until it
+  ends (they go back afterwards, unless the scene keeps them).
+- **The Mission Maker's Scenes page.** The list of scenes, when each plays,
+  whether it is a cutscene; every event's fields with their help; the
+  **timeline** along the bottom (drag events, stretch them, double-click a
+  track to add one, Delete to remove); **drag the playhead or press Play to
+  see the scene on the map** exactly as the game will show it; **Shot here**
+  turns the view you framed into a camera cut; **Test from here** plays it
+  for real from the playhead. Six templates (establishing flyover, column
+  arrives, bridge blown, ambush, surrender, artillery preparation) and a
+  **library** of your own scenes (kept in the open pack, so they travel with
+  it). The checker knows scenes: areas, paths, unit types, triggers and
+  scenes they name that don't exist, moves that go nowhere, waits that never
+  give up.
+- The script reference (docs/SCRIPT_REFERENCE.md) describes every kind of
+  event and field. `--maker-scene TEMPLATE[@TENTHS]` and
+  `--maker-scene-test` make a scene in the demo mission for screenshots; the
+  Mission Maker self-test previews, plays and skips one.
+
 ## 0.9.11 (Milestone 9.22: battlefield and interface revamp - in progress)
 
 - **Part 1 - quick fixes.** The cry when one of your men falls was a 4-second

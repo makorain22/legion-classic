@@ -16,6 +16,7 @@
 #include "pioneer/ui/fonts.hpp"
 #include "pioneer/ui/script_fields.hpp"
 #include "pioneer/sim/script_registry.hpp"
+#include "pioneer/sim/sequence.hpp"
 #include "pioneer/map/map_io.hpp"
 #include <SDL3/SDL.h>
 
@@ -65,6 +66,8 @@ class Editor {
   void drawMakerTestBar();   // the bar shown while a test runs (the scene draws it with the editor closed)
   void setMakerPage(int page);
   void startMakerTour(int step = 0);  // the guided tour of the Mission Maker
+  // A scene from a template in the open mission, on the Scenes page at `tenths` (or tested from there) - screenshots, self-test.
+  void makerSceneDemo(const std::string& tpl, int tenths, bool test);
   void showMakerWizard(int step = 0);
   void makerDemo(int kind, int trigger);  // a mission from a template at once, that trigger chosen (screenshots)
   void makerEdited();        // the script was changed from code: an undo step as the panels make one
@@ -204,6 +207,12 @@ class Editor {
   void drawMakerStoryPage(bool& changed);
   void drawMakerGoalsPage(bool& changed);
   void drawMakerWavesPage(bool& changed);
+  void drawMakerScenesPage(bool& changed);  // 9.23, mission_scenes.cpp
+  void drawSceneTimeline(bool& changed);
+  bool sceneField(const pioneer::seq::Param& p, pioneer::MissionSequence::Event& e);
+  std::vector<std::string> knownUnitNames() const;
+  std::string sceneLibraryDir() const;
+  void stopScenePreview();
   void drawMakerCampaignPage();
   // The campaign editor (mission_campaign.cpp): a pack being made is a mod
   // folder in the user's mods, holding one campaign.

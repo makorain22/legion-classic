@@ -540,6 +540,11 @@ class Simulation {
   }
   // Starts a sequence (from `fromTenths` into it: the Mission Maker's "test from the playhead").
   void playSequence(int32_t seq, int32_t fromTenths = 0);
+  // The Mission Maker's "test from here": this scene, from the playhead, instead of the intro.
+  void testSequence(int32_t seq, int32_t fromTenths) {
+    introDone_ = true;
+    playSequence(seq, fromTenths);
+  }
   // Stops one (-1: all); `skip` carries out what is left of it at once, as skipping does.
   void stopSequence(int32_t seq, bool skip);
   // Whether a side may skip what plays now (a cinematic scene that allows it).

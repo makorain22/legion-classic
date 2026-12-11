@@ -97,6 +97,9 @@ struct SceneOptions {
   int makerKind = -1;            // --maker-demo <kind>: a mission from that template, made at start (screenshots)
   int makerWizard = -1;          // --maker-wizard <step>: the new-mission wizard open on that step (screenshots)
   int makerTrigger = -1;         // --maker-trigger <n>: that trigger chosen on the Story page (screenshots)
+  std::string makerScene;        // --maker-scene <template>[@tenths]: a scene from that template in the demo mission (screenshots)
+  int makerSceneAt = 0;
+  bool makerSceneTest = false;   // --maker-scene-test: ... played in a test from that moment
   bool makerSelfTest = false;    // --maker-self-test: builds, tests and undoes a mission through the Mission Maker
   int makerTour = -1;            // --maker-tour <step>: the guided tour open on that step (screenshots)
   std::string makerPack;         // --maker-pack <name>: the mission put into a new pack of that name (screenshots)
@@ -181,6 +184,8 @@ class GameScene final : public pioneer::Scene {
   const pioneer::UnitTypeRegistry& types() const { return types_; }
   pioneer::App& app() { return app_; }
   pioneer::Camera& camera() { return cam_; }
+  // The Mission Maker's Scenes page: the map shows scene `seq` at `tenths` (camera and screen) as the game will (-1: stop).
+  void previewScene(int32_t seq, float tenths);
   // Ground point under a screen pixel, in leptons (follows hills).
   pioneer::Vec2f groundAt(pioneer::Vec2f screenPx) const;
   pioneer::Vec2f mouse() const { return mouse_; }
@@ -727,12 +732,15 @@ class GameScene final : public pioneer::Scene {
   // Cutscenes (9.23, scene_view.cpp): the scene that has the camera, and the player's view to give back.
   void updateScenes(float dt);
   void drawScenes();
-  void drawSceneItems(const std::vector<pioneer::seq::ScreenItem>& items);
+  void drawSceneItems(const std::vector<pioneer::seq::ScreenItem>& items, bool preview);
   void onSceneEvent(const pioneer::SimEvent& ev);
   float sceneTime(const pioneer::SequenceRun& r) const;  // tenths, smooth between ticks
   pioneer::seq::UnitLocator sceneLocator() const;
   void applyScenePose(const pioneer::seq::CameraPose& pose);
   int32_t sceneSeq_ = -1;
+  int32_t previewSeq_ = -1;   // the Mission Maker shows this scene at previewTime_ (-1: none)
+  float previewTime_ = 0;
+  pioneer::Vec2f previewReturn_;  // where the view was before the preview
   pioneer::seq::CameraPose sceneStart_;
   float sceneYaw_ = 0, scenePitch_ = 0.8f, sceneZoom_ = 1;
   float sceneReturn_ = 0;        // > 0: easing back to the player's view after a scene

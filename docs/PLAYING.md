@@ -1028,7 +1028,7 @@ These are the defaults:
 | Page Up / Page Down | Tilt the view up / down |
 | Backspace | Reset the view (the classic angle, zoom 1×) |
 | Mouse wheel | Zoom (towards the mouse); classic view: 0.5× / 1× / 2× |
-| Space | Pause |
+| Space | Pause (in a cutscene: skip it; Enter skips too) |
 | + / − | Game speed (0.25× to 8×) |
 | I | Show / hide the game info panel |
 | Esc or F10 | Menu: save, load, replays, settings, restart, quit |

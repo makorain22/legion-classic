@@ -27,6 +27,7 @@ void usage() {
            "         --tool rules[:unit_id]|mods --mods-selftest --tools-selftest\n"
            "         --menu --ai-battle --side N --biome temperate|winter|desert|tropical|urban --gallery --base-demo [--base-style camp|fixed] --works-demo --formation-demo --cover-demo --town-demo --village-demo --bridge-demo --logistics-demo\n"
            "         --showcase out.mp4 [--showcase-warm SECONDS --showcase-seconds N --cinematic --fps 30]\n"
+           "         --maker-scene TEMPLATE[@TENTHS] | --maker-scene-test TEMPLATE[@TENTHS] (a scene in the Mission Maker demo: shown, or tested)\n"
            "         --factions ger,rus[,..] --personalities blitz,raider[,..] (who plays each side of an --ai-battle, and how)\n"
            "         --ffa (every side for itself) --bench MINUTES (an --ai-battle played without drawing; prints what each side did)\n"
            "         --threads N (job system: 0 = one per core, 1 = no extra threads) --exec \"console commands\"\n"
@@ -121,6 +122,16 @@ int main(int argc, char** argv) {
       opt.missionMaker = std::max(0, opt.missionMaker);
     }
     else if (a == "--maker-trigger") opt.makerTrigger = std::atoi(next());
+    else if (a == "--maker-scene" || a == "--maker-scene-test") {
+      // TEMPLATE[@TENTHS]: a scene from the template in the demo mission, shown at that moment (or tested from it).
+      const std::string v = next();
+      const size_t at = v.find('@');
+      opt.makerScene = v.substr(0, at);
+      opt.makerSceneAt = at == std::string::npos ? 0 : std::atoi(v.c_str() + at + 1);
+      opt.makerSceneTest = a == "--maker-scene-test";
+      opt.missionMaker = std::max(0, opt.missionMaker);
+      if (opt.makerKind < 0) opt.makerKind = 1;
+    }
     else if (a == "--maker-self-test") opt.makerSelfTest = true;
     else if (a == "--maker-pack") opt.makerPack = next();
     else if (a == "--maker-tour") opt.makerTour = std::atoi(next());

@@ -30,8 +30,8 @@ void ScriptStep::set(const ScenarioScript& s) {
 
 namespace {
 const ImVec4 kGoldText(0.93f, 0.78f, 0.38f, 1);
-const char* const kPageNames[kPageCount] = {"Mission", "Map", "Places", "Story", "Goals", "Waves", "Campaign"};
-const char* const kPageIcons[kPageCount] = {ICON_FLAG, ICON_MAP, ICON_MAP_PIN, ICON_ZAP, ICON_TARGET, ICON_USERS, ICON_BOOK_OPEN};
+const char* const kPageNames[kPageCount] = {"Mission", "Map", "Places", "Story", "Goals", "Waves", "Scenes", "Campaign"};
+const char* const kPageIcons[kPageCount] = {ICON_FLAG, ICON_MAP, ICON_MAP_PIN, ICON_ZAP, ICON_TARGET, ICON_USERS, ICON_FILM, ICON_BOOK_OPEN};
 const char* const kPageTips[kPageCount] = {
     "The mission's name, briefing and sides; the hour and the weather.",
     "The ground and the forces on it: shape the terrain, place units and buildings.",
@@ -39,6 +39,7 @@ const char* const kPageTips[kPageCount] = {
     "Triggers, written as sentences: when something happens, then something else does.",
     "The objectives the player is given, phase by phase.",
     "Reinforcements and attacks that arrive together, with counts for each difficulty.",
+    "Cutscenes and scripted scenes: the camera, actors, explosions, radio and titles on a timeline.",
     "Put missions together into a campaign and export it as a pack.",
 };
 float topBarHeight() { return ui::px(40); }
@@ -224,7 +225,15 @@ void Editor::drawMissionMaker() {
   drawMakerTopBar();
   drawMakerPanel();
   bool changed = false;
-  if (mk_->board) drawPhaseBoard(changed);
+  // The Scenes page has its timeline where the phase board is.
+  if (mk_->page == kPageScenes) {
+    drawSceneTimeline(changed);
+    mk_->scenePreviewing = mk_->scenePreview;
+  } else {
+    if (mk_->scenePreviewing) stopScenePreview();
+    mk_->scenePreviewing = false;
+    if (mk_->board) drawPhaseBoard(changed);
+  }
   drawPhaseEditor(changed);
   drawMakerWizard();
   drawMakerChecks();
@@ -422,6 +431,7 @@ void Editor::drawMakerPanel() {
     case kPageStory: drawMakerStoryPage(changed); break;
     case kPageGoals: drawMakerGoalsPage(changed); break;
     case kPageWaves: drawMakerWavesPage(changed); break;
+    case kPageScenes: drawMakerScenesPage(changed); break;
     default: drawMakerCampaignPage(); break;
   }
   ImGui::EndChild();

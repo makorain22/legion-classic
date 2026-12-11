@@ -68,6 +68,7 @@ the terrain survives a test.
   and hard** side by side, where, after how long, how often, and what they do
   on arrival (attack or move to an area, follow a path). The page says what
   sends each wave, and sends one as a phase begins with one click.
+- **Scenes** – cutscenes and scripted scenes on a timeline (below).
 - **Campaign** – putting missions together (below).
 
 ## Triggers as sentences
@@ -148,6 +149,56 @@ change of the computers' level on top (off for new missions).
 As each phase begins, the battle is kept. After a defeat the player can
 **restart from the checkpoint** instead of from the beginning — in scenarios,
 in campaign missions and in your tests.
+
+## Scenes
+
+A scene is a timeline of events: the camera moving, units acting,
+explosions, radio, titles. Make one **from a template** (choose the main
+place, a second place and the name of the units that act in it) or start
+**empty**, then shape it on the **timeline** that takes the phase board's
+place while the page is open.
+
+- **Six tracks.** *Camera*: cut, pan, dolly along a path, orbit, crane, zoom,
+  follow a unit, shake. *Actors*: named units spawn, move (walk, run, fight
+  on the way), turn, stop, go prone, get in and out, fire, are hurt, die,
+  explode, surrender, go into buildings and come out. *Effects*: explosions
+  (only the look, or harming), barrages, smoke, fire, collapse, demolish a
+  bridge, a flyover, a flare, gun flashes. *Dialogue*: radio, subtitles,
+  voice lines, sounds, music, ambience. *Screen*: fades, title cards,
+  captions, arrows / lines / rings drawn on the map, objectives, letterbox.
+  *Flow*: wait, wait for (named units arrived, dead or alive, a flag or a
+  counter, a phase, an objective - giving up after a while), branch (jump
+  to another time if something holds), do (fire a trigger, start a phase or
+  another scene, call Lua, set a flag, win or lose), end.
+- **Editing.** Click an event to edit its fields on the left (hover any
+  field for its help). Drag events along the timeline; drag the end of a bar
+  to make it longer; double-click a track to add an event there; Delete
+  removes the chosen one.
+- **Seeing it.** Drag the playhead, or press **Play**: the map shows the
+  scene at that moment as the game will - the camera where the scene puts
+  it, fades, titles, captions, subtitles, overlays, the letterbox. Units
+  don't move in the preview: **Test from here** plays the mission with the
+  scene starting at the playhead (F2 comes back).
+- **Shot here.** Untick *Show on the map*, frame a shot with the camera
+  (turn, tilt, zoom), and press **Shot here**: a camera cut to exactly that
+  view at the playhead (it adds a small area named *Shot 1*, *Shot 2*...).
+- **When it plays.** *As the mission begins* (the intro), *on victory,
+  before the debrief* (the outro), or *when a trigger or a phase plays it*
+  with the **Play scene** action. The page says when nothing plays a scene
+  and adds the action to a phase's start with one click.
+- **Cutscene or not.** A *cutscene* takes the camera: letterbox, no orders,
+  and the player can skip it (Space or Enter) unless you untick *Can be
+  skipped* - skipping still does what was left to happen in the world. A
+  scene that isn't a cutscene plays while the player plays on.
+- **Actors.** The units a scene orders about belong to it while it plays: no
+  one else commands them. When it ends they go back to their side, unless
+  *Keep actors* is ticked.
+- **Library.** *Save to library* keeps a scene for other missions (in the
+  open pack, so it travels with it; else in your own folder); *Library...*
+  brings one in.
+
+Areas, paths, triggers and scenes are named by their names in a scene: rename
+one and the checker tells you which scenes lost it.
 
 ## Campaigns and packs
 

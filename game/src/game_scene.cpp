@@ -258,6 +258,7 @@ bool GameScene::init(const std::string& contentDir, std::string& error) {
       if (!editor_->makerPackTest(opt_.makerPack, zip, err)) PNR_WARN("--maker-pack: %s", err.c_str());
     }
     editor_->setMakerPage(opt_.missionMaker);
+    if (!opt_.makerScene.empty()) editor_->makerSceneDemo(opt_.makerScene, opt_.makerSceneAt, opt_.makerSceneTest);
     if (opt_.makerWizard >= 0) editor_->showMakerWizard(opt_.makerWizard);
     if (opt_.makerTour >= 0) editor_->startMakerTour(opt_.makerTour);
   }
@@ -1529,7 +1530,8 @@ void GameScene::rightClick(Vec2f start, bool dragged, Vec2f end) {
   }
 }
 
-bool GameScene::fogEnabled() const { return !revealMap_ && (!editor_->active() || editorFog_); }
+// A cutscene shows what its camera looks at, hidden or not (9.23): the scene is the mission maker's to tell.
+bool GameScene::fogEnabled() const { return !revealMap_ && !missionInputBlocked() && (!editor_->active() || editorFog_); }
 
 bool GameScene::watching(int32_t lx, int32_t ly) const {
   return !fogEnabled() || sim_->vision().visible(player_, lx >> LEPTON_SHIFT, ly >> LEPTON_SHIFT);
@@ -2992,8 +2994,8 @@ void GameScene::onImGui() {
   if (mode_ == Mode::Game) editor_->imgui();
   if (mode_ == Mode::Game) editor_->drawMakerTestBar();
   if (!editor_->makerOpen()) drawObjectives();
-  drawScenes();
   drawMission();
+  drawScenes();  // over the letterbox: the skip hint sits in its bar
   drawSubtitles();
   if (net_ && mode_ == Mode::Game) net_->drawOverlay();
   drawDebrief();

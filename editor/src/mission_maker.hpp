@@ -18,6 +18,7 @@
 #include "mission_templates.hpp"
 #include "pioneer/map/map_io.hpp"
 #include "pioneer/sim/script.hpp"
+#include "pioneer/ui/timeline.hpp"
 
 namespace legion {
 
@@ -32,7 +33,7 @@ struct ScriptStep : History::Action {
   bool survivesReload() const override { return true; }
 };
 
-enum MakerPage : int { kPageMission = 0, kPageMap, kPagePlaces, kPageStory, kPageGoals, kPageWaves, kPageCampaign, kPageCount };
+enum MakerPage : int { kPageMission = 0, kPageMap, kPagePlaces, kPageStory, kPageGoals, kPageWaves, kPageScenes, kPageCampaign, kPageCount };
 
 struct Editor::Maker {
   int page = kPageMission;
@@ -66,6 +67,18 @@ struct Editor::Maker {
   pioneer::Vec2f returnCamera;
   int testPhase = 0;
   int testDifficulty = 1;  // 0 easy, 1 normal, 2 hard
+
+  // The Scenes page (9.23).
+  int scene = -1;               // the sequence chosen
+  int sceneEvent = -1;          // its event chosen on the timeline
+  pioneer::ui::TimelineView sceneView;
+  bool scenePlay = false;       // the playhead runs
+  bool scenePreview = false;    // the map shows the scene at the playhead
+  bool scenePreviewing = false; // ... and did last frame
+  float scenePlayAt = 0;        // the playhead, in tenths, with fractions
+  float sceneBaseZoom = 0, sceneBaseYaw = 0;  // the view when the preview began (for shots)
+  std::string tplArea0, tplArea1, tplUnits = "Actors";
+  std::vector<std::string> libraryFiles;
 
   // The checker's findings, refreshed now and then.
   std::vector<pioneer::script::Issue> issues;

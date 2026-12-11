@@ -12,6 +12,8 @@
 
 #include "editor.hpp"
 #include "game_scene.hpp"
+#include "pioneer/sim/sequence.hpp"
+#include "pioneer/sim/script_registry.hpp"
 #include "pioneer/sim/script_registry.hpp"
 #include "pioneer/core/pack.hpp"
 #include "campaign.hpp"
@@ -59,7 +61,7 @@ void GameScene::runEditorDemo() {
 // and checks the battlefield after each step. Run with --editor-selftest.
 // The Mission Maker end to end (9.21): a mission from a template, a script
 // edit undone and redone, a test from the second phase and back, saved and
-// read back. Steps run every 8 frames, so commands are applied between them.
+// read back; a scene from a template previewed, played and skipped (9.23). Steps run every 8 frames, so commands are applied between them.
 void GameScene::runMakerSelfTest() {
   auto check = [&](bool ok, const std::string& what) {
     if (!ok) ++selfTestFailures_;
@@ -134,6 +136,44 @@ void GameScene::runMakerSelfTest() {
       break;
     }
     case 12: {
+      // The Scenes page (9.23): a scene from a template, checked, previewed on the map, played and skipped.
+      editor_->makerSceneDemo("bridge", 25, false);
+      check(scenario_.sequences.size() == 1 && scenario_.sequences[0].events.size() >= 6, "a scene from the 'Bridge blown' template");
+      script::CheckContext ctx;
+      ctx.types = &types_;
+      int errors = 0;
+      for (const script::Issue& i : script::check(scenario_, ctx)) errors += i.where == script::Issue::InSequence && i.severity == script::Issue::Error;
+      check(errors == 0, "the checker finds nothing wrong with it");
+      break;
+    }
+    case 13: {
+      check(previewSeq_ == 0, "the map shows the scene at the playhead");
+      float x = 0, y = 0;
+      seq::areaCentre(scenario_, seq::param(scenario_.sequences[0].events[0], "to"), x, y);
+      const Vec2f f = cameraFocus();
+      check(std::abs(f.x / LEPTONS_PER_TILE - x) < 2.0f && std::abs(f.y / LEPTONS_PER_TILE - y) < 2.0f, "the camera is where the scene's first shot puts it");
+      editor_->startMakerTest(0);
+      sim_->testSequence(0, 0);
+      break;
+    }
+    case 14:
+      check(previewSeq_ < 0, "testing: the preview has let go of the camera");
+      check(sim_->sequencePlaying(0) && missionInputBlocked(), "the scene plays as a cutscene: letterbox, no orders");
+      check(sim_->canSkipSequence(), "it can be skipped");
+      {
+        Command c;
+        c.type = CommandType::SkipSequence;
+        c.player = player_;
+        issue(c);
+      }
+      break;
+    case 15:
+      check(!sim_->sequencePlaying(0) && sim_->sequenceTimesDone(0) == 1, "skipped: it counts as played");
+      check(!missionInputBlocked(), "the player has the controls back");
+      editor_->endMakerTest();
+      break;
+    case 16: {
+      check(editor_->makerOpen() && scenario_.sequences.size() == 1, "back in the Mission Maker with the scene");
       // The campaign editor: a pack in the mods folder with this mission in it, exported as a zip.
       std::string zip, err;
       check(editor_->makerPackTest("Maker self-test pack", zip, err), "a pack made and exported" + (err.empty() ? "" : ": " + err));
