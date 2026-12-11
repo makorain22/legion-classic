@@ -2596,6 +2596,48 @@
       "deploysTo": "usmc_yard",
       "name": "Construction Truck",
       "description": "Unfolds into a Construction Yard where it is deployed. The heart of a base: guard it."
+    },
+    {
+      "id": "neutral_civilian",
+      "name": "Civilian",
+      "faction": "neutral",
+      "model": "civilian",
+      "locomotor": "foot",
+      "speed": 9,
+      "turnTicks": 0,
+      "radius": 26,
+      "animTicks": 3,
+      "health": 40,
+      "armor": "infantry",
+      "sight": 4,
+      "weapons": [],
+      "cost": 0,
+      "buildTime": 1,
+      "aiWeight": 0,
+      "nato": "infantry",
+      "group": "Civilians",
+      "description": "Someone who lives here (9.24). Nobody aims at civilians, but stray shells and bullets kill them all the same: they run for the nearest house when the shooting starts."
+    },
+    {
+      "id": "neutral_civilian_woman",
+      "name": "Civilian",
+      "faction": "neutral",
+      "model": "civilian_woman",
+      "locomotor": "foot",
+      "speed": 9,
+      "turnTicks": 0,
+      "radius": 26,
+      "animTicks": 3,
+      "health": 40,
+      "armor": "infantry",
+      "sight": 4,
+      "weapons": [],
+      "cost": 0,
+      "buildTime": 1,
+      "aiWeight": 0,
+      "nato": "infantry",
+      "group": "Civilians",
+      "description": "Someone who lives here (9.24). Nobody aims at civilians, but stray shells and bullets kill them all the same: they run for the nearest house when the shooting starts."
     }
   ],
   "abilities": [
@@ -2703,5 +2745,6 @@
       "cooldown": 90,
       "description": "The men charge the point with a great shout: seventy per cent faster for eight seconds, deaf to fire, and half as hard again at close quarters. Terrifying - and costly against a line that holds."
     }
+
   ]
 }

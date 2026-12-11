@@ -235,6 +235,18 @@ std::vector<Entry> buildConditions() {
     "Scene played 'Briefing': the attack begins after the opening scene.",
     "A scene that is stopped by Stop scene without skipping never counts as played.",
     {model(Kind::Sequence, "Sequence", "The sequence's number: the first sequence is 0.")});
+  const char* kGroups = "Reactive groups and prisoners";
+  C(CondType::NamedLostPercent, kGroups,
+    "True once the units of a name have lost so many percent of the most there ever were (killed, or given up).",
+    "'Outpost' lost 50 %: they fall back to the main line.",
+    "The most there were is counted once a second from the moment the name is given: name a group before the fighting starts.",
+    {unitName("The group's name."), percent("Lost", "At least this many percent of them gone.", 50)});
+  C(CondType::PrisonersAtLeast, kGroups,
+    "True while a side holds so many prisoners (men who surrendered with that side's men nearest), in an area or anywhere.",
+    "Side 0 holds 10 prisoners in 'Prison camp': the round-up is done.",
+    "Prisoners are freed when their own side comes within three tiles with no guard about. The counters "
+    "'prisoners', 'prisoners_in_camp' and 'prisoners_freed' count them too.",
+    {side("The side holding them."), number("Prisoners", "At least this many.", 5, 1, 1000), areaOrMap("Where (or anywhere).")});
   return v;
 }
 
@@ -508,6 +520,25 @@ std::vector<Entry> buildActions() {
     "Skip 'Column arrives' when the player attacks early.", "Stopping (not skipping) leaves undone what the scene had not yet done.",
     {{Slot::Value, Kind::Sequence, "value", "Sequence", "The sequence's number, or -1 for every one playing.", 0, -1, INT32_MAX, "", false},
      {Slot::Player2, Kind::Choice, "player2", "How", "Stop it where it is, or skip to its end.", 0, 0, 1, "stop|skip to its end", false}});
+  const char* kGroups = "Reactive groups and prisoners";
+  A(ActionType::Surrender, kGroups,
+    "The units give up: hands up, they stop fighting and nobody shoots them. The nearest enemy is their captor: they follow "
+    "his men about, and into the prison camp if the mission has one (Set pieces page).",
+    "When 'Garrison' has lost 70 %: they surrender.",
+    "Their own side frees them by coming within three tiles with no guard about. Vehicles don't surrender.", {});
+  A(ActionType::Withdraw, kGroups,
+    "A fighting withdrawal: the units fall back to an area at a forced march, then hold their ground there.",
+    "When 'Outpost' has lost half its men: they withdraw to 'Main line'.",
+    "They don't stop to fight on the way. Men in trenches stay put: Evacuate them first.",
+    {area2("Where they fall back to.", "To area")});
+  A(ActionType::Rout, kGroups, "The units break and run for home, deaf to orders, until their nerve comes back.",
+    "When the bridge falls, 'Rearguard' routs.", "Routing men recover by themselves once they are safe (their morale climbs back).", {});
+  A(ActionType::Demolish, kGroups, "The bridges in an area are blown: whatever stands on them goes into the river.",
+    "When the first tank reaches 'East bank', demolish 'Bridge'.", "Only bridges: other buildings fall to Destroy units.", {area("Where the bridges are.")});
+  A(ActionType::CallReinforcements, kGroups,
+    "A reinforcement call-in of the mission (Set pieces page) arrives now, free: no supplies, no wait, no charge used.",
+    "Call reinforcement 0 as phase 2 begins: the relief column drives in.", "",
+    {{Slot::Value, Kind::Int, "value", "Call-in", "Its number: the first is 0.", 0, 0, 999, "", false}});
   return v;
 }
 }  // namespace

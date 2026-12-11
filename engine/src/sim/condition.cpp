@@ -48,12 +48,14 @@ int32_t Simulation::conditionSpeedPercent(uint32_t e) const {
 int32_t Simulation::conditionFirePercent(uint32_t e) const {
   const CCondition* c = reg_.pool<CCondition>().tryGet(e);
   if (!c) return 100;
-  return c->posture == Posture::Pinned ? 400 : c->posture == Posture::Prone ? 150 : 100;
+  const int32_t p = c->posture == Posture::Pinned ? 400 : c->posture == Posture::Prone ? 150 : 100;
+  return script_.veterancy ? p * rankFirePercent(e) / 100 : p;  // veterans fire faster (9.24)
 }
 int32_t Simulation::conditionShelterPercent(uint32_t e) const {
   const CCondition* c = reg_.pool<CCondition>().tryGet(e);
   if (!c) return 100;
-  return c->posture == Posture::Pinned ? 55 : c->posture == Posture::Prone ? 70 : 100;
+  const int32_t p = c->posture == Posture::Pinned ? 55 : c->posture == Posture::Prone ? 70 : 100;
+  return script_.veterancy ? p * rankShelterPercent(e) / 100 : p;  // and know how to keep their heads down
 }
 bool Simulation::routing(uint32_t e) const {
   const CCondition* c = reg_.pool<CCondition>().tryGet(e);

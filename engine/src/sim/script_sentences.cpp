@@ -61,6 +61,8 @@ const std::map<std::string, const char*>& conditionSentences() {
       {"support_used", "{player} has called {text} at least {value} times"},
       {"sequence_playing", "scene {value} is playing"},
       {"sequence_done", "scene {value} has played"},
+      {"named_lost_percent", "{text} have lost {value} of their men"},
+      {"prisoners_at_least", "{player} holds at least {value} prisoners in {area}"},
   };
   return m;
 }
@@ -148,6 +150,11 @@ const std::map<std::string, const char*>& actionSentences() {
       {"plane_crash", "a {player2} plane of {player} comes down in {area} from {area2}"},
       {"play_sequence", "scene {value} plays"},
       {"stop_sequence", "scene {value} stops ({player2:stopped where it is|skipped to its end})"},
+      {"surrender", "{units} surrender"},
+      {"withdraw", "{units} withdraw to {area2}"},
+      {"rout", "{units} break and run"},
+      {"demolish", "the bridges in {area} are blown"},
+      {"call_reinforcements", "reinforcement call-in {value} arrives"},
   };
   return m;
 }

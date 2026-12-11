@@ -21,7 +21,8 @@ const char* kCondNames[] = {"Always", "Timer", "Units in area", "No units in are
                             "Kills at least", "Losses at least", "Objective done", "Objective failed",
                             "Difficulty at least", "Chance", "Supplies at most", "Health below", "Allied with",
                             "Phase is", "Phase running for", "Goal done", "Goal failed", "Script says",
-                            "Call-in ready", "Call-in used", "Scene playing", "Scene played"};
+                            "Call-in ready", "Call-in used", "Scene playing", "Scene played", "Group lost",
+                            "Prisoners held"};
 const char* kCondIds[] = {"always", "timer", "units_in_area", "no_units_in_area", "unit_count_at_most",
                           "player_defeated", "supplies", "trigger_fired", "unit_count_at_least", "in_cover",
                           "order_given", "flag_at_least",
@@ -31,7 +32,8 @@ const char* kCondIds[] = {"always", "timer", "units_in_area", "no_units_in_area"
                           "kills_at_least", "losses_at_least", "objective_done", "objective_failed",
                           "difficulty_at_least", "chance", "supplies_at_most", "health_below", "allied_with",
                           "phase_is", "phase_elapsed", "goal_done", "goal_failed", "script_says",
-                          "support_ready", "support_used", "sequence_playing", "sequence_done"};
+                          "support_ready", "support_used", "sequence_playing", "sequence_done", "named_lost_percent",
+                          "prisoners_at_least"};
 const char* kOrderIds[] = {"move", "attack_move", "attack", "stop", "spawn", "remove", "spawn_list", "edit", "kill",
                            "strike", "set_team", "set_stance", "produce", "place_building", "place_walls", "sell",
                            "deploy", "harvest", "set_rally", "set_credits", "set_controller", "repair", "bind_group",
@@ -52,7 +54,8 @@ const char* kActionNames[] = {"Message", "Add objective", "Complete objective", 
                               "Spawn named units", "Freeze water", "Break the ice", "Flood the land", "Drain the land",
                               "Go to phase", "Send wave", "Follow path", "Call script", "Set the time of day", "Set the weather",
                               "Open or close a call-in", "Set call-in charges", "Call in support", "Landing from the sea",
-                              "Planes fly over", "Dogfight overhead", "Plane comes down", "Play scene", "Stop scene"};
+                              "Planes fly over", "Dogfight overhead", "Plane comes down", "Play scene", "Stop scene",
+                              "Surrender", "Withdraw", "Rout", "Demolish bridges", "Call reinforcements"};
 const char* kActionIds[] = {"message", "add_objective", "complete_objective", "fail_objective", "victory", "defeat",
                             "spawn_units", "give_supplies", "reveal_area", "attack_move", "move_units",
                             "change_owner", "kill_units", "enable_trigger", "disable_trigger", "set_computer",
@@ -67,7 +70,8 @@ const char* kActionIds[] = {"message", "add_objective", "complete_objective", "f
                             "hide_objective", "spawn_named", "freeze_water", "break_ice", "flood_area", "drain_area",
                             "goto_phase", "send_wave", "follow_path", "call_script", "set_time_of_day", "set_weather",
                             "support_enable", "support_charges", "support_call", "landing", "flyover", "dogfight",
-                            "plane_crash", "play_sequence", "stop_sequence"};
+                            "plane_crash", "play_sequence", "stop_sequence",
+                            "surrender", "withdraw", "rout", "demolish", "call_reinforcements"};
 static_assert(sizeof(kCondIds) / sizeof(kCondIds[0]) == static_cast<size_t>(CondType::Count));
 static_assert(sizeof(kCondNames) / sizeof(kCondNames[0]) == static_cast<size_t>(CondType::Count));
 static_assert(sizeof(kActionIds) / sizeof(kActionIds[0]) == static_cast<size_t>(ActionType::Count));
@@ -94,6 +98,7 @@ bool actionTakesUnits(ActionType t) {
     case ActionType::SetInvulnerable: case ActionType::SetAiControl: case ActionType::SetTargetable:
     case ActionType::SetLocked: case ActionType::SetHealth: case ActionType::DamageUnits: case ActionType::SetStance:
     case ActionType::Patrol: case ActionType::Garrison: case ActionType::BindUnits: case ActionType::FollowPath:
+    case ActionType::Surrender: case ActionType::Withdraw: case ActionType::Rout:
       return true;
     default:
       return false;
@@ -275,6 +280,34 @@ nlohmann::json scriptToJson(const ScenarioScript& s, const UnitTypeRegistry* typ
   if (!s.defaultEnvironment())
     j["environment"] = {{"time", formatTimeOfDay(s.startMinute)}, {"clock", s.clockRate},
                         {"weather", weatherId(static_cast<Weather>(s.startWeather))}};
+  if (!s.defaultSetPieces()) {
+    Json sp = Json::object();
+    if (!s.civilians.empty()) {
+      Json a = Json::array();
+      for (const CivilianZone& c : s.civilians)
+        a.push_back({{"name", c.name}, {"area", c.area}, {"count", c.count}, {"kind", c.kind == CivilianZone::Farm ? "farm" : c.kind == CivilianZone::Refugees ? "refugees" : "town"},
+                     {"path", c.path}, {"returns", c.returns}});
+      sp["civilians"] = std::move(a);
+    }
+    if (!s.emitters.empty()) {
+      Json a = Json::array();
+      for (const SoundEmitter& e : s.emitters) a.push_back({{"area", e.area}, {"sound", e.sound}, {"every", e.every}, {"volume", e.volume}});
+      sp["emitters"] = std::move(a);
+    }
+    if (!s.reinforcements.empty()) {
+      Json a = Json::array();
+      for (const Reinforcement& r : s.reinforcements)
+        a.push_back({{"name", r.name}, {"player", r.player}, {"units", r.units}, {"cost", r.cost}, {"cooldown", r.cooldown},
+                     {"charges", r.charges}, {"area", r.area}, {"target", r.target}});
+      sp["reinforcements"] = std::move(a);
+    }
+    if (s.warAmbience) sp["war_ambience"] = s.warAmbience;
+    if (s.prisonCamp >= 0) sp["prison_camp"] = s.prisonCamp;
+    if (s.veterancy) sp["veterancy"] = true;
+    if (s.coreSlots || !s.coreAreas.empty() || s.coreRecruit)
+      sp["core"] = {{"slots", s.coreSlots}, {"areas", s.coreAreas}, {"recruit", s.coreRecruit}};
+    j["set_pieces"] = std::move(sp);
+  }
   if (!s.sequences.empty()) {
     auto& out = j["sequences"] = Json::array();
     for (const MissionSequence& q : s.sequences) {
@@ -386,6 +419,49 @@ ScenarioScript scriptFromJson(const nlohmann::json& j, const UnitTypeRegistry* t
       Weather w = Weather::Clear;
       if (weatherFromId(e.value("weather", std::string("clear")), w)) s.startWeather = static_cast<uint8_t>(w);
     }
+    if (j.contains("set_pieces") && j["set_pieces"].is_object()) {
+      const Json& sp = j["set_pieces"];
+      for (const auto& c : sp.value("civilians", Json::array())) {
+        CivilianZone z;
+        z.name = c.value("name", z.name);
+        z.area = c.value("area", -1);
+        z.count = std::clamp(c.value("count", 8), 0, 200);
+        const std::string k = c.value("kind", std::string("town"));
+        z.kind = k == "farm" ? CivilianZone::Farm : k == "refugees" ? CivilianZone::Refugees : CivilianZone::Town;
+        z.path = c.value("path", -1);
+        z.returns = c.value("returns", true);
+        s.civilians.push_back(std::move(z));
+      }
+      for (const auto& e : sp.value("emitters", Json::array())) {
+        SoundEmitter em;
+        em.area = e.value("area", -1);
+        em.sound = e.value("sound", std::string());
+        em.every = std::clamp(e.value("every", 0), 0, 3600);
+        em.volume = std::clamp(e.value("volume", 80), 0, 200);
+        s.emitters.push_back(std::move(em));
+      }
+      for (const auto& r : sp.value("reinforcements", Json::array())) {
+        Reinforcement rf;
+        rf.name = r.value("name", rf.name);
+        rf.player = static_cast<uint8_t>(std::clamp(r.value("player", 0), 0, 7));
+        rf.units = r.value("units", std::string());
+        rf.cost = std::max(0, r.value("cost", 0));
+        rf.cooldown = std::clamp(r.value("cooldown", 120), 0, 36000);
+        rf.charges = std::max(-1, r.value("charges", -1));
+        rf.area = r.value("area", -1);
+        rf.target = r.value("target", -1);
+        s.reinforcements.push_back(std::move(rf));
+      }
+      s.warAmbience = static_cast<uint8_t>(std::clamp(sp.value("war_ambience", 0), 0, 2));
+      s.prisonCamp = sp.value("prison_camp", -1);
+      s.veterancy = sp.value("veterancy", false);
+      if (sp.contains("core") && sp["core"].is_object()) {
+        s.coreSlots = std::clamp(sp["core"].value("slots", 0), 0, 64);
+        for (const auto& a : sp["core"].value("areas", Json::array()))
+          if (a.is_number_integer()) s.coreAreas.push_back(a.get<int32_t>());
+        s.coreRecruit = sp["core"].value("recruit", false);
+      }
+    }
     for (const auto& qj : j.value("sequences", Json::array())) {
       MissionSequence q;
       q.name = qj.value("name", "Sequence");
@@ -444,6 +520,11 @@ void Simulation::setScript(const ScenarioScript& s, bool keepProgress) {
     sequenceDone_.assign(script_.sequences.size(), 0);
     introDone_ = false;
     outroState_ = 0;
+    civiliansSpawned_ = civiliansAlive_ = false;
+    hiddenCivilians_.clear();
+    namePeaks_.clear();
+    reinforcementState_.assign(script_.reinforcements.size(), {});
+    danger_.clear();
     phase_ = -1;
     phaseTick_ = 0;
     waveRuns_.clear();
@@ -464,6 +545,7 @@ std::vector<Entity> Simulation::unitsIn(uint8_t player, int area, int unitType) 
     if (player != ANY_PLAYER && u.owner != player) continue;
     if (unitType >= 0 && u.type != unitType) continue;
     if (unitType < 0 && types_.get(u.type).category == UnitCategory::Fortification) continue;
+    if (bystander(e)) continue;  // civilians and prisoners are nobody's force (9.24)
     if (a) {
       const CPosition& p = pos.get(e);
       if (!a->contains(p.x >> LEPTON_SHIFT, p.y >> LEPTON_SHIFT)) continue;
@@ -638,6 +720,10 @@ bool Simulation::test(const Condition& c, size_t trigger) const {
       return sequencePlaying(c.value);
     case CondType::SequenceDone:
       return sequenceTimesDone(c.value) > 0;
+    case CondType::NamedLostPercent:
+      return !named(c.text).empty() || namePeaks_.count(c.text) ? namedLostPercent(c.text) >= std::max(1, c.value) : false;
+    case CondType::PrisonersAtLeast:
+      return c.player < MAX_PLAYERS && prisonersHeld(c.player, c.area) >= std::max(1, c.value);
     default: return false;
   }
 }
@@ -967,6 +1053,59 @@ void Simulation::perform(const Action& a, size_t depth) {
     }
     case ActionType::PlaySequence:
       playSequence(a.value);
+      break;
+    case ActionType::Surrender:
+      surrender(actionUnits(a));
+      break;
+    case ActionType::Withdraw: {
+      // A fighting withdrawal: back to the line at a forced march, and they hold it there.
+      const Vec2i to = areaCentre(a.area2);
+      if (to.x < 0) break;
+      std::vector<Entity> units = actionUnits(a);
+      std::erase_if(units, [&](Entity e) { return bystander(e.index) || reg_.has<CStructure>(e); });
+      for (Entity e : units)
+        if (reg_.alive(e) && reg_.has<CGarrisoned>(e) && !inTrench(e)) leaveBuilding(e);
+      Command cmd;
+      cmd.forced = true;
+      scriptCommand_ = true;
+      orderMove(units, to, OrderType::Move, cmd);
+      scriptCommand_ = false;
+      for (Entity e : units)
+        if (reg_.alive(e) && reg_.has<CUnit>(e)) reg_.get<CUnit>(e).stance = Stance::HoldGround;
+      break;
+    }
+    case ActionType::Rout: {
+      std::vector<Entity> units = actionUnits(a);
+      std::erase_if(units, [&](Entity e) { return bystander(e.index) || reg_.has<CStructure>(e) || !reg_.has<CUnit>(e); });
+      for (Entity e : units) {
+        CCondition& c = reg_.has<CCondition>(e) ? reg_.get<CCondition>(e) : reg_.add<CCondition>(e);
+        c.morale = 0;
+        c.flags |= CCondition::kRouting;
+        c.posture = Posture::Standing;
+        SimEvent& ev = event(EventType::UnitBroke, reg_.get<CUnit>(e).owner);
+        ev.unitType = reg_.get<CUnit>(e).type;
+        ev.at = {reg_.get<CPosition>(e).x, reg_.get<CPosition>(e).y};
+      }
+      retreat(units);
+      break;
+    }
+    case ActionType::Demolish: {
+      if (a.area < 0 || a.area >= static_cast<int>(script_.areas.size())) break;
+      const ScriptArea& sa = script_.areas[static_cast<size_t>(a.area)];
+      std::vector<uint32_t> hit;
+      for (uint32_t st : reg_.pool<CStructure>().entities()) {
+        if (!types_.get(reg_.pool<CUnit>().get(st).type).bridge) continue;
+        const CPosition& p = reg_.pool<CPosition>().get(st);
+        if (sa.contains(p.x >> LEPTON_SHIFT, p.y >> LEPTON_SHIFT)) hit.push_back(st);
+      }
+      scriptDamage_ = true;
+      for (uint32_t st : hit)
+        if (const CUnit* u = reg_.pool<CUnit>().tryGet(st); u && u->health > 0) damage(st, INT32_MAX / 2);
+      scriptDamage_ = false;
+      break;
+    }
+    case ActionType::CallReinforcements:
+      callReinforcements(a.value, true);
       break;
     case ActionType::StopSequence:
       stopSequence(a.value, a.player2 != 0);

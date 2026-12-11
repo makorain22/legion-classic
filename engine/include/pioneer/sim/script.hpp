@@ -74,6 +74,9 @@ enum class CondType : uint8_t {
   // --- Cutscenes and event sequences (9.23) ---------------------------------------------
   SequencePlaying, // sequence number `value` is playing
   SequenceDone,    // sequence number `value` has played to its end (or been skipped) at least once
+  // --- Set pieces (9.24) -------------------------------------------------------------------
+  NamedLostPercent,  // the units named `text` have lost at least `value` percent of the most there ever were
+  PrisonersAtLeast,  // `player` holds at least `value` prisoners (in `area`, or anywhere)
   Count
 };
 
@@ -169,6 +172,12 @@ enum class ActionType : uint8_t {
   // --- Cutscenes and event sequences (9.23) ---------------------------------------------
   PlaySequence,     // sequence number `value` of the mission model starts (again, if it is playing)
   StopSequence,     // sequence number `value` (-1: every one) stops (`player2` 0) or skips to its end (1)
+  // --- Set pieces (9.24) -------------------------------------------------------------------
+  Surrender,        // the units give up: hands up, they can be led away as prisoners
+  Withdraw,         // the units fall back to `area2` at a forced march and hold there (a fighting withdrawal)
+  Rout,             // the units break and run for home, deaf to orders
+  Demolish,         // the bridges in `area` are blown (whatever stands on them goes into the river)
+  CallReinforcements, // reinforcement call-in number `value` arrives now, free
   Count
 };
 
@@ -178,6 +187,7 @@ enum ScriptFlag : uint8_t {
   kScriptNoAi = 2,          // the computer player never commands it
   kScriptUntargetable = 4,  // enemies never pick it as a target on their own
   kScriptLocked = 8,        // its owner's player can't give it orders
+  kScriptCivilian = 16,     // a civilian (9.24): nobody's force, counted by nobody's conditions
 };
 
 struct Condition {
@@ -305,6 +315,38 @@ struct MissionSequence {
   std::vector<Event> events;
 };
 
+// --- Set pieces (9.24) -----------------------------------------------------------
+// People who live there: they walk about their area, run for the nearest house
+// when shooting starts (and vanish into it), and can be killed by stray fire.
+// A refugee column walks a path and leaves the map at its end.
+struct CivilianZone {
+  enum Kind : uint8_t { Town = 0, Farm, Refugees };
+  std::string name = "Townsfolk";
+  int32_t area = -1;
+  int32_t count = 8;
+  uint8_t kind = Town;
+  int32_t path = -1;     // refugees: the road they take
+  bool returns = true;   // those who hid come out again after a quiet minute
+};
+// A sound that plays now and again (or over and over) in an area: church bells, a river, dogs.
+struct SoundEmitter {
+  int32_t area = -1;
+  std::string sound;
+  int32_t every = 0;    // seconds between plays (0: about ten)
+  int32_t volume = 80;  // percent
+};
+// Reinforcements the player calls in from a map edge, for supplies, with a wait between calls.
+struct Reinforcement {
+  std::string name = "Reinforcements";
+  uint8_t player = 0;
+  std::string units;     // "ger_rifleman*6, ger_halftrack"
+  int32_t cost = 0;      // supplies
+  int32_t cooldown = 120;  // seconds before it can be called again
+  int32_t charges = -1;  // how many times (-1: as often as you like)
+  int32_t area = -1;     // where they arrive (a map edge)
+  int32_t target = -1;   // where they go (-1: they stay)
+};
+
 struct ScenarioScript {
   std::vector<ScriptArea> areas;
   std::vector<Trigger> triggers;
@@ -326,10 +368,25 @@ struct ScenarioScript {
   // already bring fewer or more units. Whether enemy computers also play a step
   // easier or harder on top of that ("computer_follows_difficulty").
   bool computerFollowsDifficulty = true;
+  // Set pieces (9.24).
+  std::vector<CivilianZone> civilians;
+  std::vector<SoundEmitter> emitters;
+  std::vector<Reinforcement> reinforcements;
+  uint8_t warAmbience = 0;   // the war beyond the map: 0 none, 1 distant guns, 2 a great battle
+  int32_t prisonCamp = -1;   // the area prisoners are taken to (-1: none)
+  bool veterancy = false;    // units gain experience and rank in this mission
+  // The core force (a campaign's own men, carried from mission to mission).
+  int32_t coreSlots = 0;           // how many the player may bring (0: no core force)
+  std::vector<int32_t> coreAreas;  // where they are deployed
+  bool coreRecruit = false;        // the mission's own surviving units join the core force
+  bool defaultSetPieces() const {
+    return civilians.empty() && emitters.empty() && reinforcements.empty() && warAmbience == 0 && prisonCamp < 0 && !veterancy &&
+           coreSlots == 0 && coreAreas.empty() && !coreRecruit;
+  }
   bool defaultEnvironment() const { return startMinute == 12 * 60 && clockRate == 0 && startWeather == 0; }
   bool empty() const {
     return areas.empty() && triggers.empty() && phases.empty() && paths.empty() && waves.empty() && goals.empty() && sequences.empty() &&
-           lua.empty() && defaultEnvironment() && computerFollowsDifficulty;
+           lua.empty() && defaultEnvironment() && computerFollowsDifficulty && defaultSetPieces();
   }
 };
 

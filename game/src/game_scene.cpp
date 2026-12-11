@@ -596,6 +596,8 @@ std::vector<UnitPlacement> GameScene::exportUnits() {
   Registry& reg = sim_->registry();
   for (uint32_t e : reg.pool<CUnit>().entities()) {
     const CUnit& u = reg.pool<CUnit>().get(e);
+    // Civilians come from the mission's civilian zones each time it starts (9.24): never placed units.
+    if (sim_->scriptFlags(reg.handle(e)) & kScriptCivilian) continue;
     const CPosition& p = reg.pool<CPosition>().get(e);
     UnitPlacement pl{types_.get(u.type).id, u.owner, p.x, p.y, reg.pool<CFacing>().get(e).angle, u.health};
     const Entity h = reg.handle(e);

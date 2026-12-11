@@ -202,6 +202,7 @@ void Simulation::tick() {
     stepScript();
     stepMission();
     stepSequences();
+    stepSetPieces();
   }
   lap(stats_.msEconomy);
   {
@@ -429,6 +430,12 @@ void Simulation::applyCommandBody(const Command& cmd) {
       break;
     case CommandType::UseAbility:
       useAbility(cmd);
+      break;
+    case CommandType::CallReinforcements:
+      if (canCallReinforcements(cmd.player, cmd.amount)) callReinforcements(cmd.amount, false);
+      break;
+    case CommandType::DeployCore:
+      deployCore(cmd);
       break;
     case CommandType::SkipSequence:
       // A person at the keyboard skips the cinematic scenes that allow it (9.23).

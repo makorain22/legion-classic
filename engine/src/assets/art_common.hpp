@@ -180,6 +180,9 @@ struct SoldierSpec {
   bool robe = false;
   bool kukri = false;
   bool tan = false;
+  // 9.24: plain clothes, no kit, nothing in team colour (civilians); with `dress` a skirt and a headscarf.
+  bool civilian = false;
+  bool dress = false;
 };
 // Draws one soldier facing +X with his feet centred at (ox, oy).
 void soldier(VoxelModel& m, const FactionLook& look, float ox, float oy, const SoldierSpec& s);

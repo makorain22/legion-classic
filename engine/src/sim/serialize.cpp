@@ -158,7 +158,7 @@ constexpr uint32_t Head = fourcc("HEAD"), Cmds = fourcc("CMDS"), Ecs = fourcc("E
                    Formations = fourcc("FORM"), Logistics = fourcc("LOGI"), Mission = fourcc("MISN"),
                    Vision2 = fourcc("VIS2"), Mission2 = fourcc("MIS2"), Lua = fourcc("LUA "), Environment = fourcc("ENV "),
                    Support = fourcc("SUPP"), Commander = fourcc("AIC "),
-                   Battle = fourcc("BATT"), Sequences = fourcc("SEQ ");
+                   Battle = fourcc("BATT"), Sequences = fourcc("SEQ "), SetPieces = fourcc("SETP");
 }
 
 const std::vector<Simulation::SectionInfo>& Simulation::stateSections() {
@@ -188,6 +188,7 @@ const std::vector<Simulation::SectionInfo>& Simulation::stateSections() {
       {sect::Commander, "AIC", "the computer players' commanders: personality, fronts, task groups", false, 9},
       {sect::Battle, "BATT", "craters and wrecks men take cover in (9.22)", false, 9},
       {sect::Sequences, "SEQ", "cutscenes and event sequences playing, and which have played (9.23)", false, 9},
+      {sect::SetPieces, "SETP", "civilians hiding, groups' strength, reinforcement call-ins (9.24)", false, 9},
   };
   return list;
 }
@@ -328,6 +329,22 @@ void Simulation::saveSection(uint32_t tag, ByteWriter& w) const {
       w.u8(outroState_);
       w.u8(static_cast<uint8_t>(pendingVictory_.type));
       w.u8(pendingVictory_.player);
+      break;
+    case sect::SetPieces:
+      w.u8(static_cast<uint8_t>((civiliansSpawned_ ? 1 : 0) | (civiliansAlive_ ? 2 : 0)));
+      w.u32(static_cast<uint32_t>(hiddenCivilians_.size()));
+      for (const HiddenCivilian& h : hiddenCivilians_) {
+        w.u8(h.zone);
+        w.u16(h.type);
+        w.pod(h.at);
+        w.u32(h.since);
+      }
+      w.u32(static_cast<uint32_t>(namePeaks_.size()));
+      for (const auto& [k, v] : namePeaks_) {
+        w.str(k);
+        w.i32(v);
+      }
+      w.podVector(reinforcementState_);
       break;
     case sect::Battle:
       w.u32(static_cast<uint32_t>(battleMarks_.size()));
@@ -632,6 +649,30 @@ bool Simulation::loadSection(uint32_t tag, ByteReader& r, int version, std::stri
       return (ai_.load(r, std::min(version, 8)) && r.ok()) || damaged("computer players");
     case sect::Commander:
       return ai_.loadCommand(r) || damaged("computer commanders");
+    case sect::SetPieces: {
+      const uint8_t f = r.u8();
+      civiliansSpawned_ = f & 1;
+      civiliansAlive_ = f & 2;
+      hiddenCivilians_.clear();
+      const uint32_t n = r.u32();
+      for (uint32_t i = 0; i < n && r.ok() && i < 4096; ++i) {
+        HiddenCivilian h;
+        h.zone = r.u8();
+        h.type = r.u16();
+        h.at = r.pod<Vec2i>();
+        h.since = r.u32();
+        hiddenCivilians_.push_back(h);
+      }
+      namePeaks_.clear();
+      const uint32_t np = r.u32();
+      for (uint32_t i = 0; i < np && r.ok() && i < 65536; ++i) {
+        std::string k = r.str();
+        namePeaks_[k] = r.i32();
+      }
+      reinforcementState_ = r.podVector<ReinforcementState>();
+      danger_.clear();
+      return r.ok() || damaged("set pieces");
+    }
     case sect::Sequences: {
       sequenceRuns_.clear();
       const uint32_t n = r.u32();
@@ -797,6 +838,14 @@ void Simulation::resetSection(uint32_t tag) {
       break;
     case sect::Mission:
       resetMission();
+      break;
+    case sect::SetPieces:  // a save from before 9.24: no civilians to bring in now
+      civiliansSpawned_ = true;
+      civiliansAlive_ = false;
+      hiddenCivilians_.clear();
+      namePeaks_.clear();
+      reinforcementState_.clear();
+      danger_.clear();
       break;
     case sect::Sequences:  // a save from before 9.23: nothing playing; its intro (if it gets one) is long past
       sequenceRuns_.clear();

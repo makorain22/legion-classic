@@ -270,8 +270,32 @@ bool Simulation::sequenceTest(const MissionSequence::Event& e) const {
 }
 
 void Simulation::surrender(const std::vector<Entity>& units) {
+  int32_t gave = 0;
+  Vec2i where{-1, -1};
+  uint8_t side = 0;
   for (Entity e : units) {
     if (!reg_.alive(e) || !reg_.has<CUnit>(e)) continue;
+    if (types_.get(reg_.get<CUnit>(e).type).isStructure()) continue;
+    // The captor: the nearest enemy within ten tiles.
+    const CPosition me = reg_.get<CPosition>(e);
+    const uint8_t own = reg_.get<CUnit>(e).owner;
+    uint32_t best = 10u * LEPTONS_PER_TILE;
+    int captor = -1;
+    auto& all = reg_.pool<CUnit>();
+    for (size_t k = 0; k < all.size(); ++k) {
+      const CUnit& u = all.data()[k];
+      const uint32_t o = all.entities()[k];
+      if (u.health <= 0 || u.owner >= MAX_PLAYERS || own >= MAX_PLAYERS || allied(u.owner, own) || bystander(o)) continue;
+      const CPosition& op = reg_.pool<CPosition>().get(o);
+      const uint32_t d = distance(op.x - me.x, op.y - me.y);
+      if (d < best) {
+        best = d;
+        captor = u.owner;
+      }
+    }
+    ++gave;
+    where = {me.x, me.y};
+    side = own;
     if (reg_.has<CGarrisoned>(e)) leaveBuilding(e);
     setOrderIdle(e);
     reg_.get<CUnit>(e).stance = Stance::HoldFire;
@@ -279,7 +303,13 @@ void Simulation::surrender(const std::vector<Entity>& units) {
     c.flags = static_cast<uint8_t>((c.flags | CCondition::kSurrendered) & ~(CCondition::kHidden | CCondition::kAmbush | CCondition::kRouting));
     c.posture = Posture::HandsUp;
     c.suppression = 0;
-    setScriptFlags(e, kScriptUntargetable | kScriptNoAi, kScriptUntargetable | kScriptNoAi);
+    c.spare = (c.spare & ~0xFFu) | static_cast<uint32_t>(captor + 1);
+    setScriptFlags(e, kScriptUntargetable | kScriptNoAi | kScriptLocked, kScriptUntargetable | kScriptNoAi | kScriptLocked);
+  }
+  if (gave) {
+    SimEvent& ev = pushEvent(EventType::Surrendered, side);
+    ev.at = where;
+    ev.amount = gave;
   }
 }
 

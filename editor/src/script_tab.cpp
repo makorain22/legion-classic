@@ -734,7 +734,8 @@ std::vector<int> Editor::actionOrder() {
           -7, I(A::Countdown), I(A::StopCountdown), I(A::PauseCountdown), I(A::SetCounter), I(A::AddCounter), I(A::SetFlag),
           I(A::AddFlag),
           -8, I(A::EnableTrigger), I(A::DisableTrigger), I(A::FireTrigger), I(A::ResetTrigger),
-          -9, I(A::GotoPhase), I(A::SendWave), I(A::FollowPath), I(A::CallScript), I(A::PlaySequence), I(A::StopSequence)};
+          -9, I(A::GotoPhase), I(A::SendWave), I(A::FollowPath), I(A::CallScript), I(A::PlaySequence), I(A::StopSequence),
+          I(A::Surrender), I(A::Withdraw), I(A::Rout), I(A::Demolish), I(A::CallReinforcements)};
 }
 
 // --- Plain-English summaries --------------------------------------------------

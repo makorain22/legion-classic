@@ -256,6 +256,7 @@ void Simulation::stepProjectiles() {
 
 void Simulation::impact(int weapon, uint8_t owner, Vec2i at, Entity directTarget, Vec2i from, Entity shooter) {
   const WeaponDef& wd = weapons_.get(weapon);
+  noteDanger(at);  // civilians near it run for cover (9.24)
   // Burning fuel finds men wherever they are (9.17): no cover counts while it lands.
   struct Burning {
     bool& flag;
@@ -457,6 +458,11 @@ void Simulation::damage(uint32_t victim, int32_t amount, Entity shooter) {
         if (reg_.has<CUnit>(m)) damage(m.index, types_.get(reg_.get<CUnit>(m).type).maxHealth * (ashore ? 50 : 3000), shooter);
       }
     }
+  // Civilians killed (9.24); experience for the one who did it (missions with veterancy).
+  if (const CScripted* sc = reg_.pool<CScripted>().tryGet(victim); sc && (sc->flags & kScriptCivilian)) ++counters_["civilians_killed"];
+  else if (script_.veterancy && shooter.valid() && reg_.alive(shooter) && reg_.has<CUnit>(shooter) && !allied(reg_.get<CUnit>(shooter).owner, u.owner) &&
+           vd.category != UnitCategory::Fortification)
+    addExperience(shooter.index, std::max(5, vd.cost / 10));
   // The mission's tally (field works don't count).
   if (vd.category != UnitCategory::Fortification) {
     if (u.owner < MAX_PLAYERS) ++losses_[u.owner];

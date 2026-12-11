@@ -734,6 +734,19 @@ UnitModel sniper(const FactionLook& look, int f) { return single(look, f, Kit::S
 // Levy infantry (Volkssturm, conscripts, recruits): a rifle and whatever they came in.
 UnitModel levy(const FactionLook& look, int f) { return single(look, f, Kit::Rifle, true, false, true); }
 UnitModel engineer(const FactionLook& look, int f) { return single(look, f, Kit::Tools); }
+// Civilians (9.24): plain clothes, nothing in hand, no team colour.
+UnitModel civilianModel(const FactionLook& look, int f, bool dress) {
+  UnitModel um;
+  um.body = VoxelModel(20, 12, 21);
+  SoldierSpec s;
+  s.frame = f;
+  s.civilian = true;
+  s.dress = dress;
+  soldier(um.body, look, 10, 6, s);
+  return um;
+}
+UnitModel civilian(const FactionLook& look, int f) { return civilianModel(look, f, false); }
+UnitModel civilianWoman(const FactionLook& look, int f) { return civilianModel(look, f, true); }
 
 UnitModel team(const FactionLook& look, int f, Kit lead, Kit second) {
   UnitModel um;
@@ -2595,6 +2608,41 @@ UnitModel bagFlame(const FactionLook& look, int f) { return dugIn(look, f, Post:
 void soldier(VoxelModel& m, const FactionLook& look, float ox, float oy, const SoldierSpec& s) {
   const int X = static_cast<int>(std::floor(ox)) - 1;  // body spans X..X+3 front to back
   const int Y = static_cast<int>(std::floor(oy)) - 2;  // and Y..Y+4 side to side
+  if (s.civilian) {
+    // Townsfolk and farm people (9.24): a jacket or a dress, a cap or a headscarf, empty hands.
+    const uint8_t coat = s.dress ? BLANKET : CANVAS_DARK, legs = s.dress ? BLANKET : WOOD_DARK;
+    if (s.pose == Pose::Dead || s.pose == Pose::Prone) {
+      m.box(X - 6, Y + 1, 0, X - 1, Y + 3, 1, legs);
+      m.box(X - 1, Y, 0, X + 4, Y + 4, 2, coat);
+      m.box(X + 4, Y + 1, 0, X + 6, Y + 3, 2, SKIN);
+      return;
+    }
+    static const int kStride[4] = {0, 1, 0, -1};
+    const int st = kStride[s.frame & 3];
+    const int bob = st == 0 ? 1 : 0;
+    for (int side = 0; side < 2; ++side) {
+      const int ly = Y + side * 2, sw = side == 0 ? st : -st;
+      m.box(X + 1 + sw, ly, 0, X + 3 + sw, ly + 2, 2, BOOT);
+      m.box(X + 1 + sw, ly, 2, X + 3 + sw, ly + 2, 8 + bob, legs);
+    }
+    const int zt = 8 + bob;
+    if (s.dress) m.box(X, Y, 3, X + 3, Y + 4, zt, coat);  // the skirt
+    m.box(X, Y, zt, X + 3, Y + 4, zt + 6, coat);
+    m.box(X + 1, Y - 1, zt + 1, X + 2, Y, zt + 6, coat);  // arms hanging
+    m.box(X + 1, Y + 4, zt + 1, X + 2, Y + 5, zt + 6, coat);
+    m.set(X + 1, Y - 1, zt, SKIN);
+    m.set(X + 1, Y + 4, zt, SKIN);
+    const int zh = zt + 6;
+    m.box(X + 1, Y + 1, zh, X + 3, Y + 3, zh + 3, SKIN);
+    if (s.dress) {
+      m.box(X, Y + 1, zh + 1, X + 3, Y + 3, zh + 4, CANVAS);  // headscarf
+      m.box(X, Y + 1, zh, X + 1, Y + 3, zh + 1, CANVAS);
+    } else {
+      m.box(X + 1, Y + 1, zh + 2, X + 3, Y + 3, zh + 3, LEATHER);  // flat cap and its peak
+      m.box(X + 3, Y + 1, zh + 2, X + 4, Y + 3, zh + 3, LEATHER);
+    }
+    return;
+  }
   const uint8_t tunic = s.robe ? ROBE : s.levy ? BLANKET : UNIFORM, trousers = s.levy ? CANVAS_DARK : UNIFORM_DARK;
   const uint8_t skin = s.tan ? SKIN_TAN : SKIN;
 
@@ -2865,6 +2913,8 @@ void addUnitModels(BakeQueue& q, SpriteCatalog& cat) {
   addUnit(q, cat, "at_team", &atTeam, 4, &corpseTwo, kInfantryVoxel);
   addUnit(q, cat, "engineer", &engineer, 4, &corpseOne, kInfantryVoxel);
   addUnit(q, cat, "sniper", &sniper, 4, &corpseOne, kInfantryVoxel);
+  addUnit(q, cat, "civilian", &civilian, 4, nullptr, kInfantryVoxel);
+  addUnit(q, cat, "civilian_woman", &civilianWoman, 4, nullptr, kInfantryVoxel);
   // The same men dug in: "<model>_dug" in a trench, "<model>_bags" behind sandbags.
   addUnit(q, cat, "levy", &levy, 4, &corpseOne, kInfantryVoxel);
   addUnit(q, cat, "levy_dug", &dugLevy, 2, nullptr, kInfantryVoxel);

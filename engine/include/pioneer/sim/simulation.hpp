@@ -93,6 +93,10 @@ enum class CommandType : uint8_t {
   UseAbility,     // `units` that have ability `unitType` (AbilityRegistry index) and have it ready use it, at `target`
   // --- Cutscenes (9.23) ---------------------------------------------------------------------
   SkipSequence,   // `player` skips the cinematic sequences playing (those that may be skipped) to their end
+  // --- Set pieces (9.24) --------------------------------------------------------------------
+  CallReinforcements,  // `player` calls the mission's reinforcement call-in number `amount` (pays its cost)
+  DeployCore,     // the campaign's core force arrives: `spawns`, each named "core:<id>" with the experience in `text`
+                  // ("id=experience,id=experience", in the order of `spawns`)
 };
 
 // Production lines: one per kind of thing a side builds.
@@ -233,6 +237,9 @@ enum class EventType : uint8_t {
   SequenceEnded,    // ... ended (`unitType` 1: it was skipped)
   SceneEffect,      // a sequence's effect for the look at `at`: `text` "fire", "flare", "flash" or "ambience:<sound>";
                     // `amount` tenths of a second it lasts
+  // --- Set pieces (9.24) --------------------------------------------------------------------
+  ReinforcementsArrived,  // owner's call-in `text` came in at `at`: `amount` units
+  Surrendered,      // owner's men at `at` gave up (`amount` of them)
 };
 
 // A sequence of the mission model while it plays (9.23, sequence_run.cpp).
@@ -549,8 +556,24 @@ class Simulation {
   void stopSequence(int32_t seq, bool skip);
   // Whether a side may skip what plays now (a cinematic scene that allows it).
   bool canSkipSequence() const;
-  // Men give up (9.23 actors, 9.24 prisoners): hands up, hold fire, no longer a target.
+  // Men give up (9.23 actors, 9.24 prisoners): hands up, hold fire, no longer a target; the nearest enemy
+  // within ten tiles is their captor (they follow his men about and can be taken to the prison camp).
   void surrender(const std::vector<Entity>& units);
+  // --- Set pieces (9.24, set_pieces.cpp) -------------------------------------------
+  // A civilian or a prisoner: nobody's fighting strength.
+  bool bystander(uint32_t e) const;
+  int32_t prisonersHeld(uint8_t captor, int32_t area = -1) const;
+  int32_t namedLostPercent(const std::string& name) const;
+  // Veterancy (only in missions that switch it on): 0 green, 1 regular, 2 veteran, 3 elite.
+  int rank(uint32_t e) const;
+  void addExperience(uint32_t e, int32_t points);
+  struct ReinforcementState {
+    uint32_t readyTick = 0;
+    int32_t used = 0;
+  };
+  ReinforcementState reinforcementState(int32_t i) const;
+  bool canCallReinforcements(uint8_t player, int32_t i, std::string* why = nullptr) const;
+  bool civiliansPresent() const { return civiliansAlive_; }
 
   // --- Computer players ---------------------------------------------------------
   const SkirmishAi& ai() const { return ai_; }
@@ -818,6 +841,13 @@ class Simulation {
   void stepMission();  // countdowns, patrols, waves, routes
   void stepPhases();   // phase changes and the model's goals (with the script, three times a second)
   void stepSequences();  // cutscenes and event sequences (9.23)
+  void stepSetPieces();  // civilians, prisoners (9.24)
+  void spawnCivilians();
+  void noteDanger(Vec2i at);
+  void callReinforcements(int32_t i, bool free);
+  void deployCore(const Command& cmd);
+  int32_t rankFirePercent(uint32_t e) const;
+  int32_t rankShelterPercent(uint32_t e) const;
   void runSequenceEvent(size_t run, const MissionSequence::Event& e, int32_t index, bool skipping);
   bool sequenceTest(const MissionSequence::Event& e) const;
   std::vector<Entity> sequenceActors(size_t run, const std::string& name);
@@ -979,6 +1009,23 @@ class Simulation {
     uint8_t pad[3] = {0, 0, 0};
   };
   std::vector<GoalState> goalState_;
+  // Set pieces (9.24, saved in section SETP).
+  struct Danger {
+    Vec2i at;
+    uint32_t tick = 0;
+  };
+  std::vector<Danger> danger_;  // where shooting was lately (civilians run from it); not saved: it only frightens
+  struct HiddenCivilian {
+    uint8_t zone = 0;
+    uint16_t type = 0;
+    Vec2i at;
+    uint32_t since = 0;
+  };
+  std::vector<HiddenCivilian> hiddenCivilians_;
+  bool civiliansSpawned_ = false;
+  bool civiliansAlive_ = false;
+  std::map<std::string, int32_t> namePeaks_;  // the most units a name has had (Group lost)
+  std::vector<ReinforcementState> reinforcementState_;
   // Cutscenes (9.23, saved in section SEQ).
   std::vector<SequenceRun> sequenceRuns_;
   std::vector<uint32_t> sequenceDone_;  // per sequence: times it has played to its end
