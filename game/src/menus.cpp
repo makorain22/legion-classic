@@ -453,9 +453,6 @@ void Menus::drawSkirmish() {
     ImGui::SetTooltip("Teams on opposite sides: each team's bases stand together on its own side of the map,\n"
                       "facing the other across it.");
   ImGui::SameLine();
-  ImGui::Checkbox("Hills hide", &setup_.lineOfSight);
-  if (ImGui::IsItemHovered()) ImGui::SetTooltip("Rising ground hides what lies behind it.");
-  ImGui::SameLine();
   ImGui::Checkbox("Night and weather", &setup_.weatherSight);
   if (ImGui::IsItemHovered()) ImGui::SetTooltip("Darkness, rain, snow and mist cut how far everyone sees.");
 
@@ -829,6 +826,10 @@ void Menus::drawSettings() {
         ImGui::SetNextItemWidth(260);
         changed |= ImGui::Combo("Range circles (T)", &st.rangeRings, ringNames, 3);
       }
+      changed |= ImGui::Checkbox("Sight from the cursor: what your units would see from there", &st.sightFan);
+      if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("With units selected, the ground they would see from the spot under the mouse is lit faintly,\n"
+                          "and what houses, hills, wrecks and woods would hide from them is shaded.");
       changed |= ImGui::Checkbox("Atmosphere: period colour grading and a vignette", &st.atmosphere);
       changed |= ImGui::Checkbox("Gameboard: the map as a model on a war-room table", &st.boardEdge);
       if (ImGui::IsItemHovered()) ImGui::SetTooltip("Off: past the edge of the map the ground carries on, flat.");

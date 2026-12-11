@@ -78,6 +78,26 @@ void drawUnitIcon(ImDrawList* dl, const SpriteRenderer& r, const UnitArt& art, I
 
 Sidebar::Sidebar(GameScene& scene) : scene_(scene) {}
 
+float Sidebar::panelW() { return kPanelW * ui::layout(); }
+float Sidebar::selectW() { return kSelectW * ui::layout(); }
+float Sidebar::selectH() { return kSelectH * ui::layout(); }
+
+const gl::Texture* Sidebar::portrait(int type) {
+  auto it = portraits_.find(type);
+  if (it != portraits_.end()) return it->second.get();
+  std::unique_ptr<gl::Texture> tex;
+  std::vector<uint8_t> bytes;
+  const std::string path = "art/portraits/" + scene_.types().get(type).id + ".png";
+  if (const auto* fs = scene_.content().fileSystem(); fs && fs->exists(path) && fs->read(path, bytes)) {
+    Image img;
+    if (img.loadPngBytes(bytes.data(), bytes.size()) && img.w > 0) {
+      tex = std::make_unique<gl::Texture>();
+      tex->create(img);
+    }
+  }
+  return portraits_.emplace(type, std::move(tex)).first->second.get();
+}
+
 void Sidebar::cancel() {
   placeType_ = -1;
   dragging_ = false;
@@ -466,7 +486,7 @@ void Sidebar::drawProduction(float width) {
     if (i) ImGui::SameLine(0, 2);
     // Flash a tab whose structure is ready to place.
     const bool ready = (i == 0 && ps.queues[0].ready) || (i == 1 && ps.queues[1].ready);
-    if (ui::iconTab(kTabNames[i], pictos[i], kTabNames[i], ImVec2(tw, 50), tab_ == i, ready && tab_ != i)) tab_ = i;
+    if (ui::iconTab(kTabNames[i], pictos[i], kTabNames[i], ImVec2(tw, 50 * ui::layout()), tab_ == i, ready && tab_ != i)) tab_ = i;
     ui::glowIfHighlighted((std::string("tab.") + kTabIds[i]).c_str());
   }
   ImGui::Dummy(ImVec2(0, 2));
@@ -489,7 +509,7 @@ void Sidebar::drawProduction(float width) {
     items.push_back(t);
     if (std::find(groups.begin(), groups.end(), d.group) == groups.end()) groups.push_back(d.group);
   }
-  const float ch = 78.0f;
+  const float ch = 78.0f * ui::layout();
   ImDrawList* dl = ImGui::GetWindowDrawList();
   const SpriteRenderer& r = scene_.renderer();
   ImGui::BeginChild("##cameos", ImVec2(width, std::max(60.0f, ImGui::GetContentRegionAvail().y - 4)), false);
@@ -685,9 +705,9 @@ void Sidebar::drawOrders(float width) {
   }
   // 9.22: a command bar across the bottom of the screen, two rows - stance and formation, then the special orders
   // and the abilities - each row a run of equal buttons with a gap between the groups.
-  const float gap = 14.0f, bh = 28;
+  const float gap = 14.0f, bh = 28 * ui::layout();
   const float bw = (width - 7 * 4 - gap) / 8.0f;         // row 1: 3 stances + 5 formations
-  const float bw2 = (width - 9 * 4 - gap) / 10.0f;       // row 2: 6 special orders + 4 abilities
+  const float bw2 = (width - 10 * 4 - gap) / 11.0f;      // row 2: 7 special orders + 4 abilities
   // Stance.
   int common = -1;
   for (Entity e : sel) {
@@ -760,6 +780,19 @@ void Sidebar::drawOrders(float width) {
   if (retreatClicked) scene_.retreatSelection();
   if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
     ImGui::SetTooltip("Fall back to the nearest construction yard at a forced march, not stopping to fight (H).");
+  ImGui::SameLine(0, 4);
+  {
+    // Lorries (9.26): infantry ride on long marches unless told to walk.
+    const int lorries = scene_.selectionLorries();
+    const bool lorryClicked = ui::iconButton("lorries", ui::Picto::Lorry, lorries == 0 ? "On foot" : "Lorries", ImVec2(bw2, bh),
+                                             lorries == 1, false, lorries >= 0);
+    ui::glowIfHighlighted("order.lorries");
+    if (lorryClicked) scene_.toggleLorries();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+      ImGui::SetTooltip("Infantry climb into lorries for a long march with no enemy near (one for every ten men, three\n"
+                        "times as fast, quicker on roads) and get down near the enemy, under fire or at the end.\n"
+                        "Click to keep them on foot; again to let them ride (U).");
+  }
   ImGui::SameLine(0, 4);
   const bool encyclopediaClicked = ui::iconButton("book", ui::Picto::Book, "Units", ImVec2(bw2, bh));
   ui::glowIfHighlighted("order.encyclopedia");
@@ -845,7 +878,8 @@ void Sidebar::draw() {
     ImGui::End();
     ImGui::PopStyleVar(2);
   };
-  const float m = kMargin, W = kPanelW, width = W - 16;
+  const float L = ui::layout();  // 9.27: the panels grow with the text
+  const float m = kMargin, W = panelW(), width = W - 16;
   const float x = io.DisplaySize.x - W - m;
   const uint8_t me = scene_.player();
   const PlayerState& ps = scene_.sim().playerState(me);
@@ -853,16 +887,16 @@ void Sidebar::draw() {
   // Supplies, income and power, top right.
   float y = m;
   {
-    const float h = 58;
+    const float h = 58 * L;
     begin("##res", ImVec2(x, y), ImVec2(W, h));
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImVec2 a = ImGui::GetCursorScreenPos();
-    ui::emblem(dl, ImVec2(a.x + 13, a.y + 20), 24);
+    ui::emblem(dl, ImVec2(a.x + 13 * L, a.y + 20 * L), 24 * L);
     char buf[48];
     std::snprintf(buf, sizeof buf, "%d", ps.credits);
-    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 1.7f, ImVec2(a.x + 32, a.y - 1), ui::kStencil, buf);
+    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 1.7f, ImVec2(a.x + 32 * L, a.y - 1), ui::kStencil, buf);
     std::snprintf(buf, sizeof buf, "SUPPLY   +%d / min", ps.incomePerMinute);
-    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(a.x + 33, a.y + 26), ui::kStencilDim, buf);
+    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(a.x + 33 * L, a.y + 26 * L), ui::kStencilDim, buf);
     // Power: made and used on two thin bars.
     std::snprintf(buf, sizeof buf, "POWER %d / %d", ps.powerUsed, ps.powerMade);
     const float pw = ImGui::CalcTextSize(buf).x * 0.85f;
@@ -870,9 +904,9 @@ void Sidebar::draw() {
                 ps.lowPower() ? ui::kBad : ui::kStencilDim, buf);
     const float made = static_cast<float>(std::max(1, ps.powerMade)), used = static_cast<float>(ps.powerUsed);
     const float gw = width * 0.40f, gx = a.x + width - gw, k = gw / std::max(made, used);
-    dl->AddRectFilled(ImVec2(gx, a.y + 24), ImVec2(gx + gw, a.y + 34), IM_COL32(0, 0, 0, 110), 2.0f);
-    dl->AddRectFilled(ImVec2(gx, a.y + 24), ImVec2(gx + made * k, a.y + 28), IM_COL32(110, 190, 90, 255), 1.0f);
-    dl->AddRectFilled(ImVec2(gx, a.y + 30), ImVec2(gx + used * k, a.y + 34),
+    dl->AddRectFilled(ImVec2(gx, a.y + 24 * L), ImVec2(gx + gw, a.y + 34 * L), IM_COL32(0, 0, 0, 110), 2.0f);
+    dl->AddRectFilled(ImVec2(gx, a.y + 24 * L), ImVec2(gx + made * k, a.y + 28 * L), IM_COL32(110, 190, 90, 255), 1.0f);
+    dl->AddRectFilled(ImVec2(gx, a.y + 30 * L), ImVec2(gx + used * k, a.y + 34 * L),
                       ps.lowPower() ? IM_COL32(230, 80, 60, 255) : ui::kBrass, 1.0f);
     ImGui::InvisibleButton("##economy", ImVec2(width, h - 16));
     if (ImGui::IsItemHovered())
@@ -892,24 +926,24 @@ void Sidebar::draw() {
   }
   // Production down the right.
   {
-    const float h = std::max(160.0f, io.DisplaySize.y - y - m);
+    const float h = std::max(160.0f * L, io.DisplaySize.y - y - m);
     begin("##production", ImVec2(x, y), ImVec2(W, h));
     drawProduction(width);
     end();
   }
   // The selection, bottom left.
   {
-    begin("##selection", ImVec2(m + scene_.leftInset(), io.DisplaySize.y - kSelectH - m), ImVec2(kSelectW, kSelectH));
-    drawSelection(kSelectW - 16, kSelectH - 16);
+    begin("##selection", ImVec2(m + scene_.leftInset(), io.DisplaySize.y - selectH() - m), ImVec2(selectW(), selectH()));
+    drawSelection(selectW() - 16, selectH() - 16);
     end();
   }
   // The command bar, bottom centre (between the selection and the production panel).
   {
     const float inset = scene_.leftInset();
-    const float bw = std::clamp(io.DisplaySize.x - inset - kSelectW - W - 4 * m, 360.0f, 820.0f);
-    const float left = inset + m + kSelectW + m, right = x - m;
+    const float bw = std::clamp(io.DisplaySize.x - inset - selectW() - W - 4 * m, 360.0f * L, 820.0f * L);
+    const float left = inset + m + selectW() + m, right = x - m;
     const float bx = std::max(left, left + (right - left - bw) * 0.5f);
-    const float h = 82;
+    const float h = 82 * L;
     begin("##orders", ImVec2(bx, io.DisplaySize.y - h - m), ImVec2(bw, h));
     drawOrders(bw - 16);
     end();

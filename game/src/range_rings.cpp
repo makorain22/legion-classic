@@ -15,6 +15,7 @@
 #include <cmath>
 #include <vector>
 
+#include "editor.hpp"
 #include "game_scene.hpp"
 #include "sidebar.hpp"
 
@@ -31,7 +32,7 @@ ImU32 withAlpha(ImU32 c, float a) {
 }  // namespace
 
 void GameScene::drawRangeRings(ImDrawList* dl) {
-  if (settings_.rangeRings <= 0 && sidebar_->placingType() < 0) return;
+  if ((settings_.rangeRings <= 0 && sidebar_->placingType() < 0) || opt_.sightDemo) return;
   Registry& reg = sim_->registry();
   const float ps = app_.pixelScale();
   const float vw = static_cast<float>(app_.pixelWidth()) / ps, vh = static_cast<float>(app_.pixelHeight()) / ps;
@@ -134,6 +135,59 @@ void GameScene::drawRangeRings(ImDrawList* dl) {
       ring(static_cast<float>(c.x), static_cast<float>(c.y), static_cast<float>(reach), kMine, 0.8f, false);
     }
   }
+}
+
+// The sight fan (9.25): while units of ours are selected and the mouse is over open ground (where a right-click
+// sends them), the ground they would see from there is lit faintly and what would be hidden from them - behind
+// houses, hills, wrecks, deep in a wood - is shaded, out to the farthest sight among them.
+void GameScene::drawSightFan(ImDrawList* dl) {
+  if (!settings_.sightFan || selection_.empty() || hovered_.valid() || (!app_.offscreen() && ImGui::GetIO().WantCaptureMouse)) return;
+  if (sidebar_->placingType() >= 0 || editor_->placingStructure() || attackGroundMode_ || abilityMode_ >= 0) return;
+  Registry& reg = sim_->registry();
+  int radius = 0;
+  bool vehicle = false;
+  for (Entity e : selection_) {
+    if (!reg.alive(e) || !reg.has<CUnit>(e)) continue;
+    const CUnit& u = reg.get<CUnit>(e);
+    if (u.owner != player_) continue;
+    const UnitTypeDef& d = types_.get(u.type);
+    if (d.speed <= 0 || d.isStructure()) continue;
+    if ((d.sight >> LEPTON_SHIFT) > radius) {
+      radius = d.sight >> LEPTON_SHIFT;
+      vehicle = !d.infantry();
+    }
+  }
+  if (radius <= 0) return;
+  const Vec2f g = groundAt(mouse_);
+  const Vec2i at{std::clamp(static_cast<int>(g.x), 0, map_.widthLeptons() - 1), std::clamp(static_cast<int>(g.y), 0, map_.heightLeptons() - 1)};
+  const int tx = at.x >> LEPTON_SHIFT, ty = at.y >> LEPTON_SHIFT;
+  // Worked out again when the mouse moves to another tile, or twice a second (something fell, smoke drifted).
+  if (tx != fanAt_.x || ty != fanAt_.y || radius != fanRadius_ || sim_->tickCount() - fanTick_ > 7) {
+    sim_->sightFrom({tx * LEPTONS_PER_TILE + 128, ty * LEPTONS_PER_TILE + 128}, radius, vehicle, fanSeen_);
+    fanAt_ = {tx, ty};
+    fanRadius_ = radius;
+    fanTick_ = sim_->tickCount();
+  }
+  if (fanSeen_.size() != static_cast<size_t>(map_.width()) * map_.height()) return;
+  const float ps = app_.pixelScale();
+  auto corner = [&](int x, int y) {
+    const float lx = std::clamp(static_cast<float>(x * LEPTONS_PER_TILE), 0.0f, map_.widthLeptons() - 1.0f);
+    const float ly = std::clamp(static_cast<float>(y * LEPTONS_PER_TILE), 0.0f, map_.heightLeptons() - 1.0f);
+    const Vec2f s = cam_.worldToScreen(groundToScreenWorld(lx, ly));
+    return ImVec2(s.x / ps, s.y / ps);
+  };
+  const int W = map_.width();
+  for (int y = ty - radius; y <= ty + radius; ++y)
+    for (int x = tx - radius; x <= tx + radius; ++x) {
+      if (x < 0 || y < 0 || x >= W || y >= map_.height()) continue;
+      const int dx = x - tx, dy = y - ty;
+      if (dx * dx + dy * dy > radius * radius + radius) continue;
+      const bool seen = fanSeen_[static_cast<size_t>(y) * W + x] != 0;
+      // Faint towards the rim, so the fan reads as a shape, not a carpet.
+      const float k = 1.0f - 0.6f * std::sqrt(static_cast<float>(dx * dx + dy * dy)) / static_cast<float>(radius);
+      const ImU32 col = seen ? IM_COL32(255, 238, 170, static_cast<int>(50 * k)) : IM_COL32(10, 12, 24, static_cast<int>(105 * k));
+      dl->AddQuadFilled(corner(x, y), corner(x + 1, y), corner(x + 1, y + 1), corner(x, y + 1), col);
+    }
 }
 
 }  // namespace legion

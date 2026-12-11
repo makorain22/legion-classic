@@ -24,7 +24,7 @@ void Simulation::stepTargeting() {
     if ((tick_ + ei) % 4 != 0) return;  // scan for targets 4 times a second, staggered
 
     const UnitTypeDef& def = types_.get(u.type);
-    if (routing(ei)) {  // running for it: no fight left in them
+    if (routing(ei) || (def.infantry() && mounted(ei))) {  // running for it, or riding in a lorry (9.26): no fight
       c.target = kNullEntity;
       return;
     }
@@ -39,6 +39,24 @@ void Simulation::stepTargeting() {
     }
     const int32_t range = maxRange(def);
     const int32_t scan = o.type == OrderType::AttackMove ? std::max(range, def.sight) : range;
+    // Guns that fire high on an arc (9.25) need no line of fire, and may fire at enemies they only hear; they won't
+    // drop a shell where their own men stand.
+    int32_t arcSplash = -1;
+    for (int w : def.weapons)
+      if (w >= 0 && weapons_.get(w).indirect()) arcSplash = std::max(arcSplash, weapons_.get(w).splash);
+    const bool arcGun = arcSplash >= 0;
+    auto friendsNear = [&](Vec2i at) {
+      bool near = false;
+      const int32_t reach = arcSplash + LEPTONS_PER_TILE / 2;
+      spatial_.query(at.x, at.y, reach, [&](uint32_t f) {
+        if (near || f == ei) return;
+        const CUnit& fv = units.get(f);
+        if (fv.health <= 0 || !allied(fv.owner, u.owner) || fv.owner >= MAX_PLAYERS || types_.get(fv.type).isStructure()) return;
+        const CPosition& fq = pos.get(f);
+        near = distance(fq.x - at.x, fq.y - at.y) <= static_cast<uint32_t>(reach);
+      });
+      return near;
+    };
 
     if (c.target.valid()) {  // keep shooting the same target while it stays reachable
       if (const CScripted* sc = reg_.pool<CScripted>().tryGet(c.target.index); sc && (sc->flags & kScriptUntargetable)) {
@@ -46,12 +64,15 @@ void Simulation::stepTargeting() {
         return;
       }
       const CPosition& tp = pos.get(c.target.index);
-      if (effectiveDistance(distance(tp.x - p.x, tp.y - p.y), c.target.index) <= scan + 256 && unitVisibleTo(u.owner, c.target.index))
+      if (effectiveDistance(distance(tp.x - p.x, tp.y - p.y), c.target.index) <= scan + 256 &&
+          (unitVisibleTo(u.owner, c.target.index) || (arcGun && heard(u.owner, c.target.index))) &&
+          canEngage(ei, c.target.index) && !(arcGun && friendsNear({tp.x, tp.y})))
         return;
       c.target = kNullEntity;
     }
-    uint32_t best = UINT32_MAX;
-    uint32_t bestIdx = UINT32_MAX;
+    // Everything in reach worth shooting, nearest first; the first one there is a shot at wins (9.25: a house
+    // between them hides the nearer one).
+    targetScratch_.clear();
     spatial_.query(p.x, p.y, scan + structureReach_, [&](uint32_t o2) {  // wider by the biggest structure's reach
       const CUnit& v = units.get(o2);
       if (allied(v.owner, u.owner) || v.health <= 0) return;
@@ -59,17 +80,32 @@ void Simulation::stepTargeting() {
       if (!vd.targetable || !vd.autoTarget) return;
       if (const CScripted* sc = reg_.pool<CScripted>().tryGet(o2); sc && (sc->flags & kScriptUntargetable)) return;
       const CPosition& q = pos.get(o2);
-      const uint32_t d = distance(q.x - p.x, q.y - p.y);
-      if (d > static_cast<uint32_t>(scan) || d >= best) return;
-      if (!unitVisibleTo(u.owner, o2)) return;
+      uint32_t d = distance(q.x - p.x, q.y - p.y);
+      if (d > static_cast<uint32_t>(scan)) return;
       const ArmorClass armor = types_.get(v.type).armor;
       bool useful = false;
       for (int w : def.weapons) useful = useful || weapons_.damageCenti(weapons_.forTarget(w, armor), armor) > 0;
       if (!useful) return;
-      best = d;
-      bestIdx = o2;
+      if (!unitVisibleTo(u.owner, o2)) {
+        if (!arcGun) return;
+        d += 4 * LEPTONS_PER_TILE;  // only heard: what is seen comes first
+      }
+      targetScratch_.push_back({d, o2});
     });
-    if (bestIdx != UINT32_MAX) c.target = reg_.handle(bestIdx);
+    std::sort(targetScratch_.begin(), targetScratch_.end());
+    int tries = 0;
+    for (const auto& [d, o2] : targetScratch_) {
+      if (++tries > 8) break;
+      const bool seen = unitVisibleTo(u.owner, o2);
+      if (!seen && !heard(u.owner, o2)) continue;
+      if (!canEngage(ei, o2)) continue;
+      if (arcGun) {
+        const CPosition& q = pos.get(o2);
+        if (friendsNear({q.x, q.y})) continue;
+      }
+      c.target = reg_.handle(o2);
+      break;
+    }
   });
 }
 
@@ -103,6 +139,7 @@ void Simulation::reactToFire(uint32_t ei, CCombat& c, CUnit& u, const CPosition&
 void Simulation::stepWeapons() {
   auto& units = reg_.pool<CUnit>();
   auto& pos = reg_.pool<CPosition>();
+  auto& prev = reg_.pool<CPrevPosition>();
   auto& turrets = reg_.pool<CTurret>();
   auto& orders = reg_.pool<COrder>();
   struct Shot {
@@ -110,6 +147,7 @@ void Simulation::stepWeapons() {
     int weapon;
     Vec2i from, at;
     Entity target;
+    int32_t wide;  // extra scatter (a chip heard, not seen; 9.25)
   };
   std::vector<Shot> shots;
 
@@ -137,17 +175,45 @@ void Simulation::stepWeapons() {
           if (m.active) return;  // no turret: must stop to fire
           aligned = turnToward(f.angle, desired, f.turnWait, def.turnTicks);
         }
-        if (!aligned || (!ground && !unitVisibleTo(u.owner, c.target.index))) return;
+        if (!aligned) return;
+        // Seen, or (guns firing on an arc) heard: fired at where its chip is, wider (9.25).
+        const bool seen = ground || unitVisibleTo(u.owner, c.target.index);
+        bool arcGun = false;
+        for (int w : def.weapons) arcGun = arcGun || (w >= 0 && weapons_.get(w).indirect());
+        if (!seen && !(arcGun && heard(u.owner, c.target.index))) return;
         if (def.towed() && !deployed(ei)) return;  // limbered up: it sets up first (9.22)
 
         const uint32_t d = ground ? distance(aim.x - p.x, aim.y - p.y)
                                   : static_cast<uint32_t>(effectiveDistance(distance(aim.x - p.x, aim.y - p.y), c.target.index));
         const ArmorClass armor = ground ? ArmorClass::Infantry : types_.get(units.get(c.target.index).type).armor;
+        int lof = -1;  // worked out once, when a direct-fire weapon is ready
         for (size_t slot = 0; slot < def.weapons.size(); ++slot) {
           const int w = weapons_.forTarget(def.weapons[slot], armor);
           const WeaponDef& wd = weapons_.get(w);
           if (c.cooldown[slot] > 0 || d > static_cast<uint32_t>(wd.range)) continue;
           if (weapons_.damageCenti(w, armor) <= 0) continue;
+          Vec2i at = aim;
+          int32_t wide = 0;
+          if (!ground && !wd.indirect()) {
+            // Direct fire needs to see it, and a clear line to it (9.25).
+            if (!seen) continue;
+            if (lof < 0) lof = lineOfFire(ei, c.target.index) ? 1 : 0;
+            if (!lof) continue;
+          } else if (!ground && !seen) {
+            // A chip: where it was last heard, to the nearest pair of tiles, and the rounds land wider.
+            at = {(aim.x & ~(2 * LEPTONS_PER_TILE - 1)) + LEPTONS_PER_TILE, (aim.y & ~(2 * LEPTONS_PER_TILE - 1)) + LEPTONS_PER_TILE};
+            wide = 2 * LEPTONS_PER_TILE;
+          } else if (!ground && wd.projectile == ProjectileKind::Shell && wd.speed > 0) {
+            // Gunners lead a moving target: where it will be when the shell comes down, if it keeps on (9.25).
+            if (const CPrevPosition* pp = prev.tryGet(c.target.index)) {
+              const int32_t vx = pos.get(c.target.index).x - pp->x, vy = pos.get(c.target.index).y - pp->y;
+              if (vx || vy) {
+                const int32_t flight = static_cast<int32_t>(d / static_cast<uint32_t>(wd.speed));
+                at.x += std::clamp(vx * flight, -8 * LEPTONS_PER_TILE, 8 * LEPTONS_PER_TILE);
+                at.y += std::clamp(vy * flight, -8 * LEPTONS_PER_TILE, 8 * LEPTONS_PER_TILE);
+              }
+            }
+          }
           // A logistics warehouse within reach keeps the ammunition coming.
           // (Rounded up or down from shot to shot so that quick-firing guns gain exactly as much as slow ones.)
           const int32_t per = 100 + fireRateBonus(u.owner, p.x, p.y);
@@ -155,17 +221,17 @@ void Simulation::stepWeapons() {
           c.cooldown[slot] = static_cast<uint16_t>(std::max(1, (wd.cooldown * 100 + dither) / per));
           if (const int32_t slow = conditionFirePercent(ei); slow != 100)  // prone or pinned men fire less (9.15)
             c.cooldown[slot] = static_cast<uint16_t>(std::min<int32_t>(60000, c.cooldown[slot] * slow / 100));
-          shots.push_back({ei, w, {p.x, p.y}, aim, ground ? kNullEntity : c.target});
+          shots.push_back({ei, w, {p.x, p.y}, at, ground ? kNullEntity : c.target, wide});
         }
       });
 
   // Resolve shots after the loop (creating projectiles adds components).
-  for (const Shot& s : shots) fireShot(s.shooter, s.weapon, s.from, s.at, s.target);
+  for (const Shot& s : shots) fireShot(s.shooter, s.weapon, s.from, s.at, s.target, s.wide);
 }
 
 // One round fired: the flash and sound, what it gives away, and the round
 // itself (a hit or a miss at once, or shells on their way).
-void Simulation::fireShot(uint32_t shooter, int weapon, Vec2i from, Vec2i at, Entity target) {
+void Simulation::fireShot(uint32_t shooter, int weapon, Vec2i from, Vec2i at, Entity target, int32_t wide) {
   auto& units = reg_.pool<CUnit>();
   const WeaponDef& wd = weapons_.get(weapon);
   const uint8_t owner = units.get(shooter).owner;
@@ -201,7 +267,7 @@ void Simulation::fireShot(uint32_t shooter, int weapon, Vec2i from, Vec2i at, En
   // Shells scatter more the farther they fly; salvo rockets scatter more still. An observer watching the target
   // halves the scatter of indirect fire (9.15).
   const uint32_t d = distance(at.x - from.x, at.y - from.y);
-  const int32_t spread = static_cast<int32_t>(d / 20) / (wd.indirect() && spotted(owner, at) ? 2 : 1);
+  const int32_t spread = static_cast<int32_t>(d / 20) / (wd.indirect() && spotted(owner, at) ? 2 : 1) + wide;
   for (int32_t b = 0; b < wd.burst; ++b) {
     Vec2i aim = at;
     const int32_t sp = spread + (wd.burst > 1 ? wd.burstSpread : 0);
@@ -473,6 +539,12 @@ void Simulation::damage(uint32_t victim, int32_t amount, Entity shooter) {
   }
   const CPosition& p = reg_.pool<CPosition>().get(victim);
   if (vd.infantry() && u.owner < MAX_PLAYERS) shaken({p.x, p.y}, u.owner);  // friends close by are shaken (9.15)
+  // A building knocked down leaves a heap of rubble: cover for men, and it hides a little (9.25).
+  if (vd.isStructure() && vd.sightHeight >= 64 && vd.category != UnitCategory::Fortification)
+    if (const CStructure* st = reg_.pool<CStructure>().tryGet(victim))
+      for (int y = st->ty; y < st->ty + st->h; ++y)
+        for (int x = st->tx; x < st->tx + st->w; ++x)
+          if (((x + y) & 1) == 0 || (st->w == 1 && st->h == 1)) pendingRubble_.push_back({x, y});
   // A knocked-out vehicle's hulk is cover while it stands (9.22).
   if (!vd.infantry() && !vd.isStructure() && vd.locomotor != Locomotor::Amphibious && vd.radius >= 64) {
     const int tx = p.x >> LEPTON_SHIFT, ty = p.y >> LEPTON_SHIFT;
@@ -496,6 +568,9 @@ void Simulation::removeDead() {
   dead_.erase(std::unique(dead_.begin(), dead_.end()), dead_.end());
   for (size_t k = 0; k < dead_.size(); ++k) destroyEntity(dead_[k]);  // may add men lost with a bridge
   dead_.clear();
+  for (const Vec2i& t : pendingRubble_)
+    addBattleMark({t.x * LEPTONS_PER_TILE + 128, t.y * LEPTONS_PER_TILE + 128}, kRubbleCover, UINT32_MAX);
+  pendingRubble_.clear();
 }
 
 }  // namespace pioneer

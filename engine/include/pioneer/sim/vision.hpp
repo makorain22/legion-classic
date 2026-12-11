@@ -40,9 +40,20 @@ class Vision {
   // `heights`, one value per tile) where the ground rises to hide what lies
   // beyond from an eye `eye` height units above the viewer's tile.
   void stampRays(int player, int tx, int ty, int radiusTiles, uint8_t bits, const int32_t* heights, int32_t eye);
+  // Line of sight (9.25): rays from an eye at the absolute height `eyeZ`, over `heights` that hold the ground plus
+  // whatever stands on it (buildings, wrecks, rubble). A tile is seen if something `lift` high there shows over the
+  // highest line so far. Each wooded tile a ray crosses costs `woodCost` tiles of its reach (woods thin sight).
+  void stampSight(int player, int tx, int ty, int radiusTiles, uint8_t bits, const int32_t* heights, int32_t eyeZ,
+                  int32_t lift, int woodCost);
+  // The same rays into a grid of the caller's (1 = seen), with no player: what one would see from a spot (the
+  // sight fan shown while giving a move order). Thread-safe; builds its own circle.
+  void sightFrom(std::vector<uint8_t>& out, int tx, int ty, int radiusTiles, const int32_t* heights, int32_t eyeZ,
+                 int32_t lift, int woodCost) const;
   // Builds the circle table for a radius (not thread-safe; call before stamping in parallel).
   void prepare(int radiusTiles) { if (radiusTiles > 0) circle(radiusTiles); }
   void end() { ++revision_; }
+  // Allies see what each other sees (9.25: the rays are cast once per team): what `from` sees now, `to` sees too.
+  void shareFrom(int to, int from);
 
   bool visible(int player, int tx, int ty) const {
     return inBounds(tx, ty) && (reveal_[player] || (grid_[player][index(tx, ty)] & kVisible));
@@ -53,6 +64,7 @@ class Vision {
   // The ground layer: woodland, its outskirts, smoke.
   uint8_t ground(int tx, int ty) const { return inBounds(tx, ty) && !ground_.empty() ? ground_[index(tx, ty)] : 0; }
   std::vector<uint8_t>& groundData() { return ground_; }
+  const std::vector<uint8_t>& groundData() const { return ground_; }
   bool anySmoke() const { return smoke_; }
   void setAnySmoke(bool on) { smoke_ = on; }
   bool explored(int player, int tx, int ty) const {
@@ -74,6 +86,10 @@ class Vision {
   bool inBounds(int tx, int ty) const { return tx >= 0 && ty >= 0 && tx < w_ && ty < h_; }
   size_t index(int tx, int ty) const { return static_cast<size_t>(ty) * w_ + tx; }
   const std::vector<int16_t>& circle(int r);
+  static std::vector<int16_t> makeCircle(int r);
+  template <typename Mark>
+  void castRays(const std::vector<int16_t>& rows, int tx, int ty, const int32_t* heights, int32_t eyeZ, int32_t lift,
+                int woodCost, Mark&& mark) const;
 
   int w_ = 0, h_ = 0;
   std::array<std::vector<uint8_t>, kMaxPlayers> grid_;

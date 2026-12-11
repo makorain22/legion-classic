@@ -382,6 +382,34 @@ void GameScene::retreatSelection() {
   if (audio_) audio_->onOrder(false, 0, 0, 0, 0);
 }
 
+// Lorries (9.26): the selected infantry either ride on long marches (as usual) or keep to their feet. If any of them
+// are set to walk, they all go back to riding; else they all walk (and get down now).
+int GameScene::selectionLorries() const {
+  Registry& reg = sim_->registry();
+  int men = 0, walking = 0;
+  for (Entity e : selection_) {
+    if (!reg.alive(e) || !reg.has<CUnit>(e)) continue;
+    const CUnit& u = reg.get<CUnit>(e);
+    if (u.owner != player_ || !types_.get(u.type).infantry()) continue;
+    ++men;
+    if (const CCondition* c = reg.pool<CCondition>().tryGet(e.index); c && (c->flags & CCondition::kStayOnFoot)) ++walking;
+  }
+  return men == 0 ? -1 : walking > 0 ? 0 : 1;
+}
+
+void GameScene::toggleLorries() {
+  pruneSelection();
+  const int now = selectionLorries();
+  if (now < 0) return;
+  Command c;
+  c.type = CommandType::SetMounted;
+  c.player = player_;
+  c.units = selection_;
+  c.amount = now == 0 ? 2 : 0;
+  queueOrder(std::move(c));
+  showStatus(now == 0 ? "Lorries for long marches" : "On foot", 2);
+}
+
 void GameScene::jumpToAlert() {
   if (alerts_.empty()) {
     showStatus("No recent attacks", 1.5f);
@@ -958,11 +986,32 @@ void GameScene::expandToGroups() {
 Entity GameScene::cardAt(Vec2f screenPx) const {
   const float ps = app_.pixelScale();
   const float x = screenPx.x / ps, y = screenPx.y / ps;
-  for (auto it = cardHits_.rbegin(); it != cardHits_.rend(); ++it)
-    if (x >= it->x0 && x <= it->x1 && y >= it->y0 && y <= it->y1 && sim_->registry().alive(it->group) &&
-        sim_->registry().has<CGroup>(it->group) && selectableOwner(sim_->registry().get<CGroup>(it->group).owner))
-      return it->group;
+  Registry& reg = sim_->registry();
+  for (auto it = cardHits_.rbegin(); it != cardHits_.rend(); ++it) {
+    if (x < it->x0 || x > it->x1 || y < it->y0 || y > it->y1 || !reg.alive(it->group)) continue;
+    if (reg.has<CGroup>(it->group) && selectableOwner(reg.get<CGroup>(it->group).owner)) return it->group;
+    if (reg.has<CUnit>(it->group) && selectableOwner(reg.get<CUnit>(it->group).owner)) return it->group;  // loose units (9.27)
+  }
   return kNullEntity;
+}
+
+std::vector<Entity> GameScene::cardUnitsAt(Vec2f screenPx) const {
+  const float ps = app_.pixelScale();
+  const float x = screenPx.x / ps, y = screenPx.y / ps;
+  Registry& reg = sim_->registry();
+  std::vector<Entity> out;
+  for (auto it = cardHits_.rbegin(); it != cardHits_.rend(); ++it) {
+    if (x < it->x0 || x > it->x1 || y < it->y0 || y > it->y1) continue;
+    for (Entity g : it->stack.empty() && it->loose.empty() ? std::vector<Entity>{it->group} : it->stack)
+      if (reg.alive(g) && reg.has<CGroup>(g) && selectableOwner(reg.get<CGroup>(g).owner))
+        for (Entity m : reg.get<CGroup>(g).members)
+          if (reg.alive(m) && std::find(out.begin(), out.end(), m) == out.end()) out.push_back(m);
+    for (Entity m : it->loose)
+      if (reg.alive(m) && reg.has<CUnit>(m) && selectableOwner(reg.get<CUnit>(m).owner) && std::find(out.begin(), out.end(), m) == out.end())
+        out.push_back(m);
+    if (!out.empty()) return out;
+  }
+  return out;
 }
 
 std::vector<Entity> GameScene::cardGroupsAt(Vec2f screenPx) const {
@@ -1720,10 +1769,8 @@ void GameScene::onEvent(const SDL_Event& e, bool uiMouse, bool uiKeys) {
           // A unit card: the whole bound unit (double-click: and look at it).
           const uint64_t now = SDL_GetTicks();
           if (!add) selection_.clear();
-          for (Entity g : cardGroupsAt(mouse_))  // a stack card: every unit in it
-            for (Entity m : sim_->registry().get<CGroup>(g).members)
-              if (sim_->registry().alive(m) && std::find(selection_.begin(), selection_.end(), m) == selection_.end())
-                selection_.push_back(m);
+          for (Entity m : cardUnitsAt(mouse_))  // a stack card: every unit in it (9.27: units in no bound unit too)
+            if (std::find(selection_.begin(), selection_.end(), m) == selection_.end()) selection_.push_back(m);
           if (card == lastCard_ && now - lastClickMs_ < 350 && !selection_.empty())
             centerOn({sim_->registry().get<CPosition>(selection_.front()).x, sim_->registry().get<CPosition>(selection_.front()).y});
           lastCard_ = card;
@@ -1780,6 +1827,8 @@ void GameScene::onEvent(const SDL_Event& e, bool uiMouse, bool uiKeys) {
         startAttackGround();
       } else if (K.pressed(InputAction::Retreat, e.key)) {
         retreatSelection();
+      } else if (K.pressed(InputAction::Lorries, e.key)) {
+        toggleLorries();
       } else if (K.pressed(InputAction::LastAlert, e.key)) {
         jumpToAlert();
       } else if (K.pressed(InputAction::SelectIdle, e.key) || (k == SDLK_PERIOD && (e.key.mod & SDL_KMOD_SHIFT))) {
@@ -2355,6 +2404,7 @@ void GameScene::onUpdate(float dt, float alpha) {
   if (opt_.worksDemo) runWorksDemo();
   if (opt_.formationDemo) runFormationDemo();
   if (opt_.coverDemo) runCoverDemo();
+  if (opt_.sightDemo) runSightDemo();
   if (opt_.townDemo) runTownDemo();
   if (opt_.flowSelfTest) runFlowSelfTest();
   if (opt_.netSelfTest && frame_ == 30) net().startSelfTest(opt_.netSelfTest == 2);
@@ -2386,6 +2436,7 @@ void GameScene::onUpdate(float dt, float alpha) {
   updateIntel();
   terrain_.updateFog(dt);
   fx_.update(dt * timeScale());
+  fx_.trackShells(*sim_, alpha_, dt * timeScale());  // shells in flight on their arcs (9.25)
   hovered_ = app_.offscreen() || ImGui::GetIO().WantCaptureMouse ? Entity{} : pickUnit(mouse_, false);
   updateCursor();
 
@@ -2728,10 +2779,14 @@ void GameScene::drawUnits(const RectF& view) {
   auto& units = reg.pool<CUnit>();
   auto& turrets = reg.pool<CTurret>();
   auto& combats = reg.pool<CCombat>();
+  updateLorries();
   for (size_t i = 0; i < units.size(); ++i) {
     const uint32_t e = units.entities()[i];
     const CUnit& u = units.data()[i];
     if (reg.pool<CGarrisoned>().has(e) && !sim_->inTrench(reg.handle(e))) continue;  // inside a building (men in trenches show)
+    // Men riding (9.26): one in ten is drawn as his unit's lorry, the rest are aboard it.
+    const int lorry = lorryOf(e);
+    if (lorry == kAboard) continue;
     const CPosition& p = reg.pool<CPosition>().get(e);
     const UnitTypeDef& def = types_.get(u.type);
     uint32_t tint = kWhite;
@@ -2769,7 +2824,7 @@ void GameScene::drawUnits(const RectF& view) {
     if (!view.contains(s)) continue;
     const CFacing& f = reg.pool<CFacing>().get(e);
     const CAnim& a = reg.pool<CAnim>().get(e);
-    const UnitArt& art = unitArt_[u.type];
+    const UnitArt& art = unitArt_[lorry >= 0 ? static_cast<uint16_t>(lorry) : u.type];
     // Structures sort by their front corner, so units behind them are hidden by them.
     const int64_t depth = bridge              ? iso::depthKey(p.x - 128, p.y - 128) - 1
                           : def.isStructure() ? iso::depthKey(p.x + def.footW * 96, p.y + def.footH * 96) - 1
@@ -2925,6 +2980,7 @@ void GameScene::drawUnits(const RectF& view) {
 }
 
 void GameScene::drawHealthBar(uint32_t e, bool selected) {
+  if (lorryOf(e) == kAboard) return;  // aboard a lorry: its bearer's bar stands for the load (9.26)
   Registry& reg = sim_->registry();
   const CUnit& u = reg.pool<CUnit>().get(e);
   const UnitTypeDef& def = types_.get(u.type);
@@ -3543,6 +3599,52 @@ void GameScene::drawDebug() {
     selection_.clear();
   }
   ImGui::End();
+}
+
+// Lorries (9.26): which riding men are drawn as their unit's lorry (one for every ten, counted in each formation or
+// group by entity order) and which ride unseen in it. Worked out once a frame, before units are drawn.
+void GameScene::updateLorries() {
+  lorries_.clear();
+  Registry& reg = sim_->registry();
+  std::map<uint64_t, std::vector<uint32_t>> bodies;
+  for (uint32_t e : reg.pool<CCondition>().entities()) {
+    if (!sim_->mounted(e) || !reg.pool<CUnit>().has(e)) continue;
+    uint64_t key = (uint64_t{1} << 40) | e;
+    if (const CFormationMember* fm = reg.pool<CFormationMember>().tryGet(e); fm && fm->formation.valid()) key = fm->formation.index;
+    else if (const CGroupMember* gm = reg.pool<CGroupMember>().tryGet(e); gm && gm->group.valid()) key = (uint64_t{1} << 32) | gm->group.index;
+    bodies[key].push_back(e);
+  }
+  for (auto& [key, men] : bodies) {
+    std::sort(men.begin(), men.end());
+    for (size_t k = 0; k < men.size(); ++k) {
+      const CUnit& u = reg.pool<CUnit>().get(men[k]);
+      lorries_[men[k]] = k % 10 == 0 ? lorryType(u.type) : kAboard;
+    }
+  }
+}
+
+int GameScene::lorryOf(uint32_t e) const {
+  if (lorries_.empty()) return -1;
+  const auto it = lorries_.find(e);
+  return it == lorries_.end() ? -1 : it->second;
+}
+
+// The lorry an army carries its men in: its supply lorry (Opel Blitz, ZIS-5, Bedford, GMC, Isuzu, Laffly...). The
+// men themselves if the army has none.
+int GameScene::lorryType(uint16_t manType) {
+  if (lorryOfType_.size() != types_.size()) lorryOfType_.assign(types_.size(), -3);
+  int& t = lorryOfType_[manType];
+  if (t != -3) return t;
+  t = manType;
+  const std::string& faction = types_.get(manType).faction;
+  for (size_t i = 0; i < types_.size(); ++i) {
+    const UnitTypeDef& d = types_.get(static_cast<int>(i));
+    if (d.faction == faction && !d.isStructure() && d.locomotor == Locomotor::Wheeled && d.capacity > 0 && !d.hidden) {
+      t = static_cast<int>(i);
+      break;
+    }
+  }
+  return t;
 }
 
 }  // namespace legion

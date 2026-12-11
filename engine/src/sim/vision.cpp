@@ -21,9 +21,7 @@ void Vision::begin() {
   }
 }
 
-const std::vector<int16_t>& Vision::circle(int r) {
-  auto it = circles_.find(r);
-  if (it != circles_.end()) return it->second;
+std::vector<int16_t> Vision::makeCircle(int r) {
   std::vector<int16_t> rows;
   for (int dy = -r; dy <= r; ++dy) {
     int half = 0;
@@ -31,7 +29,13 @@ const std::vector<int16_t>& Vision::circle(int r) {
     rows.push_back(static_cast<int16_t>(dy));
     rows.push_back(static_cast<int16_t>(half));
   }
-  return circles_.emplace(r, std::move(rows)).first->second;
+  return rows;
+}
+
+const std::vector<int16_t>& Vision::circle(int r) {
+  auto it = circles_.find(r);
+  if (it != circles_.end()) return it->second;
+  return circles_.emplace(r, makeCircle(r)).first->second;
 }
 
 void Vision::stamp(int player, int tx, int ty, int radiusTiles, uint8_t bits) {
@@ -51,38 +55,40 @@ void Vision::stamp(int player, int tx, int ty, int radiusTiles, uint8_t bits) {
 // Rays to every tile on the rim of the circle. Along each the eye keeps the
 // steepest upward slope it has looked along so far: ground that lies below
 // that line is hidden behind the rise (a ridge hides the valley beyond it,
-// not the next hill). A ray that enters smoke ends there.
-void Vision::stampRays(int player, int tx, int ty, int radiusTiles, uint8_t bits, const int32_t* heights, int32_t eye) {
-  if (player < 0 || player >= kMaxPlayers || radiusTiles <= 0 || !inBounds(tx, ty)) return;
-  active_[static_cast<size_t>(player)] = true;
-  auto& g = grid_[static_cast<size_t>(player)];
-  g[index(tx, ty)] |= bits;
-  const int32_t eyeZ = heights ? heights[index(tx, ty)] + eye : 0;
-  const auto& rows = circle(radiusTiles);
+// not the next hill; a house hides the street behind it, 9.25). A ray that
+// enters smoke ends there; woods eat into its reach.
+template <typename Mark>
+void Vision::castRays(const std::vector<int16_t>& rows, int tx, int ty, const int32_t* heights, int32_t eyeZ,
+                      int32_t lift, int woodCost, Mark&& mark) const {
+  mark(index(tx, ty));
   auto ray = [&](int ex, int ey) {
     const int dx = ex - tx, dy = ey - ty;
     const int steps = std::max(std::abs(dx), std::abs(dy));
     // Slopes are compared as fractions (rise / run) without dividing.
     int64_t topRise = -(int64_t{1} << 40), topRun = 1;
+    int spent = 0;  // reach lost in woods
     for (int i = 1; i <= steps; ++i) {
+      if (i + spent > steps) return;
       const int x = tx + (dx * i + (dx >= 0 ? steps / 2 : -steps / 2)) / steps;
       const int y = ty + (dy * i + (dy >= 0 ? steps / 2 : -steps / 2)) / steps;
       if (!inBounds(x, y)) return;
       const size_t at = index(x, y);
       if (heights) {
         const int64_t rise = heights[at] - eyeZ, run = i;
-        // Seen if something a man's height above the ground there shows over
-        // the line of the highest ground so far (so the flat top of a hill is
+        // Seen if something `lift` above the ground there shows over the
+        // line of the highest ground so far (so the flat top of a hill is
         // seen from below, the valley behind it is not).
-        if ((rise + eye) * topRun >= topRise * run) g[at] |= bits;
+        if ((rise + lift) * topRun >= topRise * run) mark(at);
         if (rise * topRun > topRise * run) {
           topRise = rise;
           topRun = run;
         }
       } else {
-        g[at] |= bits;
+        mark(at);
       }
-      if (ground_[at] & kSmoke) return;  // the edge of the smoke is seen; nothing in or behind it
+      const uint8_t g = ground_.empty() ? 0 : ground_[at];
+      if (g & kSmoke) return;  // the edge of the smoke is seen; nothing in or behind it
+      if (woodCost > 0 && (g & kWood)) spent += woodCost;
     }
   };
   for (size_t i = 0; i < rows.size(); i += 2) {
@@ -93,6 +99,37 @@ void Vision::stampRays(int player, int tx, int ty, int radiusTiles, uint8_t bits
     for (int x = -half; x <= half; ++x)
       if (x <= -inner || x >= inner || inner < 0) ray(tx + x, y);
   }
+}
+
+void Vision::shareFrom(int to, int from) {
+  if (to == from || to < 0 || from < 0 || to >= kMaxPlayers || from >= kMaxPlayers || !active_[static_cast<size_t>(from)]) return;
+  active_[static_cast<size_t>(to)] = true;
+  uint8_t* t = grid_[static_cast<size_t>(to)].data();
+  const uint8_t* f = grid_[static_cast<size_t>(from)].data();
+  const size_t n = grid_[static_cast<size_t>(to)].size();
+  for (size_t i = 0; i < n; ++i) t[i] |= f[i] & static_cast<uint8_t>(kVisible | kExplored | kScouted);
+}
+
+void Vision::stampRays(int player, int tx, int ty, int radiusTiles, uint8_t bits, const int32_t* heights, int32_t eye) {
+  if (player < 0 || player >= kMaxPlayers || radiusTiles <= 0 || !inBounds(tx, ty)) return;
+  const int32_t eyeZ = heights ? heights[index(tx, ty)] + eye : 0;
+  stampSight(player, tx, ty, radiusTiles, bits, heights, eyeZ, eye, 0);
+}
+
+void Vision::stampSight(int player, int tx, int ty, int radiusTiles, uint8_t bits, const int32_t* heights, int32_t eyeZ,
+                        int32_t lift, int woodCost) {
+  if (player < 0 || player >= kMaxPlayers || radiusTiles <= 0 || !inBounds(tx, ty)) return;
+  active_[static_cast<size_t>(player)] = true;
+  uint8_t* g = grid_[static_cast<size_t>(player)].data();
+  castRays(circle(radiusTiles), tx, ty, heights, eyeZ, lift, woodCost, [&](size_t at) { g[at] |= bits; });
+}
+
+void Vision::sightFrom(std::vector<uint8_t>& out, int tx, int ty, int radiusTiles, const int32_t* heights, int32_t eyeZ,
+                       int32_t lift, int woodCost) const {
+  out.assign(static_cast<size_t>(w_) * h_, 0);
+  if (radiusTiles <= 0 || !inBounds(tx, ty)) return;
+  uint8_t* g = out.data();
+  castRays(makeCircle(radiusTiles), tx, ty, heights, eyeZ, lift, woodCost, [&](size_t at) { g[at] = 1; });
 }
 
 }  // namespace pioneer

@@ -762,8 +762,64 @@ void BattleFx::drawAir(SpriteRenderer& r, const RectF& view, const FogAt& fog) c
       if (r.in3D()) drawParticle3D(r, p, fogBrightness(f));
       else drawParticle(r, p, fogBrightness(f));
     }
+    // Shells in the sky are seen by everyone (9.25): a dark round with a faint glow.
+    for (const Particle& p : shells_) {
+      if (p.additive != (pass == 1)) continue;
+      if (!r.in3D() && !view.contains({p.x, p.y - p.gz - p.h})) continue;
+      if (r.in3D()) drawParticle3D(r, p, 1.0f);
+      else drawParticle(r, p, 1.0f);
+    }
   }
   r.setAdditive(false);
+}
+
+void BattleFx::trackShells(Simulation& sim, float alpha, float dt) {
+  shells_.clear();
+  if (!art_) return;
+  const auto& fx = art_->effects;
+  trailTimer_ -= dt;
+  const bool trail = trailTimer_ <= 0;
+  if (trail) trailTimer_ = 0.05f;
+  Registry& reg = sim.registry();
+  for (const CProjectile& pr : reg.pool<CProjectile>().data()) {
+    if (pr.delay > 0 || pr.total <= 0) continue;
+    const WeaponDef& w = weapons_->get(pr.weapon);
+    if (w.flame || w.speed >= 380) continue;  // fuel and strafing rounds: drawn by their own effects
+    const float done = std::clamp((pr.travelled + w.speed * alpha) / static_cast<float>(pr.total), 0.0f, 1.0f);
+    const float lx = pr.from.x + (pr.to.x - pr.from.x) * done, ly = pr.from.y + (pr.to.y - pr.from.y) * done;
+    // Fired high on an arc: the apex grows with the range (about a tile up for every eight out); direct-fire shells
+    // fly almost flat.
+    const float tiles = pr.total / 256.0f;
+    const float apex = w.arc || w.indirect() ? std::clamp(tiles * 5.5f, 24.0f, 190.0f) : std::min(10.0f, tiles * 0.8f);
+    const float h = 6.0f + 4.0f * apex * done * (1.0f - done);
+    const Vec2f at = toScreen_(lx, ly);
+    const int tx = static_cast<int>(lx) >> LEPTON_SHIFT, ty = static_cast<int>(ly) >> LEPTON_SHIFT;
+    const bool rocket = w.burst > 1 || w.id.find("rocket") != std::string::npos;
+    Particle core;
+    core.kind = Kind::Spark;
+    core.frame = fx.smoke;
+    core.x = at.x;
+    core.y = at.y;
+    core.gz = groundPx(at.x, at.y);
+    core.h = h;
+    core.life = 1;
+    core.scale0 = core.scale1 = w.arc || w.indirect() ? 0.22f : 0.14f;
+    core.alpha0 = core.alpha1 = 0.95f;
+    core.color = rgba8(38, 36, 34);
+    core.tx = tx;
+    core.ty = ty;
+    shells_.push_back(core);
+    Particle glow = core;
+    glow.frame = fx.spark;
+    glow.additive = true;
+    glow.scale0 = glow.scale1 = rocket ? 0.9f : 0.45f;
+    glow.alpha0 = glow.alpha1 = rocket ? 0.95f : 0.55f;
+    glow.color = rocket ? rgba8(255, 200, 120) : rgba8(255, 170, 110);
+    shells_.push_back(glow);
+    // Rockets burn all the way: a smoke trail hangs behind them.
+    if (rocket && trail && done < 0.97f)
+      puff(at, tx, ty, fx.smoke, h, rnd(1.2f, 2.0f), 0.25f, 0.9f, 0.5f, rgba8(200, 196, 188), 2, 2);
+  }
 }
 
 }  // namespace legion

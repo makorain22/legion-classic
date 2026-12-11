@@ -60,6 +60,7 @@ struct TileInfo {
   // fords halve it (Milestone 9.2).
   uint8_t speed[kLocomotorCount] = {100, 100, 100, 100};
   bool ford = false;      // a road crossing water at ground level
+  bool road = false;      // 9.25/9.26: mostly road: faster than open ground (wheels most), see Map::kRoadSpeed
 };
 
 // Movement rules (Milestone 3 moves these to data files per unit type).
@@ -154,7 +155,9 @@ class Map {
   // Just the speeds (after painting the ground layers).
   void recomputeSpeeds(int tx0, int ty0, int tx1, int ty1);
   bool passable(int tx, int ty, Locomotor loco) const;
-  // Percent of full speed on this tile (1..100); bridge decks are full speed.
+  // Roads are quicker than open ground (9.26): percent of full speed per locomotor on a level road.
+  static constexpr uint8_t kRoadSpeed[kLocomotorCount] = {110, 130, 110, 100};
+  // Percent of full speed on this tile (10..130: roads give more than 100); bridge decks are full speed.
   int speedPercent(int tx, int ty, Locomotor loco) const {
     if (!inBounds(tx, ty)) return 100;
     if (blocks_[static_cast<size_t>(ty) * width_ + tx] & kDeck) return 100;

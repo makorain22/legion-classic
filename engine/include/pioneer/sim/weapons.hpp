@@ -59,7 +59,10 @@ struct WeaponDef {
   bool expend = false;
   // Indirect fire: shells that reach 12 tiles or more (artillery, mortars, rockets). Firing gives the gun away to
   // the enemy for three seconds (flash spotting and sound ranging): counter-battery fire (9.15).
-  bool indirect() const { return projectile == ProjectileKind::Shell && range >= 12 * 256; }
+  // 9.25: shells fired high on an arc ("arc": howitzers, mortars, rocket artillery) are indirect at any range: they
+  // need no line of fire, only someone of their side to see the target (or they fire at its chip, wider).
+  bool arc = false;
+  bool indirect() const { return projectile == ProjectileKind::Shell && (arc || range >= 12 * 256); }
 };
 
 class WeaponRegistry {

@@ -193,6 +193,7 @@ void Simulation::tick() {
     PNR_PROFILE("Sim: orders and formations");
     stepOrders();
     stepFormations();
+    stepMounting();  // lorries for long marches (9.26)
     stepGarrisons();
   }
   lap(stats_.msOrders);
@@ -550,9 +551,12 @@ void Simulation::applyCommandBody(const Command& cmd) {
     case CommandType::SetTeam:
       if (cmd.player < MAX_PLAYERS) team_[cmd.player] = static_cast<uint8_t>(cmd.count);
       break;
+    case CommandType::SetMounted:
+      orderMounted(cmd.units, cmd.player, std::clamp(cmd.amount, 0, 2));
+      break;
     case CommandType::SetVisionRules:
       // (Until 9.17 this mask left out kWeatherSight, so the skirmish option "night and weather" never took effect.)
-      visionRules_.flags = static_cast<uint16_t>(cmd.count & (VisionRules::kLineOfSight | VisionRules::kWeatherSight));
+      visionRules_.flags = static_cast<uint16_t>(cmd.count & (VisionRules::kLineOfSight | VisionRules::kWeatherSight | VisionRules::kOpenSight));
       visionRules_.sightPercent = static_cast<uint16_t>(std::clamp(cmd.amount <= 0 ? 100 : cmd.amount, 10, 200));
       groundDirty_ = true;
       break;

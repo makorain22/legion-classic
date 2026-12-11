@@ -11,6 +11,8 @@
 
 #include <SDL3/SDL.h>
 
+#include <memory>
+#include <unordered_map>
 #include <vector>
 
 #include "pioneer/math/vec.hpp"
@@ -27,8 +29,11 @@ class GameScene;
 class Sidebar {
  public:
   static constexpr float kWidth = 0.0f;       // the battlefield has the whole screen
-  static constexpr float kPanelW = 316.0f;    // the right-hand panels
-  static constexpr float kSelectW = 340.0f, kSelectH = 148.0f;  // the selection panel, bottom left
+  static constexpr float kPanelW = 316.0f;    // the right-hand panels (at 100 %; times ui::layout() since 9.27)
+  static constexpr float kSelectW = 420.0f, kSelectH = 176.0f;  // the selection panel, bottom left (9.27: bigger, a portrait)
+  static float panelW();   // the sizes above, grown with the interface (9.27)
+  static float selectW();
+  static float selectH();
   static constexpr float kMargin = 10.0f;
 
   explicit Sidebar(GameScene& scene);
@@ -80,6 +85,9 @@ class Sidebar {
   pioneer::Vec2f supportFrom_;
 
   pioneer::gl::Texture minimap_;
+  // Unit portraits (9.27): art/portraits/<unit id>.png where one has been drawn; else the unit's own model is shown.
+  std::unordered_map<int, std::unique_ptr<pioneer::gl::Texture>> portraits_;
+  const pioneer::gl::Texture* portrait(int type);
   std::vector<uint32_t> minimapPixels_;
   std::vector<uint32_t> terrainColors_;  // per tile, cached
   uint32_t terrainRevision_ = UINT32_MAX;

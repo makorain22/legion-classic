@@ -72,6 +72,10 @@ class BattleFx {
   void smokeTrail(pioneer::Vec2i atLeptons, float h);
 
   const std::vector<Wreck>& wrecks() const { return wrecks_; }
+  // Shells in flight (9.25): each frame, every round on its way is placed on its arc (higher the farther it flies)
+  // and drawn with the glowing things; rockets leave a smoke trail. `alpha`: how far between two ticks.
+  void trackShells(pioneer::Simulation& sim, float alpha, float dt);
+  size_t shellsInFlight() const { return shells_.size(); }
   // A cutscene's effects for the look (9.23): fire and a smoke column, a flare, guns flashing over an area.
   void sceneEffect(const std::string& what, pioneer::Vec2i atLeptons, float seconds);
   // Fire drawn on burning wrecks needs the wreck's screen position; the scene
@@ -129,6 +133,8 @@ class BattleFx {
   std::vector<Particle> particles_;
   std::vector<Decal> decals_, corpses_;
   std::vector<Wreck> wrecks_;
+  std::vector<Particle> shells_;  // this frame's shells in flight (rebuilt by trackShells)
+  float trailTimer_ = 0;
   struct Flasher {  // guns flashing over an area for a while (9.23)
     float x = 0, y = 0;  // leptons
     float left = 0, next = 0;

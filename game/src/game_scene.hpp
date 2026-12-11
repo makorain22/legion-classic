@@ -61,7 +61,7 @@ struct SkirmishSetup {
   int startLayout = 0;  // 0 teams on opposite sides (west / east), 1 fixed (W, E, N, S), 2 shuffled
   std::string mapFile;  // a ready-made skirmish map (full path), "" = generate one from size, biome and seed
   // How the battle sees (9.15; the simulation's VisionRules).
-  bool lineOfSight = false;  // hills hide what lies behind them
+  bool lineOfSight = true;   // retired in 9.25: line of sight is always on (kept so old setups read)
   bool weatherSight = true;  // night and bad weather cut how far everyone sees
   struct Side {
     bool open = false;
@@ -113,6 +113,7 @@ struct SceneOptions {
   int townDemo = 0;              // 1: every civilian building in rows; 2: the camera on a bridge; 3: on the steepest rock; 4: on a logistics office; 5: on the biggest village
   bool formationDemo = false;    // groups marching in each formation, for screenshots
   bool coverDemo = false;        // units in and behind the thickest wood, for silhouettes and cover (9.22)
+  bool sightDemo = false;        // a house hiding a squad, artillery shells in flight, the sight fan (9.25)
   bool worksDemo = false;        // trenches and sandbag walls manned by every kind of infantry, for screenshots
   bool orgDemo = false;          // fireteams, platoons, a garrison and fog chips, for screenshots         // every unit lined up, for screenshots of the art
   bool economyDemo = false;     // scripted base building, for automated screenshots
@@ -479,6 +480,16 @@ class GameScene final : public pioneer::Scene {
   void runWorksDemo();
   void runFormationDemo();
   void runCoverDemo();
+  void runSightDemo();
+  // Lorries (9.26): riding infantry drawn as their army's lorries, one for every ten men.
+  static constexpr int kAboard = -2;
+  void updateLorries();
+  int selectionLorries() const;  // -1 no infantry of ours selected, 0 some set to walk, 1 riding when it pays
+  void toggleLorries();
+  int lorryOf(uint32_t e) const;  // the lorry type this man is drawn as, kAboard (not drawn), or -1 (on foot)
+  int lorryType(uint16_t manType);
+  std::unordered_map<uint32_t, int> lorries_;
+  std::vector<int> lorryOfType_;
   void runTownDemo();
   void runBench();
   pioneer::Vec2i galleryAt_{0, 0};
@@ -785,6 +796,12 @@ class GameScene final : public pioneer::Scene {
   void drawMission();
   void drawMissionMarkers(ImDrawList* dl);
   void drawRangeRings(ImDrawList* dl);
+  // With units of ours selected and the mouse on open ground: what they would see from there (9.25).
+  void drawSightFan(ImDrawList* dl);
+  std::vector<uint8_t> fanSeen_;
+  pioneer::Vec2i fanAt_{-1, -1};
+  int fanRadius_ = 0;
+  uint32_t fanTick_ = 0;
   void drawIce3D();  // river ice on the water (9.11)  // weapon range circles on the ground
   void drawMissionDebug();
   bool missionInputBlocked() const;
@@ -813,7 +830,9 @@ class GameScene final : public pioneer::Scene {
     float x0, y0, x1, y1;
     pioneer::Entity group;
     std::vector<pioneer::Entity> stack;  // a stack card: every group in it (9.3)
+    std::vector<pioneer::Entity> loose;  // units in no bound unit that the card stands for (9.27)
   };
+  std::vector<pioneer::Entity> cardUnitsAt(pioneer::Vec2f screenPx) const;  // every unit a click on a card selects
   std::vector<CardHit> cardHits_;  // unit cards drawn last frame, for clicks
   pioneer::Entity openStack_;        // the stack card opened by the mouse, and the area it covers open
   float openArea_[4] = {0, 0, 0, 0};

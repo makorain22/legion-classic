@@ -204,6 +204,12 @@ void pictogram(ImDrawList* dl, Picto p, ImVec2 c, float s, ImU32 col) {
       for (int i = 0; i < 4; ++i) dl->AddCircleFilled(P(-0.3f + i * 0.19f, 0.21f), 0.05f * s, col);
       break;
     }
+    case Picto::Lorry: {  // a lorry in profile: cab, covered bed, wheels (9.26)
+      dl->AddRect(P(-0.48f, -0.22f), P(0.16f, 0.2f), col, 0.06f * s, 0, t);
+      dl->AddRect(P(0.16f, -0.06f), P(0.46f, 0.2f), col, 0.08f * s, 0, t);
+      for (float x : {-0.3f, 0.02f, 0.32f}) dl->AddCircleFilled(P(x, 0.28f), 0.08f * s, col);
+      break;
+    }
     case Picto::Book: {
       dl->AddRect(P(-0.36f, -0.36f), P(0.36f, 0.4f), col, 0, 0, t);
       dl->AddLine(P(-0.22f, -0.36f), P(-0.22f, 0.4f), col, t);
@@ -525,5 +531,16 @@ void pushTheme() {
 }
 
 void popTheme() { ImGui::PopStyleColor(9); }
+
+void shadowText(ImDrawList* dl, ImVec2 pos, ImU32 col, const char* text, float size) {
+  const float fs = size > 0 ? size : ImGui::GetFontSize();
+  const int a = static_cast<int>((col >> IM_COL32_A_SHIFT) & 0xFF);
+  const ImU32 shade = IM_COL32(0, 0, 0, a * 3 / 4);
+  dl->AddText(ImGui::GetFont(), fs, ImVec2(pos.x + 1, pos.y + 1), shade, text);
+  dl->AddText(ImGui::GetFont(), fs, ImVec2(pos.x + 1, pos.y), shade, text);
+  dl->AddText(ImGui::GetFont(), fs, pos, col, text);
+}
+
+float layout() { return std::clamp(ImGui::GetFontSize() / 15.0f, 0.8f, 3.0f); }
 
 }  // namespace legion::ui

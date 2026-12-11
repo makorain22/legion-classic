@@ -55,6 +55,11 @@ void panel(ImDrawList* dl, ImVec2 a, ImVec2 b, bool inset = false, float roundin
 void rivets(ImDrawList* dl, ImVec2 a, ImVec2 b, float margin = 5.0f);
 // An engraved section title: a dark strip with the label and a brass rule.
 void sectionTitle(ImDrawList* dl, ImVec2 pos, float width, const char* label);
+// 9.27: text on the battlefield with a dark shadow under it, readable on snow, sand and bright fields.
+void shadowText(ImDrawList* dl, ImVec2 pos, ImU32 col, const char* text, float size = 0.0f);
+// 9.27: how much bigger than as designed (15 px text at 100 %) the interface is drawn now: the font size over 15.
+// Panels laid out in fixed pixels multiply their sizes by it, so they grow with the text.
+float layout();
 // A plate button. Returns true when clicked. `lit` = selected (brass),
 // `flash` = blinking green (something is ready).
 bool plateButton(const char* id, const char* label, ImVec2 size, bool lit = false, bool flash = false,
@@ -64,7 +69,7 @@ bool plateButton(const char* id, const char* label, ImVec2 size, bool lit = fals
 enum class Picto { Building, Defence, Infantry, Vehicle, Book, Sell, Deploy, Stance, Formation, Plane,
                    // The command bar (9.22, interface iteration 2).
                    Aggressive, Hold, HoldFire, Box, Line, Column, Wedge, Loose, Evacuate, Target, Retreat, Radio, Clock,
-                   Ability };
+                   Ability, Lorry };
 void pictogram(ImDrawList* dl, Picto p, ImVec2 centre, float size, ImU32 col);
 // A plate button with a pictogram: the icon beside the label, or the icon
 // alone (the label as a tooltip) when the button is too narrow for both.
