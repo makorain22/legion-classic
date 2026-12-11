@@ -193,7 +193,7 @@ void GameScene::drawMissionMarkers(ImDrawList* dl) {
         const ImVec2 ts = ImGui::CalcTextSize(label.c_str());
         const ImVec2 at = clear(ImVec2(c.x - ts.x * 0.5f - 6, c.y - 30), ImVec2(ts.x + 12, ts.y + 4));
         dl->AddRectFilled(at, ImVec2(at.x + ts.x + 12, at.y + ts.y + 4), IM_COL32(16, 14, 10, 190), 3);
-        dl->AddText(ImVec2(at.x + 6, at.y + 2), col, label.c_str());
+        ui::shadowText(dl, ImVec2(at.x + 6, at.y + 2), col, label.c_str());
       }
       dl->AddTriangleFilled(ImVec2(c.x, c.y - 4), ImVec2(c.x - 7, c.y - 14), ImVec2(c.x + 7, c.y - 14), col);
       return;
@@ -214,7 +214,7 @@ void GameScene::drawMissionMarkers(ImDrawList* dl) {
                                      std::clamp(p.y - dy * 18 - ts.y * 0.5f, 4.0f, vh - ts.y - 8)),
                               ImVec2(ts.x + 8, ts.y + 4));
       dl->AddRectFilled(at, ImVec2(at.x + ts.x + 8, at.y + ts.y + 4), IM_COL32(16, 14, 10, 170), 3);
-      dl->AddText(ImVec2(at.x + 4, at.y + 2), col, label.c_str());
+      ui::shadowText(dl, ImVec2(at.x + 4, at.y + 2), col, label.c_str());
     }
   };
   for (const Objective& o : sim_->objectives())

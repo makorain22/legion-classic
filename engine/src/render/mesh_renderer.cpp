@@ -388,6 +388,7 @@ void MeshRenderer::add(int mesh, const MeshInstance& in) {
             m.grain, in.pitch, in.roll, in.blend, in.tint, in.team};
   queue_.push_back(q);
   if (in.silhouette >> 24) {
+    actors_.push_back(queue_.size() - 1);  // drawn after the silhouettes (9.25)
     q.inst.tint = in.silhouette;
     silhouettes_.push_back(q);
   }
@@ -448,8 +449,24 @@ void MeshRenderer::drawBatches(const gl::Shader&, bool shadowPass) {
 
 void MeshRenderer::draw(const Camera& cam, const ShadowMap* shadow) {
   drawnInstances_ = drawnTriangles_ = 0;
+  silhouettesDone_ = false;
   if (queue_.empty()) return;
-  prepare();
+  // 9.25: with silhouettes, the scenery (ground cover, trees, buildings, wrecks) is drawn first, then the shapes of
+  // units hidden behind it, then the units themselves. A unit is never hidden by its own far side, its open fighting
+  // compartment or a man beside it: only by something that is not a unit.
+  std::vector<Queued> actors;
+  if (!silhouettes_.empty()) {
+    std::vector<uint8_t> isActor(queue_.size(), 0);
+    for (size_t i : actors_) isActor[i] = 1;
+    std::vector<Queued> scenery;
+    scenery.reserve(queue_.size());
+    actors.reserve(actors_.size());
+    for (size_t i = 0; i < queue_.size(); ++i) (isActor[i] ? actors : scenery).push_back(queue_[i]);
+    stage(scenery);
+    prepared_ = false;  // the instance buffer holds only part of the queue
+  } else {
+    prepare();
+  }
   glEnable(GL_DEPTH_TEST);
   glDepthFunc(GL_LESS);
   glDepthMask(GL_TRUE);
@@ -479,12 +496,28 @@ void MeshRenderer::draw(const Camera& cam, const ShadowMap* shadow) {
     glUniform1f(shader_.uniform("uShadowOn"), 0.0f);
   }
   drawBatches(shader_, false);
+  if (!actors.empty() || !silhouettes_.empty()) {
+    const size_t instances = drawnInstances_, triangles = drawnTriangles_;
+    drawSilhouettes(cam, kSilhouettePull);
+    silhouettesDone_ = true;
+    drawnInstances_ = instances;
+    drawnTriangles_ = triangles;
+    // Back to the lit shader for the units (its uniforms and textures are still set).
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LESS);
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+    glDisable(GL_CULL_FACE);
+    shader_.use();
+    stage(actors);
+    drawBatches(shader_, false);
+  }
   glEnable(GL_BLEND);
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 }
 
 void MeshRenderer::drawSilhouettes(const Camera& cam, float pull) {
-  if (silhouettes_.empty()) return;
+  if (silhouettes_.empty() || silhouettesDone_) return;  // 9.25: drawn inside draw(), between scenery and units
   stage(silhouettes_);
   prepared_ = false;  // the instance buffer now holds the silhouettes
   const size_t instances = drawnInstances_, triangles = drawnTriangles_;

@@ -187,7 +187,7 @@ TEST_CASE("a tree sniper stays hidden in the woods when he fires; an ordinary ri
     CAPTURE(who);
     Simulation sim(map, w.types, w.weapons, 6);
     const Entity s = spawn(sim, w.t(who), 1, tile(40, 40));  // deep in the jungle
-    spawn(sim, w.t("man"), 0, tile(45, 40));                  // in the open, in his range, beyond the reveal
+    spawn(sim, w.t("man"), 0, tile(44, 40));                  // at the jungle's edge, in his range, beyond the reveal
     bool seen = false;
     for (int i = 0; i < 120; ++i) {
       sim.tick();

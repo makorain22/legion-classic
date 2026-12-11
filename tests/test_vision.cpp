@@ -172,7 +172,7 @@ TEST_CASE("smoke blinds: nobody shoots through it, and it blows away") {
   CHECK((!sim.registry().alive(b) || sim.registry().get<CUnit>(b).health < health || !sim.registry().alive(a)));  // the fight is on again
 }
 
-TEST_CASE("woods hide nobody (9.22: the woodland rule is retired); the wood layer is still mapped") {
+TEST_CASE("woods thin sight (9.25), but hide nobody seen close (9.22: the woodland rule is retired)") {
   Rules R;
   Map map(64, 64, 100);
   // A wood of 12 x 12 tiles, a tree on every tile.
@@ -203,8 +203,21 @@ TEST_CASE("woods hide nobody (9.22: the woodland rule is retired); the wood laye
   CHECK(sim.vision().ground(20, 20) == 0);
   CHECK_FALSE(sim.concealed(deep.index));
   CHECK_FALSE(sim.concealed(tank.index));
+  // Six tiles off, five of them trees: a 7-tile look loses its last tiles in the wood (9.25).
+  CHECK_FALSE(sim.vision().visible(0, 35, 32));
+  CHECK_FALSE(sim.unitVisibleTo(0, deep.index));
+  // Closer in, among the trees: seen, trees or not.
+  Command edit;
+  edit.type = CommandType::Edit;
+  UnitEdit ue;
+  ue.unit = watcher;
+  ue.move = true;
+  ue.pos = tc(32, 32);
+  edit.edits.push_back(ue);
+  sim.queue(edit);
+  for (int i = 0; i < 8; ++i) sim.tick();
   CHECK(sim.vision().visible(0, 35, 32));
-  CHECK(sim.unitVisibleTo(0, deep.index));  // in sight is in sight, trees or not
+  CHECK(sim.unitVisibleTo(0, deep.index));
   CHECK(sim.unitVisibleTo(0, tank.index));
 }
 

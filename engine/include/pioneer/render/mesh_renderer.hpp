@@ -59,6 +59,8 @@ class MeshRenderer {
   void clear() {
     queue_.clear();
     silhouettes_.clear();
+    actors_.clear();
+    silhouettesDone_ = false;
   }
   // Far-off models are drawn from coarser meshes: after setView, add() picks
   // the detail by how many pixels a voxel covers there.
@@ -86,8 +88,9 @@ class MeshRenderer {
   void draw(const Camera& cam, const ShadowMap* shadow);
   // The queued models into a depth-only target (the sun's shadow map).
   void drawDepth(const Mat4& viewProj);
-  // After everything that can hide them is drawn (draw(), water too): the models queued with a silhouette colour,
-  // flat, wherever something stands in front of them by more than `pull` tiles (9.22). Depth writes off.
+  // The models queued with a silhouette colour, flat, wherever something that is not one of them stands in front by
+  // more than `pull` tiles (9.22). Since 9.25 draw() does this itself, between the scenery and the units, and a later
+  // call does nothing.
   void drawSilhouettes(const Camera& cam, float pull = 0.35f);
 
   size_t meshCount() const { return meshes_.size(); }
@@ -129,6 +132,9 @@ class MeshRenderer {
   std::vector<VoxelSourcePtr> keepAlive_;
   std::vector<Queued> queue_;
   std::vector<Queued> silhouettes_;  // the same models again, tint = silhouette colour
+  std::vector<size_t> actors_;       // indices into queue_ of the models with a silhouette (units)
+  bool silhouettesDone_ = false;
+  static constexpr float kSilhouettePull = 0.35f;
   std::vector<GpuInstance> staged_;
   std::vector<std::pair<int, std::pair<size_t, size_t>>> batches_;  // mesh, first instance, count
   bool prepared_ = false;

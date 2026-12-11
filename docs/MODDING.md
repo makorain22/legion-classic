@@ -480,6 +480,8 @@ computer player builds those by role and model.
 | `"spiderHole": {"reveal": tiles, "tunnel": tiles}` | a fortification with `garrison` | A hidden position (9.18): the enemy sees neither it nor the men in it until one of his units comes within `reveal` tiles (up to 8), a scout sees it, or the men open fire (and for six seconds after). Holes of one side within `tunnel` tiles (up to 40) of each other are joined: men in one ordered to occupy another go underground and come up there, unable to fire for the time the crawl takes. Make it a trench piece (`"category": "fortification"`, `cover`, `garrison`, `"targetable": false`) to have the men sit in it. |
 | `"locomotor": "amphibious"` | a unit | Tracks on land, and swims in water of any depth (9.18): amphibious tractors. What stops tracks stops it. |
 | `"garrison": men` | a unit | A transport (9.18): infantry board it (an `Occupy` order on it), ride inside, and get out (`Unload`) only where there is dry ground beside it. Knocked out ashore, the men bail out at half health; sunk at sea, they are lost. |
+| `"sightHeight": tiles` | a structure | Line of sight (9.25): how high it stands above the ground, for what it hides behind it (0 to 8). Left out: houses and halls 1.5, pillboxes 0.6, gun pits 0.3, bunkers 0.45, trenches, wire, mines, spider holes and bridges 0. Churches and water towers have 3, ruins 0.8. |
+| `"arc": true` | a weapon | Fired high on an arc (9.25): indirect at any range (needs no line of fire, only a friendly eye on the target, else fires at its chip, wider), drawn as a shell in flight with a whistle before it lands. Howitzers, mortars, rocket artillery. |
 | `"mine": {"weapon": id, "against": "infantry" \| "vehicles" \| "any"}` | a fortification | A minefield: unseen by the enemy, goes off under the first enemy of that kind (then is gone); enemy engineers (`repair` > 0) lift it. Give it `"blocks": []`, `"autoTarget": false`, `"targetable": false`. |
 
 Indirect fire (shells reaching 12 tiles or more) gives the gun away to the
@@ -715,3 +717,14 @@ of the rules.
 instead of 10, makes rifles a little more accurate, and adds a **Veteran
 Grenadier** that the barracks trains once you have a watchtower. Its whole
 rules folder is two short files. Enable it in the Mods page to try it.
+
+## Line of sight, artillery and infantry (0.9.14-0.9.16, Milestones 9.25-9.27)
+
+- Sight and fire are cast over each tile's ground plus whatever stands on it (`sightHeight`, wrecks, rubble); woods
+  cost a tile of reach each, smoke stops it. Garrisons see from their building's roof.
+- Infantry foot speeds in `units.json` were raised by half in 9.26 (riflemen 10 to 15): a mod's own infantry will
+  look slow beside them until it does the same.
+- Lorries for riding infantry are the army's supply lorry: the first wheeled unit of the faction with a `capacity`.
+  An army without one shows its men as they are, riding.
+- Roads: tiles that are mostly road get `TileInfo::road` and move wheels at 130 %, men and tracks at 110 %.
+- Portraits for the unit panel: `art/portraits/<unit id>.png` in `content/` or a mod (list: `docs/PORTRAITS.md`).

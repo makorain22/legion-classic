@@ -1,5 +1,66 @@
 # Changelog
 
+## 0.9.16 (Milestone 9.27: cards, unit panel and readability)
+
+- **Every unit has a card.** Cards used to float only over bound units (fireteams, platoons, battle groups), so
+  anything the computer had not bound - a lone tank, a gun, a sniper, a small detachment - had none. Now units in
+  no bound unit get a card too: one per kind and side for those standing together. Clicking it selects them.
+- **The unit panel is bigger and clearer**, and has room for a **portrait**: until real art is drawn it shows the
+  unit's own model lit on a dark backdrop; a PNG at `content/art/portraits/<unit id>.png` (256 x 320) takes its
+  place. `docs/PORTRAITS.md` lists every portrait wanted: unit id, name, army, kind and file. The panel's lines:
+  name, kind and its unit; health as a thick bar with the numbers on it; stance and cover; riding or on foot;
+  pinned, prone or under fire; experience; every weapon with its reach.
+- **Bigger text everywhere** (17 px at 100 %, was 15), and the **interface size** setting now runs from 100 to
+  200 %. The battle panels (supplies, minimap, production, selection, command bar) grow with the text instead of
+  clipping it. Text on the battlefield (cards, labels, garrison counts, mission markers) has a dark shadow under it.
+
+## 0.9.15 (Milestone 9.26: infantry that fight like infantry)
+
+- **Men on foot are half as fast again.**
+- **No more drill-square lines.** Men keep three to six metres apart, each a little off his mark. A body of men
+  left in the plain block shape picks its own: a **file along a road**, a **wedge** (a squad) or a **loose line**
+  (more) across the open. A shape you choose is kept. At the end of a march each man takes the nearest cover by
+  his place: a wall, a crater, a wreck, the edge of a wood.
+- **Fire and movement.** On contact men close in from cover to cover. When the fight drags on they press forward
+  by **bounding overwatch**: one team lies where it is and keeps the enemy's heads down while the other runs to
+  the next cover, then they swap, every four seconds.
+- **Machine guns.** Squads don't walk into one: with a neighbour at the same gun, one squad pins it while the
+  other works round its flank; on its own a squad goes round itself.
+- **Lorries.** Lorries are how infantry look on a long march, not units: men sent twenty tiles or more with no
+  enemy near climb aboard (one lorry for every ten men, the army's own: Opel Blitz, ZIS-5, Bedford, GMC, Isuzu,
+  Laffly...), go about **three times as fast**, quicker still on roads, and get down near the enemy, when shot at,
+  after a recent fight or near the end of the march. A lorry is never bought and never destroyed on its own: hits
+  hurt the men as usual and put them on their feet at once. Riding men don't fire. The new **Lorries / On foot**
+  order (U) keeps a unit walking or lets it ride again. The computer's infantry ride the same way.
+- **Roads are quicker** than the open field: wheels 130 %, men and tracks 110 % (fords and slopes still slow them).
+  Route finding prefers them.
+
+## 0.9.14 (Milestone 9.25: sight, cover and artillery)
+
+- **Line of sight, always.** Houses, halls, churches, bunkers, wrecks, rubble, hills and smoke hide what lies behind
+  them; woods thin sight as it passes through them (each wooded tile costs a tile of reach). An enemy behind a
+  building is a chip, not a man. Men holding a building see from its roof, so a church tower looks over the
+  village; high ground sees over low. (The skirmish option "Hills hide" is gone: it is always so. The console's
+  `sim.vision los 0` turns it off for testing.)
+- **Line of fire.** A unit only shoots what it has a clear line to: not through a house, a hulk, a heap of rubble,
+  smoke or more than two tiles of wood. Told to attack something it can't hit from where it stands, it steps to a
+  spot with a clear shot nearby, or closes in.
+- **Artillery fires real shells.** Howitzers, mortars, self-propelled guns, gun pits and rocket artillery fire on an
+  arc: the shell is drawn in flight (rockets with a smoke trail), slow enough to follow, longer the farther it
+  goes. It lands at the aimed point with scatter and hits everything in the blast - friend, foe, buildings - not
+  a chosen man; a target that moves off in time is missed, so gunners lead a moving target. A whistle comes before
+  it lands, and a crater after. Guns on an arc need no line of fire, only someone of their side to see the target;
+  failing that they fire at where they hear it (its chip, within twice the sight of one of their units), wider.
+  They won't drop a shell where their own men stand. **Ranges up 40 %** for these guns.
+- **Buildings knocked down leave rubble**: cover for men, and it hides a little.
+- **The see-through shape of hidden units** showed on units standing in the open (seen on the M7 Priest; all units
+  had it): it showed parts of a model hidden by the model itself. Now the shape shows only where a building, a tree,
+  a hill or another object hides the unit.
+- New setting **Sight from the cursor**: with units selected, the ground they would see from the spot under the
+  mouse is lit faintly and what would be hidden from them is shaded.
+- Data: `"sightHeight"` (tiles) on structures; `"arc": true` on weapons. See MODDING.md.
+- `--sight-demo`: a house hiding a squad, an M7 Priest shelling a point far off, a rocket truck's trails, the sight fan.
+
 ## 0.9.13 (Milestone 9.24: set pieces)
 
 - **Civilians.** A mission can have people living in it: townsfolk and farm

@@ -9,6 +9,7 @@
 
 #include "editor.hpp"
 #include "game_scene.hpp"
+#include "ui_style.hpp"
 #include "pioneer/core/rng.hpp"
 
 using namespace pioneer;
@@ -184,6 +185,7 @@ void GameScene::drawWorldOverlays() {
   } popClip{dl};
   drawMissionMarkers(dl);  // a mission's goals and warnings on the ground (9.9)
   drawRangeRings(dl);      // weapon range circles (13 Nov)
+  drawSightFan(dl);        // what the selection would see from under the mouse (9.25)
 
   // --- Placement grid ----------------------------------------------------------
   // While placing a building, the tiles around the cursor are outlined, so
@@ -218,7 +220,7 @@ void GameScene::drawWorldOverlays() {
     const ImVec2 ts = ImGui::CalcTextSize(label);
     const ImVec2 at(c.x, c.y - 26);
     dl->AddRectFilled(ImVec2(at.x - ts.x / 2 - 5, at.y - ts.y / 2 - 2), ImVec2(at.x + ts.x / 2 + 5, at.y + ts.y / 2 + 2), IM_COL32(20, 20, 16, 190), 3);
-    dl->AddText(ImVec2(at.x - ts.x / 2, at.y - ts.y / 2), imcol(rgba8(214, 196, 120), 0.95f), label);
+    ui::shadowText(dl, ImVec2(at.x - ts.x / 2, at.y - ts.y / 2), imcol(rgba8(214, 196, 120), 0.95f), label);
     const Simulation::PointState& st = sim_->pointState(i);
     const bool seen = !fog || sim_->vision().visible(player_, sp.x, sp.y);
     if (st.side == 0xFF || st.progress == 0 || !seen) continue;
@@ -254,7 +256,7 @@ void GameScene::drawWorldOverlays() {
     const ImVec2 ts = ImGui::CalcTextSize(txt);
     const ImVec2 at(c.x - ts.x / 2 - 4, c.y - 46 * zoom - ts.y);
     dl->AddRectFilled(at, ImVec2(at.x + ts.x + 8, at.y + ts.y + 2), darker(teamColor(owner), 0.45f, 0.85f), 3);
-    dl->AddText(ImVec2(at.x + 4, at.y + 1), IM_COL32(240, 232, 205, 255), txt);
+    ui::shadowText(dl, ImVec2(at.x + 4, at.y + 1), IM_COL32(240, 232, 205, 255), txt);
   }
 
   // --- Unit cards over bound units -------------------------------------------------------
@@ -274,6 +276,7 @@ void GameScene::drawWorldOverlays() {
       uint8_t owner;
       bool mine, selected, vehicles;
       int strength, hp, hpMax;
+      std::vector<Entity> loose;  // 9.27: a card for units in no bound unit (them, not a group)
     };
     std::vector<Card> cards;
     for (uint32_t gi : reg.pool<CGroup>().entities()) {
@@ -304,7 +307,63 @@ void GameScene::drawWorldOverlays() {
       const float scale = (g.echelon >= Echelon::Company ? 1.45f : g.echelon >= Echelon::Platoon ? 1.3f
                            : g.echelon == Echelon::Squad ? 1.15f : 1.0f) * std::clamp(zoom, 0.8f, 1.4f);
       cards.push_back({reg.handle(gi), c, scale, groupName(g), groupSymbol(g), g.echelon, g.owner, mine, selected,
-                       g.vehicles, static_cast<int>(g.members.size()), hp, hpMax});
+                       g.vehicles, static_cast<int>(g.members.size()), hp, hpMax, {}});
+    }
+    // 9.27: every unit gets a card, not only bound ones. Units in no bound unit - a lone tank, a gun, a sniper, the
+    // computer's small detachments - get one per kind and side for those standing together (within four tiles).
+    {
+      struct Loose {
+        uint8_t owner;
+        uint16_t type;
+        int32_t x, y;
+        std::vector<Entity> units;
+      };
+      std::vector<Loose> clusters;
+      for (uint32_t e : reg.pool<CUnit>().entities()) {
+        const CUnit& u = reg.pool<CUnit>().get(e);
+        if (u.health <= 0 || u.owner >= MAX_PLAYERS) continue;
+        const UnitTypeDef& d = types_.get(u.type);
+        if (d.isStructure() || d.speed <= 0 || sim_->groupOf(reg.handle(e))) continue;  // bound units have their own card
+        if (const CScripted* sc = reg.pool<CScripted>().tryGet(e); sc && (sc->flags & kScriptCivilian)) continue;
+        if (reg.pool<CGarrisoned>().has(e) && !sim_->inTrench(reg.handle(e))) continue;
+        if (lorryOf(e) == kAboard) continue;
+        const bool mine = sim_->allied(u.owner, player_);
+        if (!mine && !settings_.showEnemyCards) continue;
+        if (fog && !mine && !sim_->unitVisibleTo(player_, e)) continue;
+        const CPosition& p = reg.pool<CPosition>().get(e);
+        Loose* into = nullptr;
+        for (Loose& c : clusters)
+          if (c.owner == u.owner && c.type == u.type && distance(c.x - p.x, c.y - p.y) <= 4u * LEPTONS_PER_TILE) {
+            into = &c;
+            break;
+          }
+        if (!into) {
+          clusters.push_back({u.owner, u.type, p.x, p.y, {}});
+          into = &clusters.back();
+        }
+        into->units.push_back(reg.handle(e));
+      }
+      for (Loose& c : clusters) {
+        const UnitTypeDef& d = types_.get(c.type);
+        float sx = 0, minY = 1e9f;
+        int hp = 0, hpMax = 0;
+        bool selected = false;
+        for (Entity m : c.units) {
+          const Vec2f sc = unitScreenWorld(m.index);
+          sx += sc.x;
+          minY = std::min(minY, sc.y);
+          hp += std::max(0, reg.get<CUnit>(m).health);
+          hpMax += d.maxHealth;
+          selected = selected || std::find(selection_.begin(), selection_.end(), m) != selection_.end();
+        }
+        const ImVec2 top = toScreen({sx / c.units.size(), minY});
+        const ImVec2 at(top.x, top.y - (d.infantry() ? 30 : 40) * zoom - 16);
+        if (!onScreen(at)) continue;
+        const bool mine = sim_->allied(c.owner, player_);
+        std::string sym = d.nato.empty() ? (d.infantry() ? "infantry" : "armour") : d.nato;
+        cards.push_back({c.units.front(), at, std::clamp(zoom, 0.8f, 1.4f) * 0.95f, d.name, sym, Echelon::None, c.owner, mine,
+                         selected, !d.infantry(), static_cast<int>(c.units.size()), hp, hpMax, c.units});
+      }
     }
     const float fs = ImGui::GetFontSize();
     // One plate: symbol, two lines of text and a health bar.
@@ -328,9 +387,9 @@ void GameScene::drawWorldOverlays() {
                   selected ? 2.0f : 1.0f);
       drawNatoSymbol(dl, ImVec2(a.x + 8 + symW * 0.5f, cy), scale * 0.95f, symbol, e, tc, alpha, !mine);
       const float tx = a.x + symW + 12;
-      dl->AddText(ImVec2(tx, a.y + 2), selected ? IM_COL32(255, 236, 160, 255) : IM_COL32(232, 226, 205, static_cast<int>(240 * alpha)),
-                  line1.c_str());
-      dl->AddText(ImVec2(tx, a.y + 3 + fs), IM_COL32(180, 172, 150, static_cast<int>(230 * alpha)), line2.c_str());
+      ui::shadowText(dl, ImVec2(tx, a.y + 2), selected ? IM_COL32(255, 236, 160, 255) : IM_COL32(232, 226, 205, static_cast<int>(240 * alpha)),
+                     line1.c_str());
+      ui::shadowText(dl, ImVec2(tx, a.y + 3 + fs), IM_COL32(196, 188, 164, static_cast<int>(235 * alpha)), line2.c_str());
       const float bx = tx + ImGui::CalcTextSize(line2.c_str()).x + 6, bw = b.x - bx - 6, by = a.y + 3 + fs + fs * 0.35f;
       dl->AddRectFilled(ImVec2(bx, by), ImVec2(bx + bw, by + 4), IM_COL32(10, 10, 8, 230));
       dl->AddRectFilled(ImVec2(bx, by), ImVec2(bx + bw * frac, by + 4),
@@ -362,7 +421,7 @@ void GameScene::drawWorldOverlays() {
         const Card& c = cards[static_cast<size_t>(st[0])];
         const auto [a, b] = plate(c.anchor, c.scale, c.name, std::to_string(c.strength), c.symbol, c.echelon, c.owner, c.mine,
                                   c.selected, c.hpMax > 0 ? static_cast<float>(c.hp) / c.hpMax : 0.0f, c.selected ? 1.0f : 0.88f, 0);
-        cardHits_.push_back({a.x, a.y, b.x, b.y, c.group, {}});
+        cardHits_.push_back({a.x, a.y, b.x, b.y, c.group, {}, c.loose});
         continue;
       }
       // The biggest unit on top; the stack stands where they all are.
@@ -373,7 +432,7 @@ void GameScene::drawWorldOverlays() {
       ImVec2 at(0, 0);
       int strength = 0, hp = 0, hpMax = 0;
       bool selected = false;
-      std::vector<Entity> groups;
+      std::vector<Entity> groups, loose;
       for (int i : st) {
         const Card& c = cards[static_cast<size_t>(i)];
         at.x += c.anchor.x / st.size();
@@ -382,7 +441,8 @@ void GameScene::drawWorldOverlays() {
         hp += c.hp;
         hpMax += c.hpMax;
         selected = selected || c.selected;
-        groups.push_back(c.group);
+        if (c.loose.empty()) groups.push_back(c.group);
+        else loose.insert(loose.end(), c.loose.begin(), c.loose.end());
       }
       const Card& top = cards[static_cast<size_t>(st[0])];
       char line1[48], line2[24];
@@ -394,7 +454,7 @@ void GameScene::drawWorldOverlays() {
       const bool hover = (mouse.x >= a.x && mouse.x <= b.x + 4 && mouse.y >= a.y - 8 && mouse.y <= b.y) ||
                          (openStack_ == top.group && mouse.x >= openArea_[0] && mouse.x <= openArea_[2] &&
                           mouse.y >= openArea_[1] && mouse.y <= openArea_[3]);
-      cardHits_.push_back({a.x, a.y, b.x, b.y, top.group, groups});
+      cardHits_.push_back({a.x, a.y, b.x, b.y, top.group, groups, loose});
       if (openStack_ == top.group && !hover) openStack_ = kNullEntity;
       if (!selected && !hover) continue;
       float area[4] = {a.x, a.y, b.x + 4, b.y};
@@ -407,7 +467,7 @@ void GameScene::drawWorldOverlays() {
         const ImVec2 cc(at.x, y - h * 0.5f);
         const auto [ca, cb] = plate(cc, 0.9f, c.name, std::to_string(c.strength), c.symbol, c.echelon, c.owner, c.mine, c.selected,
                                     c.hpMax > 0 ? static_cast<float>(c.hp) / c.hpMax : 0.0f, 0.97f, 0);
-        cardHits_.push_back({ca.x, ca.y, cb.x, cb.y, c.group, {}});
+        cardHits_.push_back({ca.x, ca.y, cb.x, cb.y, c.group, {}, c.loose});
         area[0] = std::min(area[0], ca.x);
         area[1] = std::min(area[1], ca.y);
         area[2] = std::max(area[2], cb.x);
@@ -420,7 +480,7 @@ void GameScene::drawWorldOverlays() {
       if (st.size() > kShow) {
         char more[32];
         std::snprintf(more, sizeof more, "+%zu more", st.size() - kShow);
-        dl->AddText(ImVec2(at.x - ImGui::CalcTextSize(more).x / 2, y - fs - 2), IM_COL32(232, 226, 205, 230), more);
+        ui::shadowText(dl, ImVec2(at.x - ImGui::CalcTextSize(more).x / 2, y - fs - 2), IM_COL32(232, 226, 205, 230), more);
       }
     }
   }

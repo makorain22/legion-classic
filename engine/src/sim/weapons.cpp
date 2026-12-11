@@ -66,6 +66,7 @@ bool WeaponRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
       d.smoke = std::clamp(w.value("smoke", 0), 0, 600);
       d.flame = w.value("flame", false);
       d.expend = w.value("expend", false);
+      d.arc = w.value("arc", false);
       d.burst = std::max(1, w.value("burst", 1));
       if (w.contains("burstSpread")) d.burstSpread = tilesToLeptons(w["burstSpread"]);
       const std::string wh = w.at("warhead").get<std::string>();

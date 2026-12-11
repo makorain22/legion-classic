@@ -112,8 +112,9 @@ TEST_CASE("group move gives every unit its own formation slot") {
   for (Entity e : move.units) {
     const auto& p = sim.registry().get<CPosition>(e);
     spots.emplace_back(p.x, p.y);
-    CHECK(std::abs(p.x - 8000) < 1000);
-    CHECK(std::abs(p.y - 8000) < 1000);
+    // (9.26: men stand four metres apart, each a little off his mark: a wider body.)
+    CHECK(std::abs(p.x - 8000) < 1500);
+    CHECK(std::abs(p.y - 8000) < 1500);
   }
   std::sort(spots.begin(), spots.end());
   CHECK(std::adjacent_find(spots.begin(), spots.end()) == spots.end());

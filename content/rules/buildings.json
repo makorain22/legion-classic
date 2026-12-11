@@ -617,6 +617,7 @@
     },
     {
       "id": "neutral_cottage_bombed",
+      "sightHeight": 1,
       "faction": "neutral",
       "armor": "structure",
       "name": "Bombed Cottage",
@@ -633,6 +634,7 @@
     },
     {
       "id": "neutral_townhouse",
+      "sightHeight": 2,
       "faction": "neutral",
       "armor": "structure",
       "name": "Town House",
@@ -649,6 +651,7 @@
     },
     {
       "id": "neutral_church",
+      "sightHeight": 3,
       "faction": "neutral",
       "armor": "structure",
       "name": "Church",
@@ -665,6 +668,7 @@
     },
     {
       "id": "neutral_ruin",
+      "sightHeight": 0.8,
       "faction": "neutral",
       "armor": "structure",
       "name": "Ruined House",
@@ -829,6 +833,7 @@
     },
     {
       "id": "neutral_shed",
+      "sightHeight": 0.8,
       "faction": "neutral",
       "armor": "structure",
       "name": "Shed",
@@ -861,6 +866,7 @@
     },
     {
       "id": "neutral_warehouse",
+      "sightHeight": 2,
       "faction": "neutral",
       "armor": "structure",
       "name": "Warehouse",
@@ -877,6 +883,7 @@
     },
     {
       "id": "neutral_well",
+      "sightHeight": 0,
       "faction": "neutral",
       "armor": "structure",
       "name": "Well",
@@ -892,6 +899,7 @@
     },
     {
       "id": "neutral_water_tower",
+      "sightHeight": 3,
       "faction": "neutral",
       "armor": "structure",
       "name": "Water Tower",
@@ -909,6 +917,7 @@
     },
     {
       "id": "neutral_station",
+      "sightHeight": 2,
       "faction": "neutral",
       "armor": "structure",
       "name": "Railway Station",
@@ -941,6 +950,7 @@
     },
     {
       "id": "neutral_school",
+      "sightHeight": 2,
       "faction": "neutral",
       "armor": "structure",
       "name": "Schoolhouse",
@@ -1005,6 +1015,7 @@
     },
     {
       "id": "neutral_apartment",
+      "sightHeight": 2.5,
       "faction": "neutral",
       "armor": "structure",
       "name": "Apartment Block",
@@ -1021,6 +1032,7 @@
     },
     {
       "id": "neutral_factory",
+      "sightHeight": 2,
       "faction": "neutral",
       "armor": "structure",
       "name": "Factory",
@@ -1056,6 +1068,7 @@
     },
     {
       "id": "neutral_terrace",
+      "sightHeight": 2,
       "faction": "neutral",
       "armor": "structure",
       "name": "Terraced Row",
@@ -1072,6 +1085,7 @@
     },
     {
       "id": "neutral_manor",
+      "sightHeight": 2,
       "faction": "neutral",
       "armor": "structure",
       "name": "Manor House",
@@ -1088,6 +1102,7 @@
     },
     {
       "id": "neutral_town_hall",
+      "sightHeight": 2.5,
       "faction": "neutral",
       "armor": "structure",
       "name": "Town Hall",
@@ -1105,6 +1120,7 @@
     },
     {
       "id": "neutral_onion_church",
+      "sightHeight": 3,
       "faction": "neutral",
       "armor": "structure",
       "name": "Village Church",
@@ -1122,6 +1138,7 @@
     },
     {
       "id": "neutral_grain_silo",
+      "sightHeight": 2.5,
       "faction": "neutral",
       "armor": "structure",
       "name": "Grain Silo",
@@ -1139,6 +1156,7 @@
     },
     {
       "id": "neutral_windmill",
+      "sightHeight": 2.5,
       "faction": "neutral",
       "armor": "structure",
       "name": "Windmill",
@@ -1156,6 +1174,7 @@
     },
     {
       "id": "neutral_market",
+      "sightHeight": 0.5,
       "faction": "neutral",
       "armor": "structure",
       "name": "Market Stalls",
@@ -1172,6 +1191,7 @@
     },
     {
       "id": "neutral_villa",
+      "sightHeight": 2,
       "faction": "neutral",
       "armor": "structure",
       "name": "Courtyard Villa",
@@ -1188,6 +1208,7 @@
     },
     {
       "id": "neutral_stilt_hut",
+      "sightHeight": 1.2,
       "faction": "neutral",
       "armor": "structure",
       "name": "Stilt House",

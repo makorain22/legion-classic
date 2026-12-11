@@ -48,7 +48,9 @@ struct CUnit {
 enum class Posture : uint8_t { Standing = 0, Crouched, Prone, Pinned, HandsUp, Cowering, Count };
 struct CCondition {
   // kGunFlash (9.15): `revealedTick` was a shot of indirect fire, which shows the gun to every enemy for a while.
-  enum : uint8_t { kHidden = 1, kAmbush = 2, kRouting = 4, kSurrendered = 8, kGunFlash = 16 };
+  // 32 is the ambush volley (condition.cpp). kMounted (9.26): riding in its unit's lorries; kStayOnFoot: its side
+  // told it to keep walking.
+  enum : uint8_t { kHidden = 1, kAmbush = 2, kRouting = 4, kSurrendered = 8, kGunFlash = 16, kMounted = 64, kStayOnFoot = 128 };
   uint16_t suppression = 0;  // 0 calm .. 1000 pinned
   uint16_t morale = 1000;    // 1000 steady .. 0 broken
   Posture posture = Posture::Standing;

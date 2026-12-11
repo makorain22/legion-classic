@@ -108,6 +108,10 @@ struct UnitTypeDef {
   // stops, fires only deployed, and packs up for this many before it moves.
   int32_t deployTicks = 0, packTicks = 0;
   bool towed() const { return deployTicks > 0; }
+  // Line of sight (9.25): how high a structure stands above the ground, in height units (64 a tile), for what it
+  // hides behind it ("sightHeight" in tiles). Set by kind when the data leaves it out: houses 1.5 tiles, gun pits and
+  // bunkers low, trenches, wire, mines and bridges nothing. Units: 0.
+  int32_t sightHeight = 0;
   bool hiddenWork() const { return revealRadius > 0; }
   // A transport (9.18): a vehicle with room for infantry ("garrison" on a unit): men board it, ride and get out.
   bool transport() const { return garrison > 0 && !isStructure(); }

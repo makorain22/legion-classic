@@ -1,5 +1,6 @@
 // Pioneer Engine - orders, path following, collision and vision.
 #include <algorithm>
+#include <tuple>
 
 #include "pioneer/core/jobs.hpp"
 #include "pioneer/sim/simulation.hpp"
@@ -138,9 +139,16 @@ void Simulation::stepOrders() {
         const CPosition& tp = reg_.get<CPosition>(o.target);
         const int32_t d = effectiveDistance(distance(tp.x - p.x, tp.y - p.y), o.target.index);
         if (def.speed <= 0 || reg_.pool<CGarrisoned>().has(ei)) break;  // emplacements and men inside fire from where they are
-        if (d <= maxRange(def) && unitVisibleTo(u.owner, o.target.index)) {
+        if (d <= maxRange(def) && unitVisibleTo(u.owner, o.target.index) && canEngage(ei, o.target.index)) {
           m.active = false;  // in range: stand and fire
           m.request = 0;
+        } else if (d <= maxRange(def) && unitVisibleTo(u.owner, o.target.index)) {
+          // In range but something is in the way (9.25): step to a spot with a clear shot, else close in.
+          if ((!m.active && !m.request) || (tick_ + ei) % kChaseReplanTicks == 0) {
+            o.chasedAt = {tp.x, tp.y};
+            const Vec2i spot = firingSpot(ei, o.target.index);
+            requestPath(e, spot.x >= 0 ? spot : o.chasedAt);
+          }
         } else if ((!m.active && !m.request) ||
                    ((tick_ + ei) % kChaseReplanTicks == 0 && distance(tp.x - o.chasedAt.x, tp.y - o.chasedAt.y) > 512)) {
           o.chasedAt = {tp.x, tp.y};
@@ -275,8 +283,7 @@ void Simulation::stepMovement() {
         if (under == 0) return;
         under = under * abilitySpeedPercent(ei) / 100;  // sprinting, charging
         const int32_t speed = std::max<int32_t>(
-            1, def.speed * map_.speedPercent(pos.x >> LEPTON_SHIFT, pos.y >> LEPTON_SHIFT, def.locomotor) / 100 *
-                   (reverse ? kReverseSpeed : 100) / 100 * under / 100);
+            1, moveSpeed(ei, def, pos.x >> LEPTON_SHIFT, pos.y >> LEPTON_SHIFT) * (reverse ? kReverseSpeed : 100) / 100 * under / 100);
         auto arrive = [&]() {
           pos.x = wp.x;
           pos.y = wp.y;
@@ -621,14 +628,7 @@ CCondition& Simulation::conditionOf(Entity e) {
 void Simulation::stepVision() {
   rebuildGround();
   const bool rays = visionRules_.lineOfSight() || vision_.anySmoke();
-  if (visionRules_.lineOfSight() && heightsRevision_ != map_.revision()) {
-    heightsRevision_ = map_.revision();
-    const int W = map_.width(), H = map_.height();
-    tileHeights_.resize(static_cast<size_t>(W) * H);
-    for (int y = 0; y < H; ++y)
-      for (int x = 0; x < W; ++x)
-        tileHeights_[static_cast<size_t>(y) * W + x] = map_.heightAt(x * LEPTONS_PER_TILE + 128, y * LEPTONS_PER_TILE + 128);
-  }
+  if (visionRules_.lineOfSight()) rebuildSight();  // the ground and what stands on it (sight.cpp, 9.25)
   vision_.begin();
   // Allies share what they see (see below).
   // Areas a scenario has revealed stay visible.
@@ -648,7 +648,7 @@ void Simulation::stepVision() {
   int32_t sightNow = visionRules_.sightPercent;
   const int32_t dark = visionRules_.weatherSight() ? weatherSightPercent() : 100;
   if (visionRules_.weatherSight()) sightNow = std::max(10, sightNow * dark / 100);
-  reg_.each<CUnit, CPosition>([&](uint32_t, CUnit& u, CPosition& p) {
+  reg_.each<CUnit, CPosition>([&](uint32_t ei, CUnit& u, CPosition& p) {
     if (u.owner >= MAX_PLAYERS) return;  // neutral: nobody sees through civilians' eyes
     const UnitTypeDef& def = types_.get(u.type);
     int r = def.sight >> LEPTON_SHIFT;
@@ -661,24 +661,57 @@ void Simulation::stepVision() {
       r = std::max(1, r * percent / 100);
     }
     vision_.prepare(r);
-    visionStamps_.push_back({static_cast<int16_t>(p.x >> LEPTON_SHIFT), static_cast<int16_t>(p.y >> LEPTON_SHIFT),
-                             static_cast<int16_t>(r), u.owner, static_cast<uint8_t>(def.scout ? 1 : 0)});
+    VisionStamp st{static_cast<int16_t>(p.x >> LEPTON_SHIFT), static_cast<int16_t>(p.y >> LEPTON_SHIFT),
+                   static_cast<int16_t>(r), u.owner, static_cast<uint8_t>(def.scout ? 1 : 0)};
+    st.eye = visionRules_.lineOfSight() ? eyeOf(ei) : 0;  // garrisons and high ground see over (9.25)
+    if (const CGarrisoned* g = reg_.pool<CGarrisoned>().tryGet(ei); g && reg_.alive(g->building))
+      if (const CStructure* bs = reg_.pool<CStructure>().tryGet(g->building.index))
+        st.skip = static_cast<int16_t>((std::max(bs->w, bs->h) + 1) / 2);  // from the edge of its roof
+    visionStamps_.push_back(st);
   });
+  // The same eye on the same tile sees the same: a squad's men standing together are cast once.
+  std::sort(visionStamps_.begin(), visionStamps_.end(), [&](const VisionStamp& a, const VisionStamp& b) {
+    const uint8_t ta = team_[a.owner], tb = team_[b.owner];
+    return std::tie(ta, a.y, a.x, a.r, a.eye, a.scout, a.skip) < std::tie(tb, b.y, b.x, b.r, b.eye, b.scout, b.skip);
+  });
+  visionStamps_.erase(std::unique(visionStamps_.begin(), visionStamps_.end(),
+                                  [&](const VisionStamp& a, const VisionStamp& b) {
+                                    return team_[a.owner] == team_[b.owner] && a.x == b.x && a.y == b.y && a.r == b.r &&
+                                           a.eye == b.eye && a.scout == b.scout && a.skip == b.skip;
+                                  }),
+                      visionStamps_.end());
+  // Each team's sight is cast once, into the grid of its first player; its other players are given the same
+  // (9.25). Each job writes only its own team's lead grid, so the result does not depend on the threads.
+  std::array<int, MAX_PLAYERS> lead{};
+  for (int p = 0; p < MAX_PLAYERS; ++p) {
+    lead[static_cast<size_t>(p)] = p;
+    for (int q = 0; q < p; ++q)
+      if (team_[q] == team_[p]) {
+        lead[static_cast<size_t>(p)] = q;
+        break;
+      }
+  }
   if (!visionStamps_.empty())
     jobs::system().parallelFor(
         MAX_PLAYERS, 1,
         [&](size_t first, size_t last, size_t, int) {
-          const int32_t* heights = visionRules_.lineOfSight() ? tileHeights_.data() : nullptr;
-          for (size_t viewer = first; viewer < last; ++viewer)
+          const bool los = visionRules_.lineOfSight();
+          const int32_t* heights = los ? sightHeights_.data() : nullptr;
+          for (size_t viewer = first; viewer < last; ++viewer) {
+            if (lead[viewer] != static_cast<int>(viewer)) continue;  // shared from its team's lead below
             for (const VisionStamp& s : visionStamps_) {
               if (team_[s.owner] != team_[viewer]) continue;
               const uint8_t bits = static_cast<uint8_t>(Vision::kVisible | Vision::kExplored | (s.scout ? Vision::kScouted : 0));
-              // An eye two men high: a man sees over the lip of his own tile.
-              if (rays) vision_.stampRays(static_cast<int>(viewer), s.x, s.y, s.r, bits, heights, 24);
+              // Over the ground and what stands on it, through woods that thin it (half a tile each, 9.25); smoke stops it.
+              if (los) vision_.stampSight(static_cast<int>(viewer), s.x, s.y, s.r, bits, heights, s.eye, kTargetLift, 1, s.skip);
+              else if (rays) vision_.stampRays(static_cast<int>(viewer), s.x, s.y, s.r, bits, nullptr, 0);
               else vision_.stamp(static_cast<int>(viewer), s.x, s.y, s.r, bits);
             }
+          }
         },
         "Sim: vision of one side");
+  for (int p = 0; p < MAX_PLAYERS; ++p)
+    if (lead[static_cast<size_t>(p)] != p) vision_.shareFrom(p, lead[static_cast<size_t>(p)]);
   vision_.end();
 }
 

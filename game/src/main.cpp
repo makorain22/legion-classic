@@ -25,7 +25,7 @@ void usage() {
            "         --offscreen --frames N --screenshot out.png --demo --fixed-dt --no-help --debug\n"
            "         --dump-atlas atlas.png --editor --open map.lmap --editor-demo --live-demo\n"
            "         --tool rules[:unit_id]|mods --mods-selftest --tools-selftest\n"
-           "         --menu --ai-battle --side N --biome temperate|winter|desert|tropical|urban --gallery --base-demo [--base-style camp|fixed] --works-demo --formation-demo --cover-demo --town-demo --village-demo --bridge-demo --logistics-demo\n"
+           "         --menu --ai-battle --side N --biome temperate|winter|desert|tropical|urban --gallery --base-demo [--base-style camp|fixed] --works-demo --formation-demo --cover-demo --sight-demo --town-demo --village-demo --bridge-demo --logistics-demo\n"
            "         --showcase out.mp4 [--showcase-warm SECONDS --showcase-seconds N --cinematic --fps 30]\n"
            "         --maker-scene TEMPLATE[@TENTHS] | --maker-scene-test TEMPLATE[@TENTHS] (a scene in the Mission Maker demo: shown, or tested)\n"
            "         --maker-setpieces | --maker-setpieces-test (the demo mission with set pieces) --core-demo (deployment, company, campaign map)\n"
@@ -151,6 +151,7 @@ int main(int argc, char** argv) {
     else if (a == "--works-demo") opt.worksDemo = true;
     else if (a == "--formation-demo") opt.formationDemo = true;
     else if (a == "--cover-demo") opt.coverDemo = true;
+    else if (a == "--sight-demo") opt.sightDemo = true;
     else if (a == "--town-demo") opt.townDemo = 1;
     else if (a == "--bridge-demo") opt.townDemo = 2;
     else if (a == "--cliff-demo") opt.townDemo = 3;

@@ -886,6 +886,26 @@ Missions may give or take call-ins whatever you have built.
   stay on the field as blackened wrecks; fallen soldiers stay for a while;
   shells leave craters and scorch marks.
 
+## Sight, artillery and infantry (9.25-9.27)
+
+- **What hides what.** Houses, churches, bunkers, wrecks, rubble, hills and smoke hide whatever is behind them;
+  woods thin sight. An enemy behind a building shows as a chip. Put men in a tall building to see over the
+  rooftops. Your units only shoot what they have a clear line to; told to attack something hidden from them, they
+  step out to where they can see it.
+- **Sight from the cursor.** With units selected, the ground under the mouse shows what they would see from there:
+  lit where they would see, shaded where something would hide it (Settings > Interface to turn it off).
+- **Artillery.** Howitzers, mortars, the M7 Priest and the rocket trucks fire shells you can watch arc across the
+  sky. They land where they were aimed, and they hit everyone there, your own men included; a target that moves
+  in time is missed. Guns fire at what any of your units sees, or at the chips they hear, wider.
+- **Infantry** walk faster, spread out, take a file along roads and a wedge or loose line in the open, take cover
+  when they stop, and go forward under fire by turns: half firing, half running to the next cover. A squad
+  facing a machine gun pins it or goes round its flank.
+- **Lorries.** Infantry sent a long way with no enemy near ride in lorries (one for every ten men), three times as
+  fast, and get down near the enemy, when shot at, or at the end. **U** (or the Lorries button) keeps them on
+  foot; again lets them ride.
+- **Cards** float over every unit now, bound or not. **The unit panel** shows a portrait, a big health bar and
+  what the unit is doing. **Text** is bigger; Settings > Display > Interface size goes to 200 %.
+
 ## The 3D battlefield
 
 Since 0.9.1 the battle is drawn in real 3D. Every unit, building, tree and
@@ -1006,6 +1026,7 @@ These are the defaults:
 | Ctrl+A, then left click (or F) | Attack-move to that point (Esc or right click cancels) |
 | V, then left click | Fire at the ground there: a wood, a crossroads, a chip in the fog (guns move into range and keep firing until given another order) |
 | H | Retreat: back to the nearest construction yard at a forced march |
+| U | Lorries: infantry ride on long marches / keep to their feet (9.26) |
 | Ctrl+Space (or J) | Go to the last place you were attacked (again: the one before) |
 | . (full stop) | Select the next idle unit and look at it; Shift+. selects every idle unit |
 | Alt+1 … Alt+4 | The selection's abilities, as on the buttons under the orders |

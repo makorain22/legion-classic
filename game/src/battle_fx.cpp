@@ -704,6 +704,16 @@ void BattleFx::drawParticle(SpriteRenderer& r, const Particle& p, float fogK) co
       }
       break;
     }
+    case Kind::Shell: {
+      // A shell in flight (9.25): a short streak from where it was a moment ago to where it is, brightest at the head.
+      const float y0 = p.y1 - p.gz1, ye = p.y - p.gz - p.h;
+      constexpr int kSteps = 10;
+      for (int k = 0; k < kSteps; ++k) {
+        const float f = static_cast<float>(k) / (kSteps - 1);
+        r.spriteScaled(p.frame, p.x1 + (p.x - p.x1) * f, y0 + (ye - y0) * f, 0.5f + 0.7f * f, withAlpha(color, alpha * (0.2f + 0.8f * f)));
+      }
+      break;
+    }
     default:
       r.spriteScaled(p.frame, p.x, p.y - p.gz - p.h, scale, withAlpha(color, alpha));
       break;
@@ -744,6 +754,13 @@ void BattleFx::drawParticle3D(SpriteRenderer& r, const Particle& p, float fogK) 
       if (head > back) r.streak(p.frame, at + d * back, at + d * head, 0.035f, withAlpha(color, alpha));
       break;
     }
+    case Kind::Shell: {
+      // A shell in flight (9.25): a glowing streak from a moment ago to now, and a bright head.
+      const Vec3f tailAt = world(p.x1, p.y1, p.gz1);
+      r.streak(p.frame, tailAt, at, 0.07f * scale, withAlpha(color, alpha * 0.8f));
+      r.billboard(p.frame, at, kTpp * 1.6f * scale, kWhite, withAlpha(color, alpha));
+      break;
+    }
     default:
       r.billboard(p.frame, at, kTpp * scale, kWhite, withAlpha(color, alpha));
       break;
@@ -762,8 +779,67 @@ void BattleFx::drawAir(SpriteRenderer& r, const RectF& view, const FogAt& fog) c
       if (r.in3D()) drawParticle3D(r, p, fogBrightness(f));
       else drawParticle(r, p, fogBrightness(f));
     }
+    // Shells in the sky are seen by everyone (9.25): a dark round with a faint glow.
+    for (const Particle& p : shells_) {
+      if (p.additive != (pass == 1)) continue;
+      if (!r.in3D() && !view.contains({p.x, p.y - p.gz - p.h})) continue;
+      if (r.in3D()) drawParticle3D(r, p, 1.0f);
+      else drawParticle(r, p, 1.0f);
+    }
   }
   r.setAdditive(false);
+}
+
+void BattleFx::trackShells(Simulation& sim, float alpha, float dt) {
+  shells_.clear();
+  if (!art_) return;
+  const auto& fx = art_->effects;
+  trailTimer_ -= dt;
+  const bool trail = trailTimer_ <= 0;
+  if (trail) trailTimer_ = 0.05f;
+  Registry& reg = sim.registry();
+  for (const CProjectile& pr : reg.pool<CProjectile>().data()) {
+    if (pr.delay > 0 || pr.total <= 0) continue;
+    const WeaponDef& w = weapons_->get(pr.weapon);
+    if (w.flame || w.speed >= 380) continue;  // fuel and strafing rounds: drawn by their own effects
+    const float done = std::clamp((pr.travelled + w.speed * alpha) / static_cast<float>(pr.total), 0.0f, 1.0f);
+    const float lx = pr.from.x + (pr.to.x - pr.from.x) * done, ly = pr.from.y + (pr.to.y - pr.from.y) * done;
+    // Fired high on an arc: the apex grows with the range (about a tile up for every eight out); direct-fire shells
+    // fly almost flat.
+    const float tiles = pr.total / 256.0f;
+    const float apex = w.arc || w.indirect() ? std::clamp(tiles * 5.5f, 24.0f, 190.0f) : std::min(10.0f, tiles * 0.8f);
+    const float h = 6.0f + 4.0f * apex * done * (1.0f - done);
+    const Vec2f at = toScreen_(lx, ly);
+    const int tx = static_cast<int>(lx) >> LEPTON_SHIFT, ty = static_cast<int>(ly) >> LEPTON_SHIFT;
+    const bool rocket = w.burst > 1 || w.id.find("rocket") != std::string::npos;
+    // Where it was a fifth of a second ago (a streak behind it, along the arc).
+    const float back = std::max(0.0f, done - static_cast<float>(w.speed) * 3.0f / static_cast<float>(pr.total));
+    const float bx = pr.from.x + (pr.to.x - pr.from.x) * back, by = pr.from.y + (pr.to.y - pr.from.y) * back;
+    const Vec2f bs = toScreen_(bx, by);
+    Particle sh;
+    sh.kind = Kind::Shell;
+    sh.frame = fx.spark;
+    sh.additive = true;
+    sh.x = at.x;
+    sh.y = at.y;
+    sh.gz = groundPx(at.x, at.y);
+    sh.h = h;
+    sh.x1 = bs.x;
+    sh.y1 = bs.y;
+    sh.gz1 = groundPx(bs.x, bs.y) + 6.0f + 4.0f * apex * back * (1.0f - back);
+    sh.life = 1;
+    sh.scale0 = sh.scale1 = rocket ? 1.4f : (w.arc || w.indirect()) ? 1.1f : 0.7f;
+    sh.alpha0 = sh.alpha1 = 0.95f;
+    sh.color = rocket ? rgba8(255, 214, 140) : rgba8(255, 186, 120);
+    sh.tx = tx;
+    sh.ty = ty;
+    shells_.push_back(sh);
+    // Rockets burn all the way: a smoke trail hangs behind them. A shell leaves a faint wisp, so its arc can be followed.
+    if (trail && done < 0.97f) {
+      if (rocket) puff(at, tx, ty, fx.smoke, h, rnd(1.2f, 2.0f), 0.35f, 1.1f, 0.6f, rgba8(205, 200, 192), 2, 2);
+      else if (w.arc || w.indirect()) puff(at, tx, ty, fx.smoke, h, 0.6f, 0.18f, 0.35f, 0.3f, rgba8(225, 222, 214), 1, 1);
+    }
+  }
 }
 
 }  // namespace legion

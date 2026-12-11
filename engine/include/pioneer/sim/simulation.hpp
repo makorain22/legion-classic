@@ -97,6 +97,9 @@ enum class CommandType : uint8_t {
   CallReinforcements,  // `player` calls the mission's reinforcement call-in number `amount` (pays its cost)
   DeployCore,     // the campaign's core force arrives: `spawns`, each named "core:<id>" with the experience in `text`
                   // ("id=experience,id=experience", in the order of `spawns`)
+  // --- Infantry (9.26) ----------------------------------------------------------------------
+  SetMounted,     // infantry in `units`: `amount` 0 on foot and stay so, 1 into the lorries now, 2 as usual (they ride
+                  // on long marches with no enemy near)
 };
 
 // Production lines: one per kind of thing a side builds.
@@ -240,6 +243,9 @@ enum class EventType : uint8_t {
   // --- Set pieces (9.24) --------------------------------------------------------------------
   ReinforcementsArrived,  // owner's call-in `text` came in at `at`: `amount` units
   Surrendered,      // owner's men at `at` gave up (`amount` of them)
+  // --- Infantry (9.26) ---------------------------------------------------------------------
+  Mounted,          // owner's man (`unitType`) at `at` climbed aboard his unit's lorries for a long march
+  Dismounted,       // ... got down again
 };
 
 // A sequence of the mission model while it plays (9.23, sequence_run.cpp).
@@ -346,7 +352,8 @@ class Simulation {
   uint8_t battleCoverAt(int tx, int ty) const;
   // A fold of the ground between a shooter and its target hides most of the target (9.22): percent less damage.
   int32_t reverseSlopePercent(Vec2i target, Vec2i shooter) const;
-  static constexpr uint8_t kCraterCover = 25, kWreckCover = 30;
+  static constexpr uint8_t kCraterCover = 25, kWreckCover = 30, kRubbleCover = 28;
+  static constexpr int32_t kWreckHeight = 28, kRubbleHeight = 20;  // what they hide behind them (9.25)
   static constexpr uint32_t kWreckTicks = 480 * TICKS_PER_SECOND;  // as long as the wreck is drawn
   static constexpr size_t kMaxBattleMarks = 4096;
   // Idle units under fire or in a fight step to the best cover close by (9.22).
@@ -361,10 +368,12 @@ class Simulation {
       kRetiredWoodland = 1,  // 9.22: retired (men in woods hidden from all but scouts); ignored, kept so old files read
       kLineOfSight = 2,  // rising ground hides what lies behind it
       kWeatherSight = 4, // night, twilight and bad weather cut sight further (9.15; see weatherSightPercent)
+      kOpenSight = 8,    // 9.25: nothing hides anything (sight is a plain circle, every shot clear): tests, the console
     };
     uint16_t flags = 0;
     uint16_t sightPercent = 100;  // weather and time of day: every sight radius scaled
-    bool lineOfSight() const { return flags & kLineOfSight; }
+    // 9.25: always on (hills, buildings, wrecks, smoke and woods); kLineOfSight is kept so old files read.
+    bool lineOfSight() const { return !(flags & kOpenSight); }
     bool weatherSight() const { return flags & kWeatherSight; }
   };
   // How far one sees now for the hour and the weather, in percent (100 by day in fair weather; 9.15). Integer
@@ -398,6 +407,33 @@ class Simulation {
   // From now on (scripts; the console goes through CommandType::SetEnvironment).
   void setTimeOfDay(int32_t daySeconds, int32_t rate);
   void setWeather(uint8_t weather, int32_t seconds);
+  // --- Lorries (mounting.cpp, 9.26) ---------------------------------------------------------------
+  static constexpr int32_t kMountedSpeed = 300;  // percent of their pace on foot while riding (roads add more)
+  bool mounted(uint32_t unit) const;
+  // How fast a unit goes on a tile now: its pace, the ground, and lorries for riding men.
+  int32_t moveSpeed(uint32_t unit, const UnitTypeDef& def, int tx, int ty) const;
+  // --- Line of sight and of fire (sight.cpp, 9.25) ---------------------------------------------
+  // Height units (64 a tile): the eye of a man and of a vehicle's crew above the ground; what must show of a target.
+  static constexpr int32_t kEyeMan = 24, kEyeVehicle = 32, kTargetLift = 24;
+  // The ground at a tile's middle plus whatever stands there and hides what lies behind it (buildings, wrecks,
+  // rubble). Worked out again whenever the ground or what stands on it changes.
+  int32_t sightHeightAt(int tx, int ty) const;
+  // Where a unit's eye is: above its own ground, or at the top of the building it holds (garrisons see over walls).
+  int32_t eyeOf(uint32_t unit) const;
+  // Is there a clear line between two points, each at an absolute height? Buildings, wrecks, rubble and rising
+  // ground on the tiles between hide; more than two tiles of woodland or any smoke does too. Structures `ignoreA`
+  // and `ignoreB` (the shooter's building, the target) don't count.
+  bool clearLine(Vec2i from, int32_t fromZ, Vec2i to, int32_t toZ, Entity ignoreA = kNullEntity,
+                 Entity ignoreB = kNullEntity) const;
+  // Can this unit put a direct shot on that one from where it stands?
+  bool lineOfFire(uint32_t shooter, uint32_t target) const;
+  // May it engage that unit at all: indirect fire needs no line, direct fire does.
+  bool canEngage(uint32_t shooter, uint32_t target) const;
+  // An enemy its side can't see but can hear (within twice the sight of one of its units): artillery may fire at
+  // its chip (9.25).
+  bool heard(uint8_t player, uint32_t unit) const;
+  // What would be seen from a tile (presentation: the sight fan when giving a move order). 1 = seen.
+  void sightFrom(Vec2i at, int radiusTiles, bool vehicle, std::vector<uint8_t>& out) const;
   // Is this unit hidden where it stands (the rules and the ground say so)?
   bool concealed(uint32_t unit) const;
   // A towed gun set up and able to fire; any other unit: true (9.22).
@@ -695,6 +731,12 @@ class Simulation {
                        FormationLayout& out) const;
   Vec2i fitFormation(const FormationLayout& L, Vec2i target, Angle facing) const;
   void stepFormations();
+  Formation infantryShape(const std::vector<Entity>& units, Vec2i target) const;  // 9.26
+  Vec2i coverNear(Vec2i at, int reachTiles) const;  // the best cover a man can take near a spot (9.26)
+  void stepMounting();
+  void setMounted(uint32_t unit, bool on);
+  bool mountDanger(uint8_t owner, Vec2i at, const std::vector<Entity>& men) const;
+  void orderMounted(const std::vector<Entity>& units, uint8_t player, int32_t mode);
   void releaseFormation(CFormation& f);
   void reactToFire(uint32_t ei, CCombat& c, CUnit& u, const CPosition& p, COrder& o);
   void setOrderIdle(Entity e);
@@ -711,7 +753,7 @@ class Simulation {
   void useAbility(const Command& cmd);
   bool performAbility(uint32_t unit, int slot, Vec2i at);
   void stepAbilities();
-  void fireShot(uint32_t shooter, int weapon, Vec2i from, Vec2i at, Entity target);
+  void fireShot(uint32_t shooter, int weapon, Vec2i from, Vec2i at, Entity target, int32_t wide = 0);
   CAbilities& abilitiesOf(Entity e);
   // Towed guns (9.22): deploying when they stop, packing up before they move (movement.cpp).
   void stepDeploy();
@@ -928,6 +970,8 @@ class Simulation {
     int16_t x, y, r;
     uint8_t owner;
     uint8_t scout;
+    int32_t eye = 0;  // absolute height of the eye (9.25)
+    int16_t skip = 0;  // steps of its own building's roof to look past (a garrison)
   };
   std::vector<VisionStamp> visionStamps_;
   VisionRules visionRules_;
@@ -964,6 +1008,13 @@ class Simulation {
   uint32_t groundProps_ = 0;      // how many props the map had when it was
   std::vector<int32_t> tileHeights_;  // for line of sight: each tile's height at its middle (scratch)
   uint32_t heightsRevision_ = UINT32_MAX;
+  // 9.25: tileHeights_ plus what stands on each tile (scratch, from the map, structures and battle marks).
+  std::vector<int32_t> sightHeights_;
+  uint64_t sightKey_ = 0;
+  void rebuildSight();
+  Vec2i firingSpot(uint32_t unit, uint32_t target) const;  // a tile near it with a clear shot, or {-1, -1}
+  std::vector<Vec2i> pendingRubble_;
+  std::vector<std::pair<uint32_t, uint32_t>> targetScratch_;  // (distance, unit) while choosing a target  // tiles of buildings knocked down this tick: rubble once they are gone
   // Tutorials and campaigns.
   std::array<std::string, MAX_PLAYERS> hints_, highlights_;
   std::array<std::vector<uint8_t>, MAX_PLAYERS> buildLocks_;  // by unit type: 1 = a script forbids it

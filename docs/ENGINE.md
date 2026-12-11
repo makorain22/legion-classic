@@ -2067,3 +2067,45 @@ pack).
 | Core force | `CommandType::DeployCore`, `deployCore()`; game `core_force.cpp`; `CoreUnit`, `CoreForce`, `recordCore()` in `campaign.hpp` | Spawns named `core:<id>` with experience from the order's text; recorded in progress.json per campaign. |
 | Saving | section `SETP` | Spawned/alive flags, hidden civilians, group peaks, call-in state. Older saves: no civilians are brought in. |
 | Game | `set_pieces_view.cpp` (barks, war ambience, emitters, capture flags, call-in panel), `core_force.cpp` (deployment, recording, company, campaign map), white flag and rank chevrons in `drawHealthBar` | |
+
+## After 9.24: sight, artillery, infantry and readability (Milestones 9.25-9.27)
+
+- **Line of sight** (`engine/src/sim/sight.cpp`): `sightHeights_` = each tile's ground at its middle plus what stands
+  there (structures' `sightHeight` over their whole plot from its lowest corner, wrecks 28, rubble 20). Rebuilt when
+  a key over the map revision, live structures and wreck/rubble marks changes (scratch: never saved, rebuilt after a
+  load). Vision casts rays over it (`Vision::stampSight`: absolute eye, a lift for what must show, wood cost 1 tile
+  per wooded tile, `skip` steps for a garrison's own roof); each team's rays are cast once into its lead player's
+  grid and shared (`Vision::shareFrom`), and identical stamps (same team, tile, radius, eye) are cast once.
+  `VisionRules::kOpenSight` (console `sim.vision los 0`) turns it all off; `kLineOfSight` is kept but ignored.
+- **Line of fire**: `clearLine` walks the tiles between two points (endpoints excluded) against the line between two
+  heights; more than two wooded tiles or any smoke blocks it; the shooter's building and the target are ignored.
+  `canEngage` = any indirect weapon, else `lineOfFire`. Targeting tries the eight nearest candidates in order;
+  `stepWeapons` checks the line once per unit when a direct weapon is ready. Attack orders with no line use
+  `firingSpot` (nearest tile within six with range and a clear line).
+- **Artillery**: `WeaponDef::arc` makes a shell weapon indirect at any range. Unseen but `heard` targets (within twice
+  a friendly unit's sight) may be engaged by arc guns: aimed at the 2-tile cell centre with 2 tiles of extra scatter
+  (`fireShot(..., wide)`). Seen moving targets are led by velocity (position - previous position) times flight
+  ticks, clamped to 8 tiles. Auto-targeting arc guns skip targets with friends within splash + half a tile.
+  Buildings killed in battle leave `kRubbleCover` marks over half their plot (`pendingRubble_`, after removal).
+  The game draws `CProjectile`s on an arc (`BattleFx::trackShells`, apex 5.5 px a tile, rockets trail smoke).
+- **Silhouettes** (`MeshRenderer::draw`): models queued with a silhouette colour are drawn after the rest of the
+  queue, with the silhouette pass between, so only non-unit geometry can hide a unit.
+- **Infantry** (`formation.cpp`): foot blocks use 230-lepton spacing with up to 60 leptons of jitter per slot (hash
+  of slot and size); `infantryShape` replaces Box for all-infantry orders (Column if 60 % of the straight line is
+  road, else Wedge up to 12, Loose beyond); the member keeps the player's shape. `coverNear` (best `coverAt` within a
+  reach, +9 to be worth moving, minus Manhattan distance) on release, for closers in the standing phase (4-tile
+  hops), and for the bounding team. Bounding overwatch while pressing in an infantry body: members alternate by index
+  parity every 4 s between busy (fires, holds) and moving. Machine guns (instant, cooldown <= 6, damage < 40) among
+  the targets: with another friendly formation in contact within 14 tiles, the lower entity index pins (no
+  pressing), others flank to a point 6 tiles to the side (side by formation index parity).
+- **Lorries** (`mounting.cpp`): `CCondition::kMounted` (64) / `kStayOnFoot` (128). Every 5 ticks: formations decide
+  together (danger = not all Move, pursuing, fighting, a member hurt within 20 s or suppressed, a seen enemy within 14
+  tiles); mount at 20 tiles of route left, dismount under 4. Lone men by their order's goal. `moveSpeed`: riding men
+  go 300 % of their foot speed on the wheeled speed of the tile. `CommandType::SetMounted` (0 walk, 1 now, 2 usual).
+  Events `Mounted`/`Dismounted`. The game draws every tenth rider (by entity index within a formation or group) as
+  the army's supply lorry and hides the rest (`GameScene::updateLorries`).
+- **Roads**: `TileInfo::road` (mostly road, not a ford); speed percent times `Map::kRoadSpeed` {110, 130, 110, 100},
+  clamped at 150 (speeds above 100 are new; the pathfinder's costs follow).
+- **Interface**: base font 17 px (was 15); `ui::layout()` = font size / 15 scales the battle panels;
+  `ui::shadowText` for battlefield labels; cards for units in no group (clustered by kind and side within 4 tiles,
+  `CardHit::loose`); unit portraits from `art/portraits/<id>.png` (`Sidebar::portrait`).

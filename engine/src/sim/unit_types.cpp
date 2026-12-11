@@ -182,6 +182,24 @@ bool UnitTypeRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
         error = "unit '" + d.id + "': unknown category";
         return false;
       }
+      // What it hides (9.25).
+      if (d.isStructure()) {
+        if (u.contains("sightHeight")) {
+          d.sightHeight = static_cast<int32_t>(u["sightHeight"].get<double>() * 64.0 + 0.5);
+          if (d.sightHeight < 0 || d.sightHeight > 8 * 64) {
+            error = "unit '" + d.id + "': \"sightHeight\" must be 0 to 8 tiles";
+            return false;
+          }
+        } else if (d.bridge || !d.mineWeaponId.empty() || d.hiddenWork()) {
+          d.sightHeight = 0;
+        } else if (d.category == UnitCategory::Fortification) {
+          d.sightHeight = d.garrison > 0 && d.cover == 0 ? 28 : 0;  // a bunker is low; a trench or wire hides nothing
+        } else if (d.category == UnitCategory::Defense) {
+          d.sightHeight = d.garrison > 0 ? 40 : 20;  // pillboxes; gun pits behind their parapet
+        } else {
+          d.sightHeight = 96;  // a house or a hall: a storey and a roof
+        }
+      }
     } catch (const nlohmann::json::exception& e) {
       error = std::string("bad unit entry: ") + e.what();
       return false;

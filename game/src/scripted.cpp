@@ -901,6 +901,78 @@ void GameScene::runCoverDemo() {
   if (const char* z = std::getenv("LEGION_DEMO_ZOOM")) cam_.setZoom3D(static_cast<float>(std::atof(z)));
 }
 
+// Line of sight and artillery (--sight-demo, 9.25): a house between an American squad and a German one, so the
+// Germans show only as a chip; an M7 Priest in the open (no outline on it) shelling a point far off, the shells in
+// flight on their arcs; a Soviet rocket truck for the smoke trails; the American squad selected, and the sight fan
+// from a spot beside the house.
+void GameScene::runSightDemo() {
+  const int32_t T = LEPTONS_PER_TILE;
+  Registry& reg = sim_->registry();
+  if (frame_ == 2) {
+    Command rm;
+    rm.type = CommandType::Remove;
+    for (uint32_t i : reg.pool<CUnit>().entities())
+      if (reg.pool<CUnit>().get(i).owner < MAX_PLAYERS) rm.units.push_back(reg.handle(i));
+    sim_->queue(std::move(rm));
+    for (uint8_t pl = 0; pl < MAX_PLAYERS; ++pl) {
+      Command ctl;
+      ctl.type = CommandType::SetController;
+      ctl.player = pl;
+      ctl.amount = -1;
+      sim_->queue(std::move(ctl));
+    }
+    galleryAt_ = findLand({map_.widthLeptons() / 2, map_.heightLeptons() / 2});
+    const Vec2i c = galleryAt_;
+    Command sp;
+    sp.type = CommandType::SpawnList;
+    auto put = [&](const char* id, uint8_t owner, int32_t dx, int32_t dy, int n, int facing) {
+      const int t = types_.find(id);
+      if (t < 0) return;
+      for (int i = 0; i < n; ++i)
+        sp.spawns.push_back({static_cast<uint16_t>(t), owner, {c.x + dx + (i % 3) * 150, c.y + dy + (i / 3) * 150}, angleOfFacing(facing), -1});
+    };
+    put("neutral_townhouse", NEUTRAL_OWNER, 0, 0, 1, 0);
+    put("neutral_cottage", NEUTRAL_OWNER, 0, 4 * T, 1, 0);
+    put("ger_rifleman", 1, 3 * T, -T / 2, 6, 8);
+    put("ger_mg_team", 1, 3 * T, 2 * T, 1, 8);
+    put("usa_rifleman", 0, -6 * T, -T, 6, 0);
+    put("usa_artillery", 0, -9 * T, 6 * T, 1, 0);
+    put("rus_artillery", 2, -14 * T, -8 * T, 1, 0);
+    sim_->queue(std::move(sp));
+    centerOn({c.x - 4 * T, c.y + T});
+    if (const char* z = std::getenv("LEGION_DEMO_ZOOM")) cam_.setZoom3D(static_cast<float>(std::atof(z)));
+  }
+  if (frame_ == 6) {
+    const Vec2i c = galleryAt_;
+    Command fire;
+    fire.type = CommandType::AttackGround;
+    fire.player = 0;
+    fire.target = {c.x + 22 * T, c.y + 6 * T};
+    Command rockets = fire;
+    rockets.player = 2;
+    rockets.target = {c.x + 16 * T, c.y - 10 * T};
+    selection_.clear();
+    for (uint32_t i : reg.pool<CUnit>().entities()) {
+      const CUnit& u = reg.pool<CUnit>().get(i);
+      if (u.owner == 0 && types_.get(u.type).id == "usa_artillery") fire.units.push_back(reg.handle(i));
+      if (u.owner == 2 && types_.get(u.type).id == "rus_artillery") rockets.units.push_back(reg.handle(i));
+      if (u.owner == 0 && types_.get(u.type).id == "usa_rifleman") selection_.push_back(reg.handle(i));
+    }
+    if (std::getenv("LEGION_DEMO_ONE") && !fire.units.empty()) selection_ = {fire.units.front()};  // the Priest alone: its panel
+    sim_->queue(std::move(fire));
+    sim_->queue(std::move(rockets));
+  }
+  if (frame_ % 30 == 0)
+    PNR_INFO("Sight demo: frame %u, shells in flight %zu (sim %zu)", frame_, fx_.shellsInFlight(),
+             sim_->registry().pool<CProjectile>().size());
+  if (frame_ >= 6) {
+    // The mouse rests two tiles in front of the house: the fan shows the street behind it in shadow.
+    const Vec2i c = galleryAt_;
+    const Vec2f s = cam_.worldToScreen(groundToScreenWorld(static_cast<float>(c.x - 3 * T), static_cast<float>(c.y)));
+    mouse_ = s;
+  }
+}
+
 // Field works manned (--works-demo): for each army a trench line and a wall
 // of sandbags, held by every kind of infantry, with a target out in front.
 void GameScene::runWorksDemo() {

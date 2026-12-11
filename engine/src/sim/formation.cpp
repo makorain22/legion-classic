@@ -38,6 +38,9 @@ constexpr int32_t kPressPace = 40;                 // percent of its pace while 
 constexpr int32_t kSettled = 64;                   // this near its final slot when the march ends, a unit stays put
 constexpr int32_t kLineWidth = 40;                 // most units abreast in a line that wasn't dragged out
 constexpr int32_t kEdge = 96;                      // a formation keeps this far inside the map's edge
+constexpr int32_t kManGap = 230;                   // 9.26: men a good four metres apart (about 0.9 of a tile)...
+constexpr int32_t kManJitter = 60;                 // ...each up to a metre off his mark
+constexpr uint32_t kBoundTicks = 4 * TICKS_PER_SECOND;  // 9.26: a bound lasts four seconds, then the teams swap
 
 // A slot offset turned into the world: x across the front (right of `facing`
 // is positive), y backwards.
@@ -197,7 +200,20 @@ bool Simulation::layoutFormation(const std::vector<Entity>& units, Vec2i target,
       spacing = std::max(spacing, r * 3);
       pitch = std::max(pitch, li == static_cast<int>(Locomotor::Foot) ? r * 3 : r * 4);
     }
+    // 9.26: men keep three to six metres apart, each a little off his mark, so a squad never stands in a
+    // drilled block (the shape stays: the slots are only loosened).
+    const bool foot = li == static_cast<int>(Locomotor::Foot);
+    if (foot) {
+      spacing = std::max(spacing, kManGap);
+      pitch = std::max(pitch, kManGap);
+    }
     std::vector<Vec2i> local = formationShape(f, n, spacing, pitch, formWidth);
+    if (foot)
+      for (size_t k = 0; k < local.size(); ++k) {
+        const uint32_t h = hash32(static_cast<uint32_t>(k) * 2654435761u + static_cast<uint32_t>(n) * 40503u + 977u);
+        local[k].x += static_cast<int32_t>(h % (2 * kManJitter + 1)) - kManJitter;
+        local[k].y += static_cast<int32_t>((h >> 12) % (2 * kManJitter + 1)) - kManJitter;
+      }
     int32_t depth = 0;
     for (const Vec2i& l : local) depth = std::max(depth, l.y);
     if (!first) depthSoFar += pitch;
@@ -245,9 +261,43 @@ Formation Simulation::shapeOf(Entity unit) const {
   return fm ? static_cast<Formation>(fm->shape % static_cast<uint8_t>(Formation::Count)) : Formation::Box;
 }
 
+// The shape a body of men takes when nobody chose one (9.26): Box for anything with vehicles in it.
+Formation Simulation::infantryShape(const std::vector<Entity>& units, Vec2i target) const {
+  int64_t cx = 0, cy = 0;
+  int n = 0;
+  for (Entity e : units) {
+    if (!reg_.alive(e) || !reg_.has<CUnit>(e)) continue;
+    const UnitTypeDef& d = types_.get(reg_.get<CUnit>(e).type);
+    if (d.speed <= 0) continue;
+    if (!d.infantry() || reg_.get<CUnit>(e).owner >= MAX_PLAYERS) return Formation::Box;  // vehicles; civilians
+    cx += reg_.get<CPosition>(e).x;
+    cy += reg_.get<CPosition>(e).y;
+    ++n;
+  }
+  if (n < 2) return Formation::Box;
+  const Vec2i from{static_cast<int32_t>(cx / n), static_cast<int32_t>(cy / n)};
+  // Along the way there: mostly road, a file.
+  const int steps = std::clamp(static_cast<int>(distance(target.x - from.x, target.y - from.y) / LEPTONS_PER_TILE), 1, 64);
+  int road = 0, seen = 0;
+  for (int i = 0; i <= steps; ++i) {
+    const int tx = (from.x + static_cast<int32_t>(static_cast<int64_t>(target.x - from.x) * i / steps)) >> LEPTON_SHIFT;
+    const int ty = (from.y + static_cast<int32_t>(static_cast<int64_t>(target.y - from.y) * i / steps)) >> LEPTON_SHIFT;
+    if (!map_.inBounds(tx, ty)) continue;
+    ++seen;
+    road += map_.info(tx, ty).road;
+  }
+  if (seen > 0 && road * 10 >= seen * 6) return Formation::Column;
+  return n <= 12 ? Formation::Wedge : Formation::Loose;
+}
+
 // Group move: lays the group out, finds the route of its centre and sets the
 // formation marching. A unit on its own just goes.
-void Simulation::orderMove(const std::vector<Entity>& units, Vec2i target, OrderType type, const Command& cmd) {
+void Simulation::orderMove(const std::vector<Entity>& units, Vec2i target, OrderType type, const Command& order) {
+  // 9.26: men on foot left in the plain block move as infantry do: in a file along a road, else a wedge (a squad)
+  // or a loose line (more) across the open. A shape the player chose is kept.
+  Command cmd = order;
+  if (cmd.formation == Formation::Box && units.size() >= 2 && cmd.formFacing < 0 && cmd.formWidth <= 0)
+    cmd.formation = infantryShape(units, target);  // (a front dragged out on the map is kept as laid out)
   FormationLayout L;
   if (!layoutFormation(units, target, cmd.formation, cmd.formFacing, cmd.formWidth, L)) return;
   const size_t n = L.units.size();
@@ -457,13 +507,33 @@ void Simulation::orderMove(const std::vector<Entity>& units, Vec2i target, Order
     fm.formation = fe;
     fm.offset = {L.local[s].x - L.centre.x, L.local[s].y - L.centre.y};
     fm.goal = goal;
-    fm.shape = static_cast<uint8_t>(cmd.formation);
+    fm.shape = static_cast<uint8_t>(order.formation);  // the player's choice (Box: chosen by the ground each time, 9.26)
     fm.heading = facing0;
     fm.flags = distance(start[s].x - p.x, start[s].y - p.y) <= static_cast<uint32_t>(kJoin) ? CFormationMember::kJoined : 0;
     fms.add(e.index, fm);
     F.members.push_back(e);
   }
   reg_.add<CFormation>(fe, std::move(F));
+}
+
+// The best cover within `reach` tiles of a spot that a man can stand on (9.26): a wall, a crater, a wreck, the edge of
+// a wood. The spot itself unless somewhere near is clearly better. Taken in a fixed order: the same on every machine.
+Vec2i Simulation::coverNear(Vec2i at, int reach) const {
+  const int cx = at.x >> LEPTON_SHIFT, cy = at.y >> LEPTON_SHIFT;
+  if (!map_.inBounds(cx, cy)) return at;
+  int best = coverAt(cx, cy) + 9;  // somewhere else must be clearly better to be worth the walk
+  Vec2i out = at;
+  for (int dy = -reach; dy <= reach; ++dy)
+    for (int dx = -reach; dx <= reach; ++dx) {
+      const int x = cx + dx, y = cy + dy;
+      if ((!dx && !dy) || !map_.inBounds(x, y) || !map_.passable(x, y, Locomotor::Foot) || structureAt(x, y).valid()) continue;
+      const int c = coverAt(x, y) - (std::abs(dx) + std::abs(dy));  // nearer is better, a little
+      if (c > best) {
+        best = c;
+        out = {x * LEPTONS_PER_TILE + 128 + (at.x & 63) - 32, y * LEPTONS_PER_TILE + 128 + (at.y & 63) - 32};
+      }
+    }
+  return out;
 }
 
 // The march is over (or called off): every member goes to its own final slot.
@@ -481,6 +551,11 @@ void Simulation::releaseFormation(CFormation& f) {
     const Locomotor loco = types_.get(reg_.get<CUnit>(e).type).locomotor;
     CMover& m = reg_.get<CMover>(e);
     if (m.request) continue;  // already finding its own way there
+    // A man takes the cover nearest his place when the march ends (9.26).
+    if (loco == Locomotor::Foot && reg_.get<CUnit>(e).owner < MAX_PLAYERS) {
+      COrder& ow = reg_.get<COrder>(e);
+      ow.goal = coverNear(ow.goal, 1);
+    }
     if (distance(o.goal.x - p.x, o.goal.y - p.y) <= kSettled) {
       m.active = false;  // as good as on its slot: no shuffling about at the end
       m.path.clear();
@@ -606,7 +681,68 @@ void Simulation::stepFormations() {
     // or where the others are shooting) until it can fire too. When the
     // fight is over they fall in again and the body goes on.
     F.fight = engaged ? static_cast<uint16_t>(std::min<int32_t>(F.fight + 1, 60000)) : static_cast<uint16_t>(std::max<int32_t>(0, F.fight - 2));
-    const bool pressing = engaged && F.fight > kStandFight;
+    bool pressing = engaged && F.fight > kStandFight;
+    // Infantry that fight like infantry (9.26): a body mostly of men.
+    int men = 0;
+    for (Entity e : F.members) men += types_.get(units.get(e.index).type).infantry();
+    const bool infantryBody = men * 2 >= static_cast<int>(F.members.size());
+    // Facing a machine gun, men don't walk into it: one squad pins it while a neighbour works round its flank; on its
+    // own a squad goes round itself.
+    bool flank = false;
+    Vec2i flankAt{0, 0};
+    if (engaged && infantryBody && F.fight > kStandFight / 2) {
+      Entity mg;
+      for (size_t i = 0; i < F.members.size() && !mg.valid(); ++i) {
+        if (!busy[i]) continue;
+        const Entity t = combats.get(F.members[i].index).target;
+        const UnitTypeDef& td = types_.get(units.get(t.index).type);
+        for (int w : td.weapons)
+          if (w >= 0 && weapons_.get(w).projectile == ProjectileKind::Instant && weapons_.get(w).cooldown <= 6 &&
+              weapons_.get(w).damage < 40)
+            mg = t;
+      }
+      if (mg.valid()) {
+        const CPosition& mp = pos.get(mg.index);
+        // Who else of ours is at it: the first (by number) pins, the others go round.
+        bool other = false, firstHere = true;
+        for (uint32_t gj : list) {
+          if (gj == fi || !forms.has(gj)) continue;
+          const CFormation& G = forms.get(gj);
+          if (G.owner != F.owner || G.fight == 0 || distance(G.anchor.x - mp.x, G.anchor.y - mp.y) > 14u * kT) continue;
+          other = true;
+          if (gj < fi) firstHere = false;
+        }
+        if (other && firstHere) {
+          pressing = false;  // this one holds and keeps the gun's head down
+        } else {
+          const int32_t dx = mp.x - F.anchor.x, dy = mp.y - F.anchor.y;
+          const int32_t d = std::max<int32_t>(1, static_cast<int32_t>(distance(dx, dy)));
+          const int32_t side = (fi & 1) ? 1 : -1;  // which flank: fixed per body, so it doesn't dither
+          const Vec2i at{mp.x - dx * 3 * kT / d + side * -dy * 6 * kT / d, mp.y - dy * 3 * kT / d + side * dx * 6 * kT / d};
+          const Vec2i c{std::clamp(at.x, kEdge, map_.widthLeptons() - kEdge), std::clamp(at.y, kEdge, map_.heightLeptons() - kEdge)};
+          if (distance(c.x - F.anchor.x, c.y - F.anchor.y) > static_cast<uint32_t>(2 * kT)) {
+            flank = true;
+            flankAt = pathfinder_.nearestReachable(F.anchor, c, Locomotor::Foot);
+            pressing = true;
+          }
+        }
+      }
+    }
+    // Bounding overwatch (9.26): pressing on, the men go forward in two teams by turns. One stays where it is and
+    // keeps the enemy's heads down while the other runs to the next cover, then they swap.
+    if (pressing && infantryBody) {
+      const size_t moving = (tick_ / kBoundTicks) & 1;
+      for (size_t i = 0; i < F.members.size(); ++i) {
+        const uint32_t e = F.members[i].index;
+        if (!types_.get(units.get(e).type).infantry() || orders.get(e).type != OrderType::AttackMove) continue;
+        if ((i & 1) != moving) {
+          busy[i] = 1;  // overwatch: fires from where it lies
+        } else {
+          busy[i] = 0;  // bounds: to cover by its place in the line
+          slots[i] = coverNear(slots[i], 2);
+        }
+      }
+    }
     if (engaged && !pressing) {
       int64_t cx = 0, cy = 0, n = 0;
       for (size_t i = 0; i < F.members.size(); ++i) {
@@ -631,6 +767,14 @@ void Simulation::stepFormations() {
         // Not past the body's leash: nobody runs off across the map after a scout car.
         if (distance(to.x - F.anchor.x, to.y - F.anchor.y) > static_cast<uint32_t>(kPursue + 6 * kT)) continue;
         slots[i] = pathfinder_.nearestReachable({pos.get(e).x, pos.get(e).y}, to, def.locomotor);
+        // Men close in from cover to cover, not across the open (9.26).
+        if (def.infantry()) {
+          const CPosition& mp = pos.get(e);
+          const int32_t dx = slots[i].x - mp.x, dy = slots[i].y - mp.y;
+          const int32_t d = static_cast<int32_t>(distance(dx, dy));
+          const Vec2i hop = d > 4 * kT ? Vec2i{mp.x + dx * 4 * kT / d, mp.y + dy * 4 * kT / d} : slots[i];
+          slots[i] = coverNear(hop, 2);
+        }
       }
     }
 
@@ -644,7 +788,7 @@ void Simulation::stepFormations() {
       const int32_t lag = static_cast<int32_t>(distance(slots[i].x - p.x, slots[i].y - p.y));
       if (!(fm.flags & CFormationMember::kJoined) && lag <= kRejoin) fm.flags |= CFormationMember::kJoined;
       else if ((fm.flags & CFormationMember::kJoined) && lag > kDrop) fm.flags &= static_cast<uint8_t>(~CFormationMember::kJoined);
-      int32_t sp = def.speed * map_.speedPercent(p.x >> LEPTON_SHIFT, p.y >> LEPTON_SHIFT, def.locomotor) / 100;
+      int32_t sp = moveSpeed(e, def, p.x >> LEPTON_SHIFT, p.y >> LEPTON_SHIFT);  // lorries for riding men (9.26)
       if (F.reverse && def.locomotor != Locomotor::Foot && def.turnTicks > 0) sp = sp * kReversePace / 100;
       sp = std::max(1, sp);
       paceAll = std::min(paceAll, sp);
@@ -659,6 +803,10 @@ void Simulation::stepFormations() {
     int32_t step = standing ? 0 : pace * factor / 100 * (pressing ? kPressPace : 100) / 100;
     if (!standing && factor > 0) step = std::max(step, std::min(pace, 6));
     if (pressing) haveChase = false;  // it has an enemy already
+    if (flank) {  // round the gun's flank (9.26)
+      haveChase = true;
+      chase = flankAt;
+    }
 
     const bool atEnd = !F.pursuing && !haveChase && F.index >= F.path.size();
     if (!standing && step == 0) {

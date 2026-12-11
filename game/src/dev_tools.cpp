@@ -329,15 +329,16 @@ void GameScene::registerConsoleCommands() {
     c.printFmt("%zu errors; %zu KB of memory in use", sim_->scriptErrors().size(), sim_->lua()->memory() / 1024);
   });
   con.addCommand("sim.vision",
-                 "sim.vision [los 0|1] [sight percent] - how sight works in this battle: rising ground hiding what is "
-                 "behind it, and every sight radius scaled "
+                 "sim.vision [los 0|1] [sight percent] - how sight works in this battle: line of sight (hills, houses, "
+                 "wrecks, woods and smoke hide what is behind them; 0: nothing hides anything, for testing) and every sight radius scaled "
                  "(weather). Without arguments: what is set now.",
                  [this, inBattle](const ConsoleArgs& a, Console& c) {
                    if (!inBattle(c)) return;
                    Simulation::VisionRules r = sim_->visionRules();
                    for (size_t i = 1; i + 1 < a.size(); i += 2) {
                      const std::string key = a.str(i);
-                     if (key == "los") r.flags = static_cast<uint16_t>((r.flags & ~Simulation::VisionRules::kLineOfSight) | (a.flag(i + 1) ? Simulation::VisionRules::kLineOfSight : 0));
+                     // 9.25: line of sight is always on; "los 0" switches to open sight (nothing hides anything) for testing.
+                     if (key == "los") r.flags = static_cast<uint16_t>((r.flags & ~Simulation::VisionRules::kOpenSight) | (a.flag(i + 1) ? 0 : Simulation::VisionRules::kOpenSight));
                      else if (key == "sight") r.sightPercent = static_cast<uint16_t>(std::clamp(a.integer(i + 1), 10, 200));
                      else return c.error("sim.vision [los 0|1] [sight percent]");
                    }

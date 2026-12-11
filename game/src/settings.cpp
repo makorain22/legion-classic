@@ -17,7 +17,8 @@ const char* actionLabel(InputAction a) {
                                 "Reset the view", "Next formation for the selection", "Radio log (mission messages)", "Range circles: selection / all units / off",
                                 "Developer console", "Profiler (where the time goes)",
                                 "Fire at the ground (then click)", "Retreat to base", "Go to the last attack",
-                                "Select the next idle unit (Shift: all of them)", "Photo mode (hide the interface)"};
+                                "Select the next idle unit (Shift: all of them)", "Photo mode (hide the interface)",
+                                "Infantry: lorries for long marches / stay on foot"};
   return names[static_cast<int>(a)];
 }
 
@@ -76,6 +77,7 @@ void Settings::resetKeys() {
   set(InputAction::LastAlert, {SDLK_SPACE, kModCtrl}, {SDLK_J, 0});
   set(InputAction::SelectIdle, {SDLK_PERIOD, 0});
   set(InputAction::PhotoMode, {SDLK_P, 0});
+  set(InputAction::Lorries, {SDLK_U, 0});
 }
 
 bool Settings::pressed(InputAction a, const SDL_KeyboardEvent& e) const {
@@ -105,7 +107,7 @@ bool Settings::load(const std::string& path) {
   mouseLock = j.value("mouseLock", mouseLock);
   edgeScroll = j.value("edgeScroll", edgeScroll);
   scrollSpeed = j.value("scrollSpeed", scrollSpeed);
-  uiScale = std::clamp(j.value("uiScale", uiScale), 0.9f, 2.0f);
+  uiScale = std::clamp(j.value("uiScale", uiScale), 1.0f, 2.0f);  // 9.27: 100 to 200 %
   language = j.value("language", language);
   playerName = j.value("playerName", playerName);
   lastServer = j.value("lastServer", lastServer);
@@ -130,6 +132,7 @@ bool Settings::load(const std::string& path) {
   unitBar = j.value("unitBar", unitBar);
   barks = j.value("barks", barks);
   rangeRings = std::clamp(j.value("rangeRings", rangeRings), 0, 2);
+  sightFan = j.value("sightFan", sightFan);
   campaignDifficulty = std::clamp(j.value("campaignDifficulty", campaignDifficulty), 0, 2);
   artPack = j.value("artPack", artPack);
   showEnemyCards = j.value("showEnemyCards", showEnemyCards);
@@ -196,6 +199,7 @@ bool Settings::save(const std::string& path) const {
   j["unitBar"] = unitBar;
   j["barks"] = barks;
   j["rangeRings"] = rangeRings;
+  j["sightFan"] = sightFan;
   j["campaignDifficulty"] = campaignDifficulty;
   j["artPack"] = artPack;
   j["showEnemyCards"] = showEnemyCards;

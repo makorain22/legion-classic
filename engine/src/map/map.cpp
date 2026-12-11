@@ -211,6 +211,7 @@ void Map::recomputeSpeeds(int tx0, int ty0, int tx1, int ty1) {
             if ((ox || oy) && inBounds(nx, ny) && info_[static_cast<size_t>(ny) * width_ + nx].waterDepth > 0) wetNear = true;
           }
       t.ford = road && wetNear;
+      t.road = road && !t.ford;
       for (int li = 0; li < kLocomotorCount; ++li) {
         int pct = 100;
         if (total > 0) {
@@ -224,7 +225,9 @@ void Map::recomputeSpeeds(int tx0, int ty0, int tx1, int ty1) {
         // Wading and fords: half speed. Ice: men pick their way at 70%, wheels slither at 60%.
         if (t.waterDepth > 0 && ice_[static_cast<size_t>(ty) * width_ + tx]) pct = std::min(pct, li == 0 ? 70 : 60);
         else if (t.waterDepth > 0 || t.ford) pct = std::min(pct, 50);
-        t.speed[li] = static_cast<uint8_t>(std::clamp(pct, 10, 100));
+        // A road is quicker than the open field (9.26), on the level; climbing it still costs.
+        if (t.road && t.waterDepth <= 0) pct = pct * kRoadSpeed[li] / 100;
+        t.speed[li] = static_cast<uint8_t>(std::clamp(pct, 10, 150));
       }
     }
 }

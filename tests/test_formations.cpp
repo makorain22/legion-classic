@@ -259,8 +259,9 @@ TEST_CASE("a dragged front: the first rank stands on the line, facing as dragged
   const std::vector<Entity> men = spawn(sim, R.t("gbr_rifleman"), 0, grid({20 * T, 20 * T}, 12, 4, 160));
   // A front 12 tiles east, facing south (down the map), ten slots wide.
   const Angle south = ANGLE_FULL / 4;
-  move(sim, men, {40 * T, 30 * T}, Formation::Line, CommandType::Move, south, 9 * 150);
-  const std::vector<Vec2i> ghost = sim.formationPreview(men, {40 * T, 30 * T}, Formation::Line, south, 9 * 150);
+  // (9.26: men stand about four metres apart, 230 leptons, each up to 60 off his mark.)
+  move(sim, men, {40 * T, 30 * T}, Formation::Line, CommandType::Move, south, 9 * 230);
+  const std::vector<Vec2i> ghost = sim.formationPreview(men, {40 * T, 30 * T}, Formation::Line, south, 9 * 230);
   REQUIRE(ghost.size() == men.size());
   sim.tick();
   for (int i = 0; i < 15 * 120 && !idle(sim, men); ++i) sim.tick();
@@ -273,7 +274,7 @@ TEST_CASE("a dragged front: the first rank stands on the line, facing as dragged
     CHECK(best < 40);
   }
   int front = 0;
-  for (Entity e : men) front += std::abs(at(sim, e).y - 30 * T) < 40;
+  for (Entity e : men) front += std::abs(at(sim, e).y - 30 * T) < 80;
   CHECK(front == 10);  // ten on the line, two behind it
 }
 
