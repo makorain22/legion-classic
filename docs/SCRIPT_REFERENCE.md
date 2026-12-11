@@ -610,6 +610,35 @@ True once a side has called a call-in (or any, if left empty) this many times.
 *Example:* Call-in used 'gbr_typhoon' 1 time: the first rocket attack went in, carry on with the briefing.
 
 
+### Cutscenes
+
+#### Scene playing (`sequence_playing`)
+
+True while a sequence (a cutscene or a scripted scene) of the mission is playing.
+
+*Reads:* when scene {value} is playing
+
+| Field | In files | Kind | What |
+| --- | --- | --- | --- |
+| Sequence | `value` | sequence number | The sequence's number: the first sequence is 0. |
+
+*Example:* Scene playing 'Counter-attack': hold the next wave back until the scene is over.
+
+
+#### Scene played (`sequence_done`)
+
+True once a sequence has played to its end (or been skipped) at least once.
+
+*Reads:* when scene {value} has played
+
+| Field | In files | Kind | What |
+| --- | --- | --- | --- |
+| Sequence | `value` | sequence number | The sequence's number: the first sequence is 0. |
+
+*Example:* Scene played 'Briefing': the attack begins after the opening scene.
+
+*Watch out:* A scene that is stopped by Stop scene without skipping never counts as played.
+
 ## Actions
 
 ### Messages and story
@@ -1844,6 +1873,37 @@ A plane comes down in an area, trailing smoke, and burns where it falls. Only th
 *Example:* A bomber of side 1 comes down in 'Wood' after the flak opens up.
 
 
+### Cutscenes
+
+#### Play scene (`play_sequence`)
+
+A sequence of the mission starts: a cutscene that takes the camera (letterbox, no orders until it ends or is skipped), or a scene that plays out while the player goes on playing.
+
+*Reads:* then scene {value} plays
+
+| Field | In files | Kind | What |
+| --- | --- | --- | --- |
+| Sequence | `value` | sequence number | The sequence's number: the first sequence is 0. |
+
+*Example:* Play 'Bridge blown' as phase 3 begins; play 'Counter-attack' (not cinematic) when the village falls.
+
+*Watch out:* Playing a scene that is already playing starts it again from the beginning. A mission's intro and outro play by themselves (set on the Scenes page): they need no action.
+
+#### Stop scene (`stop_sequence`)
+
+Stops a sequence that is playing, or skips it to its end (what was still to happen in the world happens at once).
+
+*Reads:* then scene {value} stops ({player2:stopped where it is|skipped to its end})
+
+| Field | In files | Kind | What |
+| --- | --- | --- | --- |
+| Sequence | `value` | sequence number | The sequence's number, or -1 for every one playing. |
+| How | `player2` | stop/skip to its end | Stop it where it is, or skip to its end. |
+
+*Example:* Skip 'Column arrives' when the player attacks early.
+
+*Watch out:* Stopping (not skipping) leaves undone what the scene had not yet done.
+
 ## The mission model
 
 Beside triggers a mission can hold phases, paths, waves, goals and sequences as data of their own, in the script's `phases`, `paths`, `waves`, `goals` and `sequences` lists. All are numbered from 0 in the order they are listed.
@@ -1876,16 +1936,396 @@ A goal shows as an objective and keeps its own score. It begins with its `phase`
 
 ### Sequences
 
-A sequence is a timeline of events on tracks, for cutscenes and scripted scenes. Missions and packs can carry them now; they are played by the sequencer of Milestone 9.22. Each event has `at` (tenths of a second), a `track`, a `kind` and `params`.
+A sequence is a timeline of events on tracks, for cutscenes and scripted scenes (the Mission Maker's Scenes page). It has a `name`; `cinematic` (letterbox, no orders, the camera taken; else it plays while the player goes on playing); `skippable` (Space or Esc); `role` (`intro`: plays as the mission begins, `outro`: plays on victory before the debrief); `release` (its actors go back to their side when it ends). Each event has `at` (tenths of a second from the start), a `track`, a `kind` and `params` (texts, by key). Areas, paths, triggers and other sequences are named by their names (or numbers). It plays on the simulation's ticks: saves, replays and multiplayer see the same scene. Waits stop its timeline, branches jump in it. Units it orders about are its actors: the player can't order them and the computer leaves them alone while it plays. Skipping does at once what was still to happen in the world (units are put where they were going), leaving out what would only have been seen.
 
 | Track | What | Kinds of event |
 | --- | --- | --- |
 | `camera` | Where the view is and how it moves. | cut, pan, dolly, orbit, crane, zoom, follow, shake |
-| `actor` | What a unit, a group or a set piece does. | spawn, despawn, move, turn, stop, prone, mount, dismount, fire, damage, die, explode, surrender, enter, leave |
+| `actor` | What named units do. | spawn, despawn, move, turn, stop, prone, mount, dismount, fire, damage, die, explode, surrender, enter, leave |
 | `effects` | Things that happen on the map. | explosion, barrage, smoke, fire, collapse, demolish, flyover, flare, flash |
-| `dialogue` | Words and sound. | radio, subtitle, voice, sound, music, ambience |
+| `dialogue` | Words, sound and music. | radio, subtitle, voice, sound, music, ambience |
 | `screen` | What lies over the picture. | fade, title, caption, overlay, objective, letterbox |
 | `flow` | The order of things. | wait, wait_for, branch, action, end |
+
+#### The camera track
+
+**Cut** (`cut`): The view jumps to an area at once. *Example:* Cut to 'Bridge', zoom 1.4, turned 30 degrees: the opening shot.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Area | `to` |  | Where the view jumps to. |
+| Zoom | `zoom` |  | How near at the end: 1 is the player's own view, 2 twice as near, 0.5 twice as far. Empty: as it was. |
+| Turn | `turn` | 0 | Degrees to turn the view round the spot (0: as the player had it). |
+| Height | `pitch` |  | Degrees the view looks down from (15 low over the ground .. 80 from above). Empty: as it was. |
+
+**Pan** (`pan`): The view glides to an area, easing in and out. *Example:* Pan to 'Village' over 6 s as the column sets off.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Area | `to` |  | Where the view glides to. |
+| Seconds | `seconds` | 4 | How long it takes, in seconds. |
+| Zoom | `zoom` |  | How near at the end: 1 is the player's own view, 2 twice as near, 0.5 twice as far. Empty: as it was. |
+
+**Dolly along a path** (`dolly`): The view travels along a path of the mission, smoothly through its points. *Example:* Dolly along 'River road' over 12 s: the camera follows the route the attack will take.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Path | `path` |  | The path to travel along (Places page). |
+| Seconds | `seconds` | 8 | How long it takes, in seconds. |
+| Zoom | `zoom` |  | How near at the end: 1 is the player's own view, 2 twice as near, 0.5 twice as far. Empty: as it was. |
+
+**Orbit** (`orbit`): The view circles round a spot. *Example:* Orbit 'Church' 120 degrees over 10 s while the title shows.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Area | `to` |  | The spot to circle (empty: where the view is). |
+| Seconds | `seconds` | 8 | How long it takes, in seconds. |
+| Degrees | `degrees` | 90 | How far round it goes (negative: the other way). |
+
+**Crane** (`crane`): The view rises or sinks: it looks down more steeply or more level. *Example:* Crane up to 70 degrees over 5 s to show the whole valley.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Seconds | `seconds` | 4 | How long it takes, in seconds. |
+| Height | `pitch` | 60 | Degrees the view looks down from at the end (15 low .. 80 from above). |
+| Zoom | `zoom` |  | How near at the end: 1 is the player's own view, 2 twice as near, 0.5 twice as far. Empty: as it was. |
+
+**Zoom** (`zoom`): The view moves nearer or farther. *Example:* Zoom to 2 over 3 s onto the tank.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Seconds | `seconds` | 2 | How long it takes, in seconds. |
+| Zoom | `zoom` | 1.5 | How near at the end (1: the player's own view). |
+
+**Follow** (`follow`): The view keeps a named unit in the middle until the next camera event. *Example:* Follow 'Lead tank' as it crosses the bridge.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Units | `unit` |  | The unit to follow (the first alive of that name). |
+| Seconds | `seconds` | 6 | How long it is drawn on the timeline. |
+| Zoom | `zoom` |  | How near at the end: 1 is the player's own view, 2 twice as near, 0.5 twice as far. Empty: as it was. |
+
+**Shake** (`shake`): The view shakes, strongly at first and dying away. *Example:* Shake 1.5 s at strength 60 as the bridge goes up.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Seconds | `seconds` | 1.5 | How long it takes, in seconds. |
+| Strength | `strength` | 50 | Percent: 20 a distant blast, 100 a shell next door. |
+
+#### The actor track
+
+**Spawn** (`spawn`): New units appear in an area and get a name, for the scene and after it. *Example:* Spawn 4 'ger_rifleman' of side 1 in 'Wood edge' called 'Patrol'.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Name | `unit` |  | The name they get. |
+| Unit type | `type` |  | What to create. |
+| How many | `count` | 1 | How many units. |
+| Side | `side` | 1 | Whose they are. |
+| Area | `at` |  | Where they appear. |
+
+**Despawn** (`despawn`): Named units vanish without a trace (no wrecks, no losses counted). *Example:* Despawn 'Messenger' once he has gone into the house.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Units | `unit` |  | The units: the name they were given (Name units, Spawn named, a wave, or an actor spawned earlier). |
+
+**Move** (`move`): Named units go to an area, or along a path. *Example:* 'Patrol' walks to 'Bridge'; 'Panzers' fight their way along 'Main road'.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Units | `unit` |  | The units: the name they were given (Name units, Spawn named, a wave, or an actor spawned earlier). |
+| Area | `to` |  | Where they go (or give a path). |
+| Path | `path` |  | Or a path to follow, point by point. |
+| How | `how` | walk | walk: a march; run: a forced march, not stopping; fight: attack what they meet on the way. (walk/run/fight) |
+
+**Turn** (`turn`): Named units turn to face an area. *Example:* 'Gun crew' turn towards 'Ridge'.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Units | `unit` |  | The units: the name they were given (Name units, Spawn named, a wave, or an actor spawned earlier). |
+| Area | `to` |  | What to face. |
+
+**Stop** (`stop`): Named units stop what they are doing: no more moving or firing. *Example:* 'Patrol' stops at the edge of the wood.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Units | `unit` |  | The units: the name they were given (Name units, Spawn named, a wave, or an actor spawned earlier). |
+
+**Go prone** (`prone`): Named men throw themselves down, as under heavy fire; they get up again when it is quiet. *Example:* 'Patrol' goes prone as the first shots crack.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Units | `unit` |  | The units: the name they were given (Name units, Spawn named, a wave, or an actor spawned earlier). |
+
+**Get in** (`mount`): Named men board a vehicle or go into a building with a name. *Example:* 'Squad' gets into 'Amtrac 1'.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Units | `unit` |  | The units: the name they were given (Name units, Spawn named, a wave, or an actor spawned earlier). |
+| Into | `into` |  | The named vehicle or building. |
+
+**Get out** (`dismount`): The men inside the named vehicles or buildings come out. *Example:* 'Amtrac 1' unloads on the beach.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Units | `unit` |  | The vehicle or building, by name. |
+
+**Fire** (`fire`): Named units open fire at an area or at other named units, and keep firing until stopped or given other orders. *Example:* 'Battery' fires at 'Village'; 'Sniper' fires at 'Officer'.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Units | `unit` |  | The units: the name they were given (Name units, Spawn named, a wave, or an actor spawned earlier). |
+| Area | `to` |  | Where to fire (or give a target). |
+| At units | `target` |  | Or named units to fire at. |
+
+**Damage** (`damage`): Named units lose part of their health (they can die of it). *Example:* 'Lead tank' takes 60 percent: it limps on, smoking.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Units | `unit` |  | The units: the name they were given (Name units, Spawn named, a wave, or an actor spawned earlier). |
+| Percent | `percent` | 50 | Of their full health. |
+
+**Die** (`die`): Named units are destroyed, as in battle (bodies, wrecks). *Example:* 'Officer' falls as the sniper fires.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Units | `unit` |  | The units: the name they were given (Name units, Spawn named, a wave, or an actor spawned earlier). |
+
+**Explode** (`explode`): Named units blow up with a blast that hurts what stands around them. *Example:* 'Ammo truck' explodes.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Units | `unit` |  | The units: the name they were given (Name units, Spawn named, a wave, or an actor spawned earlier). |
+| Blast | `weapon` |  | The blast, as a weapon id (empty: a heavy shell). |
+
+**Surrender** (`surrender`): Named units give up: hands up, they stop fighting and can be led away as prisoners. *Example:* 'Garrison' surrenders when the last bunker falls.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Units | `unit` |  | The units: the name they were given (Name units, Spawn named, a wave, or an actor spawned earlier). |
+
+**Go into buildings** (`enter`): Named men go into the buildings, bunkers or trenches in an area. *Example:* 'Defenders' take to the houses in 'Square'.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Units | `unit` |  | The units: the name they were given (Name units, Spawn named, a wave, or an actor spawned earlier). |
+| Area | `at` |  | Where the buildings are. |
+
+**Come out** (`leave`): Named men inside buildings come out. *Example:* 'Defenders' come out with their hands up.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Units | `unit` |  | The units: the name they were given (Name units, Spawn named, a wave, or an actor spawned earlier). |
+
+#### The effects track
+
+**Explosion** (`explosion`): A blast in the middle of an area: only the look, or real damage. *Example:* An explosion at 'Fuel dump', harming: it really goes up.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Area | `at` |  | Where: an area of the mission. |
+| Blast | `weapon` |  | The blast, as a weapon id (empty: a heavy shell). |
+| Harms | `harm` | no | no: only the look and the sound; yes: a real shell that hurts what is there. (no/yes) |
+
+**Barrage** (`barrage`): Shells rain down across an area (real ones: they hurt). *Example:* 12 shells on 'Trench line', fired by side 0.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Area | `at` |  | Where: an area of the mission. |
+| Shells | `shells` | 8 | How many. |
+| Shell | `weapon` |  | As a weapon id (empty: a field gun). |
+| Side | `side` | 0 | Who fires them (for kills). |
+
+**Smoke** (`smoke`): A smoke cloud covers an area: no one sees into or through it. *Example:* Smoke on 'Ford' for 40 s to cover the crossing.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Area | `at` |  | Where: an area of the mission. |
+| Seconds | `seconds` | 30 | How long it lasts. |
+
+**Fire** (`fire`): Flames and a column of smoke rise in an area: only the look. *Example:* 'Farm' burns for two minutes after the shelling.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Area | `at` |  | Where: an area of the mission. |
+| Seconds | `seconds` | 60 | How long it burns. |
+
+**Collapse** (`collapse`): The buildings in an area fall in (men inside are hurt and thrown out). *Example:* The church in 'Square' collapses.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Area | `at` |  | Where: an area of the mission. |
+
+**Demolish bridge** (`demolish`): The bridges in an area are blown: whatever is on them goes into the river. *Example:* 'Bridge' is demolished as the first tank reaches it.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Area | `at` |  | Where: an area of the mission. |
+
+**Flyover** (`flyover`): Planes fly over an area: only the look and the sound. *Example:* 3 bombers of side 0 over 'Town' from 'Coast'.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Area | `at` |  | What they fly over. |
+| From | `from` |  | Where they come from (empty: the side's side of the map). |
+| Planes | `planes` | 3 | How many (1-8). |
+| Aircraft | `aircraft` | bomber | Which planes (their look follows the side's army). (fighter/attack/bomber/transport/recon) |
+| Side | `side` | 0 | Whose army they belong to. |
+
+**Flare** (`flare`): A flare goes up over an area and lights it as it falls. *Example:* A flare over 'No man's land' at 02:00.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Area | `at` |  | Where: an area of the mission. |
+
+**Gun flashes** (`flash`): Guns flash and thunder in an area for a while: only the look and the sound. *Example:* Flashes over 'Ridge' for 20 s: the barrage beyond the hill.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Area | `at` |  | Where: an area of the mission. |
+| Seconds | `seconds` | 10 | How long it takes, in seconds. |
+
+#### The dialogue track
+
+**Radio** (`radio`): A radio message, in the radio panel and the log. *Example:* HQ: 'Tanks sighted on the north road.'
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Speaker | `who` | HQ | Who speaks (shown before the words). Empty: no name. |
+| Words | `text` |  | The words. |
+| Seconds | `seconds` |  | How long it shows (empty: long enough to read). |
+
+**Subtitle** (`subtitle`): Words at the bottom of the picture: what someone on screen says. *Example:* Sergeant: 'Keep your heads down!'
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Speaker | `who` |  | Who speaks (shown before the words). Empty: no name. |
+| Words | `text` |  | The words. |
+| Seconds | `seconds` |  | How long they show (empty: long enough to read). |
+
+**Voice** (`voice`): A spoken line (a sound of the mission's pack), with its words as a subtitle if given. *Example:* Play 'vo_brief_01' with 'Captain: Move out.'
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Sound | `sound` |  | The sound to play. |
+| Speaker | `who` |  | Who speaks (shown before the words). Empty: no name. |
+| Words | `text` |  | Its words, for the subtitle (empty: none). |
+| Seconds | `seconds` |  | How long the subtitle shows. |
+
+**Sound** (`sound`): A sound plays, at an area or everywhere. *Example:* Church bells in 'Village'.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Sound | `sound` |  | The sound. |
+| Area | `to` |  | Where (empty: everywhere). |
+
+**Music** (`music`): The music changes: a track, a mood (calm, battle, victory, defeat), or back to automatic. *Example:* Music 'battle' as the ambush is sprung.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Music | `music` |  | A track or mood; empty: automatic again. |
+
+**Ambience** (`ambience`): A sound for the background of the scene, at an area or everywhere (wind, a crowd, distant guns). *Example:* Ambience 'amb_forest' in 'Wood' while the patrol waits.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Sound | `sound` |  | The sound. |
+| Area | `to` |  | Where (empty: everywhere). |
+
+#### The screen track
+
+**Fade** (`fade`): The picture fades to black (or white), or back from it. *Example:* Fade in over 2 s at the start; fade out over 3 s at the end.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Fade | `to` | in | out: to black; in: back to the picture. (in/out) |
+| Seconds | `seconds` | 2 | How long it takes, in seconds. |
+| Colour | `colour` | black | What it fades to. (black/white) |
+
+**Title card** (`title`): A title in the middle of the picture, with a line under it: a chapter, an act, the mission's name. *Example:* 'Act I - The Bridge', under it 'Arnhem, 17 September 1944'.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Words | `text` |  | The title. |
+| Under it | `sub` |  | A smaller line under it (empty: none). |
+| Seconds | `seconds` | 5 | How long it takes, in seconds. |
+
+**Caption** (`caption`): A line of words on the picture: a place and a date, a note. *Example:* 'Kursk salient, July 1943' at the bottom left.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Words | `text` |  | The words. |
+| Where | `place` | bottom | Where on the picture. (bottom/top/middle) |
+| Seconds | `seconds` | 6 | How long it takes, in seconds. |
+
+**Map overlay** (`overlay`): An arrow, a line or a ring drawn on the map, as on a briefing map. *Example:* A red arrow from 'Start' to 'Bridge': the line of attack.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Shape | `shape` | arrow | arrow: from one area to another (or along a path); line: along a path or between areas; ring: round an area. (arrow/line/ring) |
+| From | `from` |  | Where it starts (rings: the area to ring). |
+| To | `to` |  | Where it ends (arrows and lines). |
+| Path | `path` |  | Or along a path (arrows and lines). |
+| Label | `text` |  | Words beside it (empty: none). |
+| Colour | `colour` | red | Its colour. (red/blue/white/gold/green) |
+| Seconds | `seconds` | 8 | How long it shows (0: to the end of the scene). |
+
+**Objective** (`objective`): A new objective for a side, with its pop-up. *Example:* 'Take the bridge' for side 0.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Words | `text` |  | What to do. |
+| Side | `side` | 0 | Whose objective. |
+| Optional | `optional` | no | An optional objective? (no/yes) |
+
+**Letterbox** (`letterbox`): Black bars at the top and bottom, on or off (scenes played in the game without taking control). *Example:* Letterbox on for a scripted counter-attack the player watches while playing.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Bars | `to` | on | on or off. (on/off) |
+
+#### The flow track
+
+**Wait** (`wait`): The timeline stands still for a while (the world goes on). *Example:* Wait 3 s for the tanks to arrive.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Seconds | `seconds` | 3 | How long the timeline stops. |
+
+**Wait for** (`wait_for`): The timeline stands still until something is true (or for at most so long). *Example:* Wait for 'Patrol' arrived at 'Bridge', giving up after 60 s.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Wait until | `test` | arrived | What to look at: named units arrived in an area, all dead, any alive; a campaign flag or a mission counter at least a number; the mission in a phase; an objective done. (arrived/dead/alive/flag/counter/phase/objective) |
+| Units | `unit` |  | For arrived, dead, alive: the name of the units. |
+| Area | `to` |  | For arrived: the area. |
+| Flag | `name` |  | For flag and counter: its name. |
+| Number | `value` | 1 | Flag, counter: at least this. Phase, objective: its number. Arrived: at least this many (0: 1). |
+| Give up after | `limit` | 60 | Carry on anyway after this many seconds (0: wait for ever). |
+
+**Branch** (`branch`): Tests something once and jumps to another time in the scene, or carries on. *Example:* If flag 'bridge_blown' is at least 1, jump to 30 s (the ford version), else carry on.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| If | `test` | arrived | What to test, once, when the timeline reaches it (as for Wait for). (arrived/dead/alive/flag/counter/phase/objective) |
+| Units | `unit` |  | For arrived, dead, alive: the name of the units. |
+| Area | `to` |  | For arrived: the area. |
+| Flag | `name` |  | For flag and counter: its name. |
+| Number | `value` | 1 | Flag, counter: at least this. Phase, objective: its number. Arrived: at least this many (0: 1). |
+| Then jump to | `goto` |  | If it holds: the time (seconds from the start) to carry on from. Empty: carry on. |
+| Else jump to | `else` |  | If not: the time to carry on from. Empty: carry on. |
+
+**Do** (`action`): Does something outside the scene: fires a trigger, starts a phase or another scene, calls Lua, sets a flag, wins or loses. *Example:* Do: go to phase 2 once the column has crossed.
+
+| Field | Key | Default | What |
+| --- | --- | --- | --- |
+| Do | `do` | trigger | What to do. (trigger/phase/sequence/script/flag/victory/defeat) |
+| Which | `target` |  | Trigger, sequence (by name or number), Lua function, or flag name. |
+| Number | `value` | 0 | Phase number; the flag's value; the number for Lua. |
+| Side | `side` | 0 | Victory and defeat: whose. |
+
+**End** (`end`): The scene ends here, whatever comes after it. *Example:* End after a branch that skipped the long version.
 
 ## Lua
 

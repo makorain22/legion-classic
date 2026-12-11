@@ -59,6 +59,7 @@ enum class Kind : uint8_t {
   Weather,      // a kind of weather by id: clear, fair, overcast... (text)
   Support,      // a call-in of the rules by id ("ger_stuka"), or "all" where the action allows (text)
   UnitList,     // units and how many: "ger_rifleman*6, ger_halftrack" (text)
+  Sequence,     // a sequence of the mission model, by number (9.23)
 };
 
 struct Field {
@@ -146,7 +147,7 @@ std::string triggerSentence(const Trigger& t, const SentenceContext& ctx);
 struct Issue {
   enum Severity : uint8_t { Note, Warning, Error };
   // What it is about, beyond a trigger (9.21: the Mission Maker shows it there).
-  enum Where : uint8_t { InScript = 0, InTrigger, InPhase, InWave, InGoal, InPath, InArea };
+  enum Where : uint8_t { InScript = 0, InTrigger, InPhase, InWave, InGoal, InPath, InArea, InSequence };
   // What one click can do about it (9.21; None: it takes a person).
   enum Fix : uint8_t {
     None = 0,
@@ -165,7 +166,7 @@ struct Issue {
   bool action = false;  // `item` is an action
   std::string text;
   Where where = InScript;
-  int index = -1;       // the phase, wave, goal, path or area it is about
+  int index = -1;       // the phase, wave, goal, path, area or sequence it is about
   Fix fix = None;
   int fixArg = -1;      // TriggerEarlier: the trigger to move before
 };
@@ -191,8 +192,8 @@ struct GoalType {
   const char* valueLabel;
 };
 const std::vector<GoalType>& goalTypes();
-// The tracks a sequence can hold and the kinds of event on each (data for the
-// sequencer of 9.22; listed so tools and packs agree on the names).
+// The tracks a sequence can hold and the kinds of event on each (the kinds
+// themselves, with their fields and help, are in sim/sequence.hpp).
 struct SequenceTrack {
   const char* id;
   const char* summary;

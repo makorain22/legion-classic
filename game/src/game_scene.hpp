@@ -36,6 +36,7 @@
 #include "pioneer/render/sprite_renderer.hpp"
 #include "pioneer/render/terrain_renderer.hpp"
 #include "pioneer/sim/savefile.hpp"
+#include "pioneer/sim/sequence.hpp"
 #include "pioneer/sim/simulation.hpp"
 #include "pioneer/core/memory.hpp"
 #include "pioneer/ui/dev_ui.hpp"
@@ -723,6 +724,19 @@ class GameScene final : public pioneer::Scene {
   pioneer::Vec2f panFrom_, panTo_;
   float panTime_ = 0, panDuration_ = 0;    // a scripted camera glide (0: none)
   float letterbox_ = 0;                    // 0..1, eased toward the cinematic state
+  // Cutscenes (9.23, scene_view.cpp): the scene that has the camera, and the player's view to give back.
+  void updateScenes(float dt);
+  void drawScenes();
+  void drawSceneItems(const std::vector<pioneer::seq::ScreenItem>& items);
+  void onSceneEvent(const pioneer::SimEvent& ev);
+  float sceneTime(const pioneer::SequenceRun& r) const;  // tenths, smooth between ticks
+  pioneer::seq::UnitLocator sceneLocator() const;
+  void applyScenePose(const pioneer::seq::CameraPose& pose);
+  int32_t sceneSeq_ = -1;
+  pioneer::seq::CameraPose sceneStart_;
+  float sceneYaw_ = 0, scenePitch_ = 0.8f, sceneZoom_ = 1;
+  float sceneReturn_ = 0;        // > 0: easing back to the player's view after a scene
+  bool sceneLetterbox_ = false;  // a scene in the game asked for the bars
   std::vector<uint8_t> playGrid_;          // the play area as a ground shade (inside lit, outside dim)
   pioneer::TileRect playGridRect_{0, 0, -1, -2};
   uint32_t playGridRevision_ = 1;

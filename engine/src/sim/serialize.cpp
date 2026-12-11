@@ -158,7 +158,7 @@ constexpr uint32_t Head = fourcc("HEAD"), Cmds = fourcc("CMDS"), Ecs = fourcc("E
                    Formations = fourcc("FORM"), Logistics = fourcc("LOGI"), Mission = fourcc("MISN"),
                    Vision2 = fourcc("VIS2"), Mission2 = fourcc("MIS2"), Lua = fourcc("LUA "), Environment = fourcc("ENV "),
                    Support = fourcc("SUPP"), Commander = fourcc("AIC "),
-                   Battle = fourcc("BATT");
+                   Battle = fourcc("BATT"), Sequences = fourcc("SEQ ");
 }
 
 const std::vector<Simulation::SectionInfo>& Simulation::stateSections() {
@@ -187,6 +187,7 @@ const std::vector<Simulation::SectionInfo>& Simulation::stateSections() {
       {sect::Support, "SUPP", "call-ins: charges, planes and ships on their way, crates, downed planes", false, 9},
       {sect::Commander, "AIC", "the computer players' commanders: personality, fronts, task groups", false, 9},
       {sect::Battle, "BATT", "craters and wrecks men take cover in (9.22)", false, 9},
+      {sect::Sequences, "SEQ", "cutscenes and event sequences playing, and which have played (9.23)", false, 9},
   };
   return list;
 }
@@ -307,6 +308,26 @@ void Simulation::saveSection(uint32_t tag, ByteWriter& w) const {
       break;
     case sect::Commander:
       ai_.saveCommand(w);
+      break;
+    case sect::Sequences:
+      w.u32(static_cast<uint32_t>(sequenceRuns_.size()));
+      for (const SequenceRun& q : sequenceRuns_) {
+        w.i32(q.seq);
+        w.u32(q.start);
+        w.i32(q.offset);
+        w.u32(q.waitUntil);
+        w.i32(q.waitEvent);
+        w.u32(q.waitLimit);
+        w.u32(q.next);
+        w.u8(static_cast<uint8_t>((q.cinematic ? 1 : 0) | (q.skipped ? 2 : 0)));
+        w.podVector(q.actors);
+        w.podVector(q.actorFlags);
+      }
+      w.podVector(sequenceDone_);
+      w.u8(introDone_ ? 1 : 0);
+      w.u8(outroState_);
+      w.u8(static_cast<uint8_t>(pendingVictory_.type));
+      w.u8(pendingVictory_.player);
       break;
     case sect::Battle:
       w.u32(static_cast<uint32_t>(battleMarks_.size()));
@@ -611,6 +632,34 @@ bool Simulation::loadSection(uint32_t tag, ByteReader& r, int version, std::stri
       return (ai_.load(r, std::min(version, 8)) && r.ok()) || damaged("computer players");
     case sect::Commander:
       return ai_.loadCommand(r) || damaged("computer commanders");
+    case sect::Sequences: {
+      sequenceRuns_.clear();
+      const uint32_t n = r.u32();
+      for (uint32_t i = 0; i < n && r.ok() && i < 256; ++i) {
+        SequenceRun q;
+        q.seq = r.i32();
+        q.start = r.u32();
+        q.offset = r.i32();
+        q.waitUntil = r.u32();
+        q.waitEvent = r.i32();
+        q.waitLimit = r.u32();
+        q.next = r.u32();
+        const uint8_t f = r.u8();
+        q.cinematic = f & 1;
+        q.skipped = f & 2;
+        q.actors = r.podVector<Entity>();
+        q.actorFlags = r.podVector<uint8_t>();
+        if (q.actorFlags.size() != q.actors.size()) q.actorFlags.resize(q.actors.size(), 0);
+        sequenceRuns_.push_back(std::move(q));
+      }
+      sequenceDone_ = r.podVector<uint32_t>();
+      introDone_ = r.u8() != 0;
+      outroState_ = r.u8();
+      pendingVictory_ = Action{};
+      pendingVictory_.type = static_cast<ActionType>(std::min<int>(r.u8(), static_cast<int>(ActionType::Count) - 1));
+      pendingVictory_.player = r.u8();
+      return r.ok() || damaged("cutscenes");
+    }
     case sect::Battle: {
       battleMarks_.clear();
       const uint32_t n = r.u32();
@@ -748,6 +797,13 @@ void Simulation::resetSection(uint32_t tag) {
       break;
     case sect::Mission:
       resetMission();
+      break;
+    case sect::Sequences:  // a save from before 9.23: nothing playing; its intro (if it gets one) is long past
+      sequenceRuns_.clear();
+      sequenceDone_.clear();
+      introDone_ = true;
+      outroState_ = 0;
+      pendingVictory_ = Action{};
       break;
     case sect::Mission2:
       phase_ = -1;

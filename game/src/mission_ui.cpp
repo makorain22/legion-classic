@@ -119,7 +119,7 @@ void GameScene::updateMission(float dt) {
     if (panTime_ >= panDuration_) panDuration_ = 0;
   }
   // The letterbox eases in and out.
-  const float want = missionInputBlocked() ? 1.0f : 0.0f;
+  const float want = missionInputBlocked() || sceneLetterbox_ ? 1.0f : 0.0f;
   letterbox_ += std::clamp(want - letterbox_, -dt * 2.5f, dt * 2.5f);
   // The play area: lit inside, dimmed outside (the terrain's old fog shader does the shading).
   const bool limited = sim_->playAreaLimited(player_) && mode_ != Mode::Menu && !(editor_->active() && !editorFog_);

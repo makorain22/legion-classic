@@ -310,6 +310,8 @@ int32_t fieldValue(lua_State* L, Impl& self, const script::Field& f) {
       return indexByName(L, top, "path", s.paths.size(), [&](size_t i) -> const std::string& { return s.paths[i].name; });
     case script::Kind::Goal:
       return indexByName(L, top, "goal", s.goals.size(), [&](size_t i) -> const std::string& { return s.goals[i].text; });
+    case script::Kind::Sequence:
+      return indexByName(L, top, "sequence", s.sequences.size(), [&](size_t i) -> const std::string& { return s.sequences[i].name; });
     case script::Kind::UnitType: {
       if (lua_isinteger(L, top)) return static_cast<int32_t>(lua_tointeger(L, top));
       const std::string id = luaL_checkstring(L, top);

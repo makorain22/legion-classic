@@ -91,6 +91,8 @@ enum class CommandType : uint8_t {
   Retreat,        // `units` fall back to their side's nearest construction yard (else any of its buildings) at a
                   // forced march, not stopping to fight
   UseAbility,     // `units` that have ability `unitType` (AbilityRegistry index) and have it ready use it, at `target`
+  // --- Cutscenes (9.23) ---------------------------------------------------------------------
+  SkipSequence,   // `player` skips the cinematic sequences playing (those that may be skipped) to their end
 };
 
 // Production lines: one per kind of thing a side builds.
@@ -226,6 +228,26 @@ enum class EventType : uint8_t {
   AbilityUsed,      // owner's unit used ability `unitType` (AbilityRegistry index) at `at`
   GunDeployed,      // owner's towed gun (`unitType`) at `at` is set up and can fire (9.22)
   GunPacked,        // ... is limbered up again and can move
+  // --- Cutscenes (9.23) ---------------------------------------------------------------------
+  SequenceStarted,  // sequence `amount` of the mission model began (`text`: its name)
+  SequenceEnded,    // ... ended (`unitType` 1: it was skipped)
+  SceneEffect,      // a sequence's effect for the look at `at`: `text` "fire", "flare", "flash" or "ambience:<sound>";
+                    // `amount` tenths of a second it lasts
+};
+
+// A sequence of the mission model while it plays (9.23, sequence_run.cpp).
+struct SequenceRun {
+  int32_t seq = -1;
+  uint32_t start = 0;      // the tick it began
+  int32_t offset = 0;      // ticks its timeline stood still (waits), less ticks jumped ahead (branches)
+  uint32_t waitUntil = 0;  // a Wait: the tick it carries on (0: none)
+  int32_t waitEvent = -1;  // a Wait for: the event waited on (-1: none)
+  uint32_t waitLimit = 0;  // ... the tick it gives up (0: never)
+  uint32_t next = 0;       // the next event to play, in time order
+  bool cinematic = false;
+  bool skipped = false;
+  std::vector<Entity> actors;       // units the scene has taken over
+  std::vector<uint8_t> actorFlags;  // their script flags before it did
 };
 
 struct SimEvent {
@@ -508,6 +530,22 @@ class Simulation {
   bool luaTest(const Condition& c) const;
   uint32_t luaRandom(uint32_t n);  // 0 .. n-1
   size_t routesRunning() const { return routes_.size(); }
+  // --- Cutscenes and event sequences (9.23, sequence_run.cpp) ---------------------
+  const std::vector<SequenceRun>& sequenceRuns() const { return sequenceRuns_; }
+  // How far into its timeline a run is, in tenths of a second.
+  int32_t sequenceTime(const SequenceRun& r) const;
+  bool sequencePlaying(int32_t seq) const;
+  uint32_t sequenceTimesDone(int32_t seq) const {
+    return seq >= 0 && seq < static_cast<int32_t>(sequenceDone_.size()) ? sequenceDone_[static_cast<size_t>(seq)] : 0;
+  }
+  // Starts a sequence (from `fromTenths` into it: the Mission Maker's "test from the playhead").
+  void playSequence(int32_t seq, int32_t fromTenths = 0);
+  // Stops one (-1: all); `skip` carries out what is left of it at once, as skipping does.
+  void stopSequence(int32_t seq, bool skip);
+  // Whether a side may skip what plays now (a cinematic scene that allows it).
+  bool canSkipSequence() const;
+  // Men give up (9.23 actors, 9.24 prisoners): hands up, hold fire, no longer a target.
+  void surrender(const std::vector<Entity>& units);
 
   // --- Computer players ---------------------------------------------------------
   const SkirmishAi& ai() const { return ai_; }
@@ -774,6 +812,15 @@ class Simulation {
   void setUnitName(Entity e, int32_t name);
   void stepMission();  // countdowns, patrols, waves, routes
   void stepPhases();   // phase changes and the model's goals (with the script, three times a second)
+  void stepSequences();  // cutscenes and event sequences (9.23)
+  void runSequenceEvent(size_t run, const MissionSequence::Event& e, int32_t index, bool skipping);
+  bool sequenceTest(const MissionSequence::Event& e) const;
+  std::vector<Entity> sequenceActors(size_t run, const std::string& name);
+  void finishSequence(size_t run);
+  void sequenceJump(SequenceRun& r, int32_t tenths);
+  SimEvent& pushEvent(EventType t, uint8_t owner);
+  void sequenceTeleport(const std::vector<Entity>& units, Vec2i to);
+  Vec2i areaMiddle(int32_t area) const;  // leptons; (-1,-1) if there is no such area
   void rebuildLua(bool keepProgress);
   void enterPhase(int32_t p);
   void sendWave(int32_t wave);
@@ -927,6 +974,12 @@ class Simulation {
     uint8_t pad[3] = {0, 0, 0};
   };
   std::vector<GoalState> goalState_;
+  // Cutscenes (9.23, saved in section SEQ).
+  std::vector<SequenceRun> sequenceRuns_;
+  std::vector<uint32_t> sequenceDone_;  // per sequence: times it has played to its end
+  bool introDone_ = false;              // the intro has been started (or there was none)
+  uint8_t outroState_ = 0;              // 0 not yet, 1 playing (victory waits), 2 done
+  Action pendingVictory_;               // the Victory the outro holds back
   std::unique_ptr<MissionLua> lua_;
   bool scriptDamage_ = false;
   bool burning_ = false;  // a flame weapon's round is landing: cover, garrisons and digging in don't count (9.17)

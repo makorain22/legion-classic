@@ -515,6 +515,7 @@ void GameScene::replaceWorld(MapFile&& file, bool keepCamera) {
       case EventType::ScriptMessage: case EventType::ObjectivesChanged: case EventType::CameraTo: case EventType::Hint:
       case EventType::Highlight: case EventType::Transmission: case EventType::CinematicChanged: case EventType::CameraPan:
       case EventType::PlaySound: case EventType::PlayMusic: case EventType::PlayAreaChanged:
+      case EventType::SequenceStarted: case EventType::SequenceEnded: case EventType::SceneEffect:
         announce(ev);
         break;
       default:
@@ -1596,7 +1597,13 @@ void GameScene::onEvent(const SDL_Event& e, bool uiMouse, bool uiKeys) {
   }
   // A mission's cinematic: the script has the camera; the menu, pause and speed keys still work.
   if (missionInputBlocked()) {
-    if (e.type == SDL_EVENT_KEY_DOWN && !uiKeys) {
+    if (e.type == SDL_EVENT_KEY_DOWN && !uiKeys && !e.key.repeat &&
+        (e.key.key == SDLK_SPACE || e.key.key == SDLK_RETURN || e.key.key == SDLK_KP_ENTER) && sim_->canSkipSequence()) {
+      Command c;  // through the order queue: replays and the other seats skip at the same tick
+      c.type = CommandType::SkipSequence;
+      c.player = player_;
+      issue(c);
+    } else if (e.type == SDL_EVENT_KEY_DOWN && !uiKeys) {
       if (settings_.pressed(InputAction::Menu, e.key)) menus_->openInGameMenu();
       else if (settings_.pressed(InputAction::Pause, e.key)) paused_ = !paused_;
       else if (settings_.pressed(InputAction::SpeedUp, e.key)) speed_ = std::min(16.0f, speed_ * 2);
@@ -2158,6 +2165,11 @@ void GameScene::announce(const SimEvent& ev) {
     case EventType::PlayAreaChanged:
       onMissionEvent(ev);
       break;
+    case EventType::SequenceStarted:
+    case EventType::SequenceEnded:
+    case EventType::SceneEffect:
+      onSceneEvent(ev);
+      break;
     case EventType::PhaseChanged:
       // (The chapter card belongs to the cutscene tools of 9.22; for now the phase is announced in a line.)
       if (mode_ != Mode::Menu && ev.amount > 0 && !ev.text.empty()) showStatus(ev.text, 5.0f);
@@ -2343,6 +2355,7 @@ void GameScene::onUpdate(float dt, float alpha) {
   // Intel instead of fog (9.3): the ground is never darkened - except outside
   // a mission's play area (and the mission's camera, radio and clocks).
   updateMission(dt);
+  updateScenes(dt);
   updateIntel();
   terrain_.updateFog(dt);
   fx_.update(dt * timeScale());
@@ -2979,6 +2992,7 @@ void GameScene::onImGui() {
   if (mode_ == Mode::Game) editor_->imgui();
   if (mode_ == Mode::Game) editor_->drawMakerTestBar();
   if (!editor_->makerOpen()) drawObjectives();
+  drawScenes();
   drawMission();
   drawSubtitles();
   if (net_ && mode_ == Mode::Game) net_->drawOverlay();

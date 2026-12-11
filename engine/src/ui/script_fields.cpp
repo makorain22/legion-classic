@@ -200,6 +200,10 @@ bool editOne(const script::Field& f, T& item, const ScriptFieldContext& ctx) {
       case Kind::Goal:
         ch = pickIndex("##v", v, s.goals.size(), nullptr, [&](size_t i) { return std::to_string(i) + ": " + s.goals[i].text; });
         break;
+      case Kind::Sequence:
+        ch = pickIndex("##v", v, s.sequences.size(), f.min < 0 ? "(every scene playing)" : nullptr,
+                       [&](size_t i) { return std::to_string(i) + ": " + s.sequences[i].name; });
+        break;
       case Kind::UnitType:
         ch = pickUnitType("##v", v, f.optional, ctx.types);
         break;

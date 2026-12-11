@@ -71,6 +71,9 @@ enum class CondType : uint8_t {
   // --- Support (9.14) -----------------------------------------------------------------
   SupportReady,    // `player`'s call-in `text` is open and has a charge ready
   SupportUsedAtLeast,  // `player` has called call-in `text` (or any, "") at least `value` times
+  // --- Cutscenes and event sequences (9.23) ---------------------------------------------
+  SequencePlaying, // sequence number `value` is playing
+  SequenceDone,    // sequence number `value` has played to its end (or been skipped) at least once
   Count
 };
 
@@ -163,6 +166,9 @@ enum class ActionType : uint8_t {
                     // `area` (from `area2`, if given): only the look and the sound
   Dogfight,         // a fight between fighters over `area` for `value` seconds: only the look
   PlaneCrash,       // a plane of `player`'s army (kind `player2`) comes down in `area` (flying in from `area2`, if given)
+  // --- Cutscenes and event sequences (9.23) ---------------------------------------------
+  PlaySequence,     // sequence number `value` of the mission model starts (again, if it is playing)
+  StopSequence,     // sequence number `value` (-1: every one) stops (`player2` 0) or skips to its end (1)
   Count
 };
 
@@ -281,9 +287,9 @@ struct MissionGoal {
 extern const char* const kGoalTypes[7];
 int goalTypeFromId(const std::string& id);
 
-// A cutscene or event sequence: events on tracks along a timeline. The data
-// model is here so missions and packs can carry sequences; they are played by
-// the sequencer of Milestone 9.22.
+// A cutscene or event sequence: events on tracks along a timeline, played by
+// the simulation (Simulation::stepSequences, 9.23); the kinds of event and the
+// presentation are in sim/sequence.hpp.
 struct MissionSequence {
   struct Event {
     int32_t at = 0;     // tenths of a second from the start
@@ -294,6 +300,8 @@ struct MissionSequence {
   std::string name = "Sequence";
   bool cinematic = true;   // letterbox, the player gives no orders
   bool skippable = true;
+  std::string role;        // "intro": plays as the mission begins; "outro": plays on victory, before the debrief
+  bool release = true;     // its actors go back to their side (player or computer) when it ends; else stay locked
   std::vector<Event> events;
 };
 

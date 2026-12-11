@@ -59,6 +59,8 @@ const std::map<std::string, const char*>& conditionSentences() {
       {"script_says", "the Lua function {text} says yes"},
       {"support_ready", "{player}'s call-in {text} is ready"},
       {"support_used", "{player} has called {text} at least {value} times"},
+      {"sequence_playing", "scene {value} is playing"},
+      {"sequence_done", "scene {value} has played"},
   };
   return m;
 }
@@ -144,6 +146,8 @@ const std::map<std::string, const char*>& actionSentences() {
       {"flyover", "{value} {player2} planes of {player} fly over {area} from {area2}"},
       {"dogfight", "fighters of {player} fight over {area} for {value}"},
       {"plane_crash", "a {player2} plane of {player} comes down in {area} from {area2}"},
+      {"play_sequence", "scene {value} plays"},
+      {"stop_sequence", "scene {value} stops ({player2:stopped where it is|skipped to its end})"},
   };
   return m;
 }
@@ -322,6 +326,9 @@ std::string fieldWords(const Field& f, const std::vector<std::string>& words, co
       return s && v >= 0 && static_cast<size_t>(v) < s->paths.size() ? "'" + s->paths[static_cast<size_t>(v)].name + "'" : "(a path)";
     case Kind::Goal:
       return s && v >= 0 && static_cast<size_t>(v) < s->goals.size() ? quoted(s->goals[static_cast<size_t>(v)].text, 36) : "(a goal)";
+    case Kind::Sequence:
+      if (v < 0) return "every scene";
+      return s && static_cast<size_t>(v) < s->sequences.size() ? "'" + s->sequences[static_cast<size_t>(v)].name + "'" : "(a scene)";
     case Kind::Objective:
       return objectiveText<T>(v, ctx);
     case Kind::Order: {

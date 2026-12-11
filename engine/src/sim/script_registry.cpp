@@ -9,6 +9,7 @@
 #include "pioneer/map/map.hpp"
 #include "pioneer/sim/mission_lua.hpp"
 #include "pioneer/sim/pathfinder.hpp"
+#include "pioneer/sim/sequence.hpp"
 #include "pioneer/sim/unit_types.hpp"
 
 namespace pioneer::script {
@@ -226,6 +227,14 @@ std::vector<Entry> buildConditions() {
     "Call-in used 'gbr_typhoon' 1 time: the first rocket attack went in, carry on with the briefing.", "",
     {side("Whose call-ins."), text(Kind::Support, "Call-in", "The call-in's id, or empty for any.", true),
      number("Times", "At least this many calls.", 1, 0, 1000)});
+  const char* kScenes = "Cutscenes";
+  C(CondType::SequencePlaying, kScenes, "True while a sequence (a cutscene or a scripted scene) of the mission is playing.",
+    "Scene playing 'Counter-attack': hold the next wave back until the scene is over.", "",
+    {model(Kind::Sequence, "Sequence", "The sequence's number: the first sequence is 0.")});
+  C(CondType::SequenceDone, kScenes, "True once a sequence has played to its end (or been skipped) at least once.",
+    "Scene played 'Briefing': the attack begins after the opening scene.",
+    "A scene that is stopped by Stop scene without skipping never counts as played.",
+    {model(Kind::Sequence, "Sequence", "The sequence's number: the first sequence is 0.")});
   return v;
 }
 
@@ -487,6 +496,18 @@ std::vector<Entry> buildActions() {
   A(ActionType::PlaneCrash, kSupport, "A plane comes down in an area, trailing smoke, and burns where it falls. Only the look.",
     "A bomber of side 1 comes down in 'Wood' after the flak opens up.", "",
     {side("Whose plane (its look)."), area("Where it falls."), aircraft, area2("Where it flies in from (or none).", "From area")});
+  const char* kScenes = "Cutscenes";
+  A(ActionType::PlaySequence, kScenes,
+    "A sequence of the mission starts: a cutscene that takes the camera (letterbox, no orders until it ends or is "
+    "skipped), or a scene that plays out while the player goes on playing.",
+    "Play 'Bridge blown' as phase 3 begins; play 'Counter-attack' (not cinematic) when the village falls.",
+    "Playing a scene that is already playing starts it again from the beginning. A mission's intro and outro play by "
+    "themselves (set on the Scenes page): they need no action.",
+    {model(Kind::Sequence, "Sequence", "The sequence's number: the first sequence is 0.")});
+  A(ActionType::StopSequence, kScenes, "Stops a sequence that is playing, or skips it to its end (what was still to happen in the world happens at once).",
+    "Skip 'Column arrives' when the player attacks early.", "Stopping (not skipping) leaves undone what the scene had not yet done.",
+    {{Slot::Value, Kind::Sequence, "value", "Sequence", "The sequence's number, or -1 for every one playing.", 0, -1, INT32_MAX, "", false},
+     {Slot::Player2, Kind::Choice, "player2", "How", "Stop it where it is, or skip to its end.", 0, 0, 1, "stop|skip to its end", false}});
   return v;
 }
 }  // namespace
@@ -600,6 +621,7 @@ std::string describeItem(const Entry& e, const T& item, const ScenarioScript* s)
         case Kind::Wave: value = s ? named(s->waves, v, "none") : std::to_string(v); break;
         case Kind::Path: value = s ? named(s->paths, v, "none") : std::to_string(v); break;
         case Kind::Goal: value = s && v >= 0 && static_cast<size_t>(v) < s->goals.size() ? s->goals[static_cast<size_t>(v)].text : std::to_string(v); break;
+        case Kind::Sequence: value = s ? named(s->sequences, v, v < 0 ? "every one" : "none") : std::to_string(v); break;
         case Kind::Bool:
           if (v == 0) continue;  // said only when it is on
           value = "yes";
@@ -824,6 +846,10 @@ std::vector<Issue> check(const ScenarioScript& s, const CheckContext& ctx) {
       case Kind::Goal:
         if (v < 0 || v >= static_cast<int>(s.goals.size())) add(Issue::Error, ti, item, e.action, where + "the mission has no goal " + std::to_string(v));
         break;
+      case Kind::Sequence:
+        if ((v < 0 && !(v == -1 && f.min < 0)) || v >= static_cast<int>(s.sequences.size()))
+          add(Issue::Error, ti, item, e.action, where + "the mission has no sequence " + std::to_string(v));
+        break;
     }
   };
   // Conditions and actions wherever they stand (triggers, phases, goals). `ti`: the trigger, or -1.
@@ -970,12 +996,73 @@ std::vector<Issue> check(const ScenarioScript& s, const CheckContext& ctx) {
         if (a.type == ActionType::CallScript) add(Issue::Error, ti, -1, true, "Call script: the mission has no Lua script");
     }
   }
-  for (const MissionSequence& q : s.sequences)
-    for (const MissionSequence::Event& e : q.events) {
-      bool known = false;
-      for (const SequenceTrack& t : sequenceTracks()) known = known || e.track == t.id;
-      if (!known) add(Issue::Warning, -1, -1, false, "sequence '" + q.name + "': there is no track '" + e.track + "'");
+  // Sequences (9.23): every event of a kind that exists, every area, path, sequence and trigger it names there.
+  {
+    int intros = 0, outros = 0;
+    for (size_t qi = 0; qi < s.sequences.size(); ++qi) {
+      const MissionSequence& q = s.sequences[qi];
+      auto issue = [&](Issue::Severity sev, const std::string& text) {
+        add(sev, -1, -1, false, "scene '" + q.name + "': " + text);
+        out.back().where = Issue::InSequence;
+        out.back().index = static_cast<int>(qi);
+      };
+      intros += q.role == "intro";
+      outros += q.role == "outro";
+      if (q.events.empty()) issue(Issue::Note, "it has no events yet");
+      for (const MissionSequence::Event& e : q.events) {
+        const seq::Kind* k = seq::findKind(e.track, e.kind);
+        char at[32];
+        std::snprintf(at, sizeof at, "%d:%04.1f ", e.at / 600, (e.at % 600) / 10.0);
+        bool known = false;
+        for (const SequenceTrack& t : sequenceTracks()) known = known || e.track == t.id;
+        if (!known) {
+          issue(Issue::Warning, std::string(at) + "there is no track '" + e.track + "'");
+          continue;
+        }
+        if (!k) {
+          issue(Issue::Warning, std::string(at) + "there is no '" + e.kind + "' on the " + e.track + " track");
+          continue;
+        }
+        for (const seq::Param& p : k->params) {
+          const std::string& v = seq::param(e, p.key);
+          if (v.empty()) {
+            // Moves, fires and overlays take one of two fields.
+            const bool other = (std::string(p.key) == "to" && (!seq::param(e, "path").empty() || !seq::param(e, "target").empty())) ||
+                               (std::string(p.key) == "from" && !seq::param(e, "path").empty());
+            if (!p.optional && !other) issue(Issue::Error, std::string(at) + k->name + ": " + p.label + " is empty");
+            continue;
+          }
+          switch (p.kind) {
+            case seq::ParamKind::Area:
+              if (seq::areaIndex(s, v) < 0) issue(Issue::Error, std::string(at) + k->name + ": there is no area '" + v + "'");
+              break;
+            case seq::ParamKind::Path:
+              if (seq::pathIndex(s, v) < 0) issue(Issue::Error, std::string(at) + k->name + ": there is no path '" + v + "'");
+              break;
+            case seq::ParamKind::Sequence:
+              if (seq::sequenceIndex(s, v) < 0) issue(Issue::Error, std::string(at) + k->name + ": there is no scene '" + v + "'");
+              break;
+            case seq::ParamKind::UnitType:
+              if (ctx.types && ctx.types->find(v) < 0) issue(Issue::Error, std::string(at) + k->name + ": there is no unit type '" + v + "'");
+              break;
+            default:
+              break;
+          }
+        }
+        if (e.kind == "action" && seq::param(e, "do") == "trigger" && seq::triggerIndex(s, seq::param(e, "target")) < 0)
+          issue(Issue::Error, std::string(at) + "Do: there is no trigger '" + seq::param(e, "target") + "'");
+        if (e.kind == "action" && seq::param(e, "do") == "sequence" && seq::sequenceIndex(s, seq::param(e, "target")) < 0)
+          issue(Issue::Error, std::string(at) + "Do: there is no scene '" + seq::param(e, "target") + "'");
+        if (e.track == "actor" && ((e.kind == "move" && seq::param(e, "to").empty() && seq::param(e, "path").empty()) ||
+                                   (e.kind == "fire" && seq::param(e, "to").empty() && seq::param(e, "target").empty())))
+          issue(Issue::Error, std::string(at) + k->name + ": it says neither where nor at what");
+        if (e.kind == "wait_for" && seq::paramSeconds(e, "limit", 60.0f) <= 0.0f)
+          issue(Issue::Note, std::string(at) + "Wait for never gives up: if it never comes true, the scene never ends");
+      }
     }
+    if (intros > 1) add(Issue::Warning, -1, -1, false, "more than one scene is the intro: only the first plays");
+    if (outros > 1) add(Issue::Warning, -1, -1, false, "more than one scene is the outro: only the first plays");
+  }
 
   for (int ti = 0; ti < nTriggers; ++ti) {
     const Trigger& t = s.triggers[static_cast<size_t>(ti)];
@@ -1212,9 +1299,9 @@ const std::vector<GoalType>& goalTypes() {
 const std::vector<SequenceTrack>& sequenceTracks() {
   static const std::vector<SequenceTrack> v = {
       {"camera", "Where the view is and how it moves.", "cut|pan|dolly|orbit|crane|zoom|follow|shake"},
-      {"actor", "What a unit, a group or a set piece does.", "spawn|despawn|move|turn|stop|prone|mount|dismount|fire|damage|die|explode|surrender|enter|leave"},
+      {"actor", "What named units do.", "spawn|despawn|move|turn|stop|prone|mount|dismount|fire|damage|die|explode|surrender|enter|leave"},
       {"effects", "Things that happen on the map.", "explosion|barrage|smoke|fire|collapse|demolish|flyover|flare|flash"},
-      {"dialogue", "Words and sound.", "radio|subtitle|voice|sound|music|ambience"},
+      {"dialogue", "Words, sound and music.", "radio|subtitle|voice|sound|music|ambience"},
       {"screen", "What lies over the picture.", "fade|title|caption|overlay|objective|letterbox"},
       {"flow", "The order of things.", "wait|wait_for|branch|action|end"},
   };
@@ -1256,6 +1343,7 @@ std::string referenceMarkdown() {
       case Kind::Wave: return "wave number";
       case Kind::Path: return "path number";
       case Kind::Goal: return "goal number";
+      case Kind::Sequence: return "sequence number";
       case Kind::TimeOfDay: return "time hh:mm";
       case Kind::Support: return f.optional ? "call-in id or empty" : "call-in id";
       case Kind::UnitList: return "units: id*count, id*count";
@@ -1319,13 +1407,39 @@ std::string referenceMarkdown() {
     md += std::string("| `") + g.id + "` | " + g.summary + " | " + (g.usesArea ? "yes" : "") + " | " + (g.usesValue ? g.valueLabel : "") + " | " +
           (g.usesUnit ? "yes" : "") + " |\n";
   md += "\n### Sequences\n\n"
-        "A sequence is a timeline of events on tracks, for cutscenes and scripted scenes. Missions and packs can carry "
-        "them now; they are played by the sequencer of Milestone 9.22. Each event has `at` (tenths of a second), a "
-        "`track`, a `kind` and `params`.\n\n| Track | What | Kinds of event |\n| --- | --- | --- |\n";
+        "A sequence is a timeline of events on tracks, for cutscenes and scripted scenes (the Mission Maker's Scenes "
+        "page). It has a `name`; `cinematic` (letterbox, no orders, the camera taken; else it plays while the player "
+        "goes on playing); `skippable` (Space or Esc); `role` (`intro`: plays as the mission begins, `outro`: plays on "
+        "victory before the debrief); `release` (its actors go back to their side when it ends). Each event has `at` "
+        "(tenths of a second from the start), a `track`, a `kind` and `params` (texts, by key). Areas, paths, "
+        "triggers and other sequences are named by their names (or numbers). It plays on the simulation's ticks: "
+        "saves, replays and multiplayer see the same scene. Waits stop its timeline, branches jump in it. Units it "
+        "orders about are its actors: the player can't order them and the computer leaves them alone while it plays. "
+        "Skipping does at once what was still to happen in the world (units are put where they were going), "
+        "leaving out what would only have been seen.\n\n| Track | What | Kinds of event |\n| --- | --- | --- |\n";
   for (const SequenceTrack& t : sequenceTracks()) {
     std::string kinds = t.kinds;
     for (size_t i = 0; (i = kinds.find('|', i)) != std::string::npos; i += 2) kinds.replace(i, 1, ", ");
     md += std::string("| `") + t.id + "` | " + t.summary + " | " + kinds + " |\n";
+  }
+  for (const SequenceTrack& t : sequenceTracks()) {
+    md += std::string("\n#### The ") + t.id + " track\n";
+    for (const seq::Kind& k : seq::kinds()) {
+      if (std::string(k.track) != t.id) continue;
+      md += std::string("\n**") + k.name + "** (`" + k.id + "`): " + k.summary + " *Example:* " + k.example + "\n";
+      if (!k.params.empty()) {
+        md += "\n| Field | Key | Default | What |\n| --- | --- | --- | --- |\n";
+        for (const seq::Param& p : k.params) {
+          std::string help = p.help;
+          if (*p.choices) {
+            std::string c = p.choices;
+            std::replace(c.begin(), c.end(), '|', '/');
+            help += " (" + c + ")";
+          }
+          md += std::string("| ") + p.label + " | `" + p.key + "` | " + (*p.def ? p.def : "") + " | " + help + " |\n";
+        }
+      }
+    }
   }
   md += "\n## Lua\n\n"
         "A mission can carry a Lua 5.4 script (the script's `lua` text). It runs inside the simulation, so it is "

@@ -21,7 +21,7 @@ const char* kCondNames[] = {"Always", "Timer", "Units in area", "No units in are
                             "Kills at least", "Losses at least", "Objective done", "Objective failed",
                             "Difficulty at least", "Chance", "Supplies at most", "Health below", "Allied with",
                             "Phase is", "Phase running for", "Goal done", "Goal failed", "Script says",
-                            "Call-in ready", "Call-in used"};
+                            "Call-in ready", "Call-in used", "Scene playing", "Scene played"};
 const char* kCondIds[] = {"always", "timer", "units_in_area", "no_units_in_area", "unit_count_at_most",
                           "player_defeated", "supplies", "trigger_fired", "unit_count_at_least", "in_cover",
                           "order_given", "flag_at_least",
@@ -31,7 +31,7 @@ const char* kCondIds[] = {"always", "timer", "units_in_area", "no_units_in_area"
                           "kills_at_least", "losses_at_least", "objective_done", "objective_failed",
                           "difficulty_at_least", "chance", "supplies_at_most", "health_below", "allied_with",
                           "phase_is", "phase_elapsed", "goal_done", "goal_failed", "script_says",
-                          "support_ready", "support_used"};
+                          "support_ready", "support_used", "sequence_playing", "sequence_done"};
 const char* kOrderIds[] = {"move", "attack_move", "attack", "stop", "spawn", "remove", "spawn_list", "edit", "kill",
                            "strike", "set_team", "set_stance", "produce", "place_building", "place_walls", "sell",
                            "deploy", "harvest", "set_rally", "set_credits", "set_controller", "repair", "bind_group",
@@ -52,7 +52,7 @@ const char* kActionNames[] = {"Message", "Add objective", "Complete objective", 
                               "Spawn named units", "Freeze water", "Break the ice", "Flood the land", "Drain the land",
                               "Go to phase", "Send wave", "Follow path", "Call script", "Set the time of day", "Set the weather",
                               "Open or close a call-in", "Set call-in charges", "Call in support", "Landing from the sea",
-                              "Planes fly over", "Dogfight overhead", "Plane comes down"};
+                              "Planes fly over", "Dogfight overhead", "Plane comes down", "Play scene", "Stop scene"};
 const char* kActionIds[] = {"message", "add_objective", "complete_objective", "fail_objective", "victory", "defeat",
                             "spawn_units", "give_supplies", "reveal_area", "attack_move", "move_units",
                             "change_owner", "kill_units", "enable_trigger", "disable_trigger", "set_computer",
@@ -67,7 +67,7 @@ const char* kActionIds[] = {"message", "add_objective", "complete_objective", "f
                             "hide_objective", "spawn_named", "freeze_water", "break_ice", "flood_area", "drain_area",
                             "goto_phase", "send_wave", "follow_path", "call_script", "set_time_of_day", "set_weather",
                             "support_enable", "support_charges", "support_call", "landing", "flyover", "dogfight",
-                            "plane_crash"};
+                            "plane_crash", "play_sequence", "stop_sequence"};
 static_assert(sizeof(kCondIds) / sizeof(kCondIds[0]) == static_cast<size_t>(CondType::Count));
 static_assert(sizeof(kCondNames) / sizeof(kCondNames[0]) == static_cast<size_t>(CondType::Count));
 static_assert(sizeof(kActionIds) / sizeof(kActionIds[0]) == static_cast<size_t>(ActionType::Count));
@@ -284,7 +284,10 @@ nlohmann::json scriptToJson(const ScenarioScript& s, const UnitTypeRegistry* typ
         for (const auto& [k, v] : e.params) params[k] = v;
         events.push_back({{"at", e.at}, {"track", e.track}, {"kind", e.kind}, {"params", std::move(params)}});
       }
-      out.push_back({{"name", q.name}, {"cinematic", q.cinematic}, {"skippable", q.skippable}, {"events", std::move(events)}});
+      Json qj = {{"name", q.name}, {"cinematic", q.cinematic}, {"skippable", q.skippable}, {"events", std::move(events)}};
+      if (!q.role.empty()) qj["role"] = q.role;
+      if (!q.release) qj["release"] = false;
+      out.push_back(std::move(qj));
     }
   }
   return j;
@@ -388,6 +391,9 @@ ScenarioScript scriptFromJson(const nlohmann::json& j, const UnitTypeRegistry* t
       q.name = qj.value("name", "Sequence");
       q.cinematic = qj.value("cinematic", true);
       q.skippable = qj.value("skippable", true);
+      q.role = qj.value("role", std::string());
+      if (q.role != "intro" && q.role != "outro") q.role.clear();
+      q.release = qj.value("release", true);
       for (const auto& ej : qj.value("events", Json::array())) {
         MissionSequence::Event e;
         e.at = ej.value("at", 0);
@@ -434,6 +440,10 @@ void Simulation::setScript(const ScenarioScript& s, bool keepProgress) {
   rebuildLua(keepProgress);
   if (!keepProgress) {
     objectives_.clear();
+    sequenceRuns_.clear();
+    sequenceDone_.assign(script_.sequences.size(), 0);
+    introDone_ = false;
+    outroState_ = 0;
     phase_ = -1;
     phaseTick_ = 0;
     waveRuns_.clear();
@@ -624,6 +634,10 @@ bool Simulation::test(const Condition& c, size_t trigger) const {
         if (c.text.empty() || types_.support().get(static_cast<int>(i)).id == c.text) used += supportState(c.player, static_cast<int>(i)).used;
       return used >= static_cast<uint32_t>(std::max(0, c.value));
     }
+    case CondType::SequencePlaying:
+      return sequencePlaying(c.value);
+    case CondType::SequenceDone:
+      return sequenceTimesDone(c.value) > 0;
     default: return false;
   }
 }
@@ -693,6 +707,20 @@ void Simulation::perform(const Action& a, size_t depth) {
       }
       break;
     case ActionType::Victory:
+      // The mission's outro plays first; the victory follows when it ends (9.23).
+      if (outroState_ == 0) {
+        bool human = false;
+        for (uint8_t p = 0; p < MAX_PLAYERS; ++p)
+          human = human || ((a.player == ANY_PLAYER || allied(p, a.player)) && !players_[p].won && !ai_.player(p).enabled && playedOnce_[p]);
+        for (size_t q = 0; human && q < script_.sequences.size(); ++q)
+          if (script_.sequences[q].role == "outro") {
+            outroState_ = 1;
+            pendingVictory_ = a;
+            playSequence(static_cast<int32_t>(q));
+            return;
+          }
+      }
+      if (outroState_ == 1) break;  // already waiting on the outro
       for (uint8_t p = 0; p < MAX_PLAYERS; ++p) {
         if (a.player != ANY_PLAYER && !allied(p, a.player)) continue;
         if (players_[p].won) continue;
@@ -937,6 +965,12 @@ void Simulation::perform(const Action& a, size_t depth) {
       else startSetPiece(SupportKind::Crash, owner, c, dir, 1, 0, role);
       break;
     }
+    case ActionType::PlaySequence:
+      playSequence(a.value);
+      break;
+    case ActionType::StopSequence:
+      stopSequence(a.value, a.player2 != 0);
+      break;
     case ActionType::DrainArea: {
       if (a.area < 0 || a.area >= static_cast<int>(script_.areas.size())) break;
       const ScriptArea& s = script_.areas[static_cast<size_t>(a.area)];

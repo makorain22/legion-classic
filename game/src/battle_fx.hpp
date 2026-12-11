@@ -72,6 +72,8 @@ class BattleFx {
   void smokeTrail(pioneer::Vec2i atLeptons, float h);
 
   const std::vector<Wreck>& wrecks() const { return wrecks_; }
+  // A cutscene's effects for the look (9.23): fire and a smoke column, a flare, guns flashing over an area.
+  void sceneEffect(const std::string& what, pioneer::Vec2i atLeptons, float seconds);
   // Fire drawn on burning wrecks needs the wreck's screen position; the scene
   // calls this from its unit pass so flames sit on top of the hull.
   size_t particleCount() const { return particles_.size(); }
@@ -127,6 +129,11 @@ class BattleFx {
   std::vector<Particle> particles_;
   std::vector<Decal> decals_, corpses_;
   std::vector<Wreck> wrecks_;
+  struct Flasher {  // guns flashing over an area for a while (9.23)
+    float x = 0, y = 0;  // leptons
+    float left = 0, next = 0;
+  };
+  std::vector<Flasher> flashers_;
   uint32_t seed_ = 0x9e3779b9u;
   pioneer::Vec2f wind_{0.0f, 0.0f};
 };

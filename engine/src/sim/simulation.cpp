@@ -201,6 +201,7 @@ void Simulation::tick() {
     stepEconomy();
     stepScript();
     stepMission();
+    stepSequences();
   }
   lap(stats_.msEconomy);
   {
@@ -428,6 +429,18 @@ void Simulation::applyCommandBody(const Command& cmd) {
       break;
     case CommandType::UseAbility:
       useAbility(cmd);
+      break;
+    case CommandType::SkipSequence:
+      // A person at the keyboard skips the cinematic scenes that allow it (9.23).
+      if (cmd.player < MAX_PLAYERS && !ai_.player(cmd.player).enabled)
+        for (size_t i = 0; i < sequenceRuns_.size(); ++i) {
+          const SequenceRun& r = sequenceRuns_[i];
+          if (!r.cinematic || r.seq < 0 || r.seq >= static_cast<int32_t>(script_.sequences.size()) ||
+              !script_.sequences[static_cast<size_t>(r.seq)].skippable)
+            continue;
+          stopSequence(r.seq, true);
+          i = static_cast<size_t>(-1);  // the list changed: from the top
+        }
       break;
     case CommandType::Spawn: {
       if (cmd.unitType >= types_.size()) break;

@@ -49,6 +49,41 @@ void BattleFx::clear() {
   decals_.clear();
   corpses_.clear();
   wrecks_.clear();
+  flashers_.clear();
+}
+
+void BattleFx::sceneEffect(const std::string& what, Vec2i at, float seconds) {
+  if (!art_) return;
+  const EffectArt& fx = art_->effects;
+  const Vec2f p = toScreen_(static_cast<float>(at.x), static_cast<float>(at.y));
+  const int tx = at.x >> LEPTON_SHIFT, ty = at.y >> LEPTON_SHIFT;
+  if (what == "fire") {
+    // A fire with nothing standing: the wreck list already burns and smokes for as long as it is told.
+    if (wrecks_.size() >= 64) wrecks_.erase(wrecks_.begin());
+    Wreck w;
+    w.lx = at.x;
+    w.ly = at.y;
+    w.bodyFrame = -1;
+    w.burn = std::clamp(seconds, 5.0f, 600.0f);
+    wrecks_.push_back(w);
+    for (int i = 0; i < 4; ++i) puff(p, tx, ty, fx.smoke, rnd(6, 14), rnd(2.5f, 4.0f), 0.6f, 2.2f, 0.6f, rgba8(40, 36, 34), 16, 14);
+  } else if (what == "flare") {
+    // Up high, white and slowly falling; it lights nothing but itself (the look of it is the point).
+    Particle& f = add(Kind::Flash, p, tx, ty);
+    f.frame = fx.flash[2];
+    f.additive = true;
+    f.h = 150;
+    f.vh = -9;
+    f.life = 9;
+    f.scale0 = 1.6f;
+    f.scale1 = 1.1f;
+    f.alpha0 = 1;
+    f.alpha1 = 0.2f;
+    f.color = rgba8(255, 250, 225);
+    puff(p, tx, ty, fx.smoke, 150, 6.0f, 0.3f, 0.8f, 0.35f, rgba8(220, 220, 214), -3, 1);
+  } else if (what == "flash") {
+    if (flashers_.size() < 16) flashers_.push_back({static_cast<float>(at.x), static_cast<float>(at.y), std::clamp(seconds, 1.0f, 300.0f), 0});
+  }
 }
 
 float BattleFx::rnd() {
@@ -522,6 +557,28 @@ void BattleFx::emitDamage(Vec2i at, int size, float severity, float dt) {
 
 void BattleFx::update(float dt) {
   if (dt <= 0) return;
+  // Guns flashing over an area (9.23): a flash here and there, a puff of smoke after it.
+  for (Flasher& f : flashers_) {
+    f.left -= dt;
+    f.next -= dt;
+    if (f.next > 0 || f.left <= 0 || !art_) continue;
+    f.next = rnd(0.12f, 0.6f);
+    const float lx = f.x + rnd(-900, 900), ly = f.y + rnd(-900, 900);
+    const Vec2f p = toScreen_(lx, ly);
+    const int tx = static_cast<int>(lx) >> LEPTON_SHIFT, ty = static_cast<int>(ly) >> LEPTON_SHIFT;
+    Particle& fl = add(Kind::Flash, p, tx, ty);
+    fl.frame = art_->effects.flash[2];
+    fl.additive = true;
+    fl.h = 8;
+    fl.life = rnd(0.08f, 0.16f);
+    fl.scale0 = rnd(1.4f, 2.2f);
+    fl.scale1 = 1.0f;
+    fl.alpha0 = 1;
+    fl.alpha1 = 0.2f;
+    fl.color = rgba8(255, 220, 160);
+    puff(p, tx, ty, art_->effects.smoke, 8, rnd(1.2f, 2.0f), 0.5f, 1.4f, 0.4f, rgba8(170, 164, 150), 10, 10);
+  }
+  std::erase_if(flashers_, [](const Flasher& f) { return f.left <= 0; });
   for (Particle& p : particles_) {
     p.age += dt;
     const float drag = std::max(0.0f, 1.0f - p.drag * dt);
