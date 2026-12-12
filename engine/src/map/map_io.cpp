@@ -241,6 +241,7 @@ bool decodeMap(const std::vector<uint8_t>& bytes, MapFile& out, std::string& err
         for (size_t i = 0; i + 1 < bj.at(4).size(); i += 2) b.gates.push_back({bj.at(4)[i].get<int>() / L, bj.at(4)[i + 1].get<int>() / L});
       if (b.pts.size() >= 2) m.barriers.push_back(std::move(b));
     }
+    m.dropPropsOffMap();
     m.rebuildBarrierPieces();
     out.units.clear();
     for (const auto& uj : j.value("units", nlohmann::json::array())) {

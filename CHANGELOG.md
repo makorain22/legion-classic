@@ -23,6 +23,8 @@
   and crops show as ridges, trodden ground and tracks as packed snow with earth showing through.
 - Lanes no house was built on are left out. The ground units move on as road is now exactly the drawn roads.
 - **The 16 skirmish maps are made again** with all of this (and without the old ring-shaped hamlets).
+- Fixes found by the Windows build: props laid just past the map's edge (a roadside poplar, a town sign, urban
+  debris) are dropped, and the fence trimming no longer reads past its grid there.
 
 ## 0.9.17 (Milestone 9.28: towns, bases and placement)
 

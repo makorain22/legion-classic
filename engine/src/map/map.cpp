@@ -460,7 +460,14 @@ void Map::addOilField(int cx, int cy, int radius, uint32_t seed) {
 // ---------------------------------------------------------------------------
 void Map::generateCountryside(uint64_t seed) {
   generateTerrain(seed, Biome::Temperate, 0);
+  dropPropsOffMap();
   rebuildBarrierPieces();
+}
+
+// 9.28b: nothing stands off the map (a roadside poplar or a town sign laid just past the edge): everything that
+// looks a prop's tile up would read outside the grid.
+void Map::dropPropsOffMap() {
+  std::erase_if(props_, [&](const Prop& p) { return p.x < 0 || p.y < 0 || !inBounds(p.x >> LEPTON_SHIFT, p.y >> LEPTON_SHIFT); });
 }
 
 const char* mapLayoutName(MapLayout l) {
@@ -488,6 +495,7 @@ bool layoutHasSea(MapLayout l) { return l == MapLayout::Island || l == MapLayout
 void Map::generate(Biome b, uint64_t seed, int layout, bool settlements) {
   generateTerrain(seed, b, layout < 0 ? static_cast<int>(layoutForSeed(seed, b)) : layout, settlements);
   recomputeInfo();  // speeds read the finished ground layers and roads
+  dropPropsOffMap();
   rebuildBarrierPieces();
 }
 

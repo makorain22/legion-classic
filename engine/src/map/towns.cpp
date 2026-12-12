@@ -1549,8 +1549,9 @@ void Towns::countryRoads() {
       runs.back().pts.push_back(p);
     }
     auto roadLine = [&](MarkKind k, const std::vector<Vec2f>& pts, float hw) {
+      if (pts.size() < 2) return;
       lineMark(roadMarks_, k, pts, hw);
-      if (!roadMarks_.empty()) roadMarks_.back().butt = true;
+      roadMarks_.back().butt = true;
     };
     auto nearDeckEnd = [&](Vec2f q, float reach) {
       for (const Span& sp : spans_)
@@ -1788,7 +1789,7 @@ void Towns::finishMarks() {
   for (size_t i = 0; i < streets_.size(); ++i) {
     const Street& st = streets_[i];
     if (st.dropped) continue;
-    if (st.walk > 0) {
+    if (st.walk > 0 && st.path.pts.size() >= 2) {
       lineMark(walkMarks_, MarkKind::Flagstones, st.path.pts, st.hw + st.walk);
       walkMarks_.back().butt = true;
     }
@@ -1963,9 +1964,12 @@ void Towns::finish() {
       if (!s.dropped) stamp(s.path, s.hw + 0.12f);
     for (const Path& r : roads_) stamp(r, 1.05f);
     m_.cutBarriers([&](Vec2f q) {
-      const int tx = static_cast<int>(q.x), ty = static_cast<int>(q.y);
-      if (!in(tx, ty) || occ_[at(tx, ty)] == 1 || m_.info(tx, ty).waterDepth > -6) return true;
-      return paved[static_cast<size_t>(static_cast<int>(q.y * Q)) * W * Q + static_cast<int>(q.x * Q)] != 0;
+      // (Floored, not truncated: a point a little off the map's top or left edge is off it.)
+      const int qx = static_cast<int>(std::floor(q.x * Q)), qy = static_cast<int>(std::floor(q.y * Q));
+      if (qx < 0 || qy < 0 || qx >= W * Q || qy >= H * Q) return true;
+      const int tx = qx / Q, ty = qy / Q;
+      if (occ_[at(tx, ty)] == 1 || m_.info(tx, ty).waterDepth > -6) return true;
+      return paved[static_cast<size_t>(qy) * W * Q + qx] != 0;
     });
   }
   roadLayerFromMarks();

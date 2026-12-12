@@ -348,6 +348,8 @@ class Map {
   }
   // The props of every barrier, made again (the old pieces go).
   void rebuildBarrierPieces();
+  // Props standing off the map go (generation and loading do this).
+  void dropPropsOffMap();
 
  private:
   int width_ = 0, height_ = 0;
