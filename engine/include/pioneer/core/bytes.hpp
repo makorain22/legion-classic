@@ -87,6 +87,7 @@ class ByteReader {
   }
 
   bool raw(void* out, size_t n) {
+    if (n == 0) return ok_;  // (nothing to copy: an empty vector's data may be null)
     if (!ok_ || remaining() < n) {
       ok_ = false;
       std::memset(out, 0, n);

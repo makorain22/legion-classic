@@ -72,6 +72,9 @@ std::string cleanText(const std::string& s, size_t maxBytes) {
 
 Session::Session() = default;
 Session::~Session() {
+  // No listeners while going away: what they hold on to may be gone already (found by a sanitizer build: a
+  // test's event list was destroyed before the session that wrote to it).
+  listeners_.clear();
   if (active() || state_ == SessionState::Connecting || state_ == SessionState::Reconnecting) leave("closed");
 }
 
