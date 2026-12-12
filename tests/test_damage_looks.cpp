@@ -195,3 +195,96 @@ TEST_CASE("damage looks: every shipped building has its three knocked-about look
     }
   }
 }
+
+// Pictures of any baked structure or unit with its turret on (LEGION_MODEL_PNG=<folder>, LEGION_MODELS=a,b,c):
+// for looking at models while making them. Does nothing unless asked.
+TEST_CASE("model pictures (on request)") {
+  const char* dir = std::getenv("LEGION_MODEL_PNG");
+  const char* list = std::getenv("LEGION_MODELS");
+  if (!dir || !list) return;
+  auto rules = [](const char* f) {
+    std::ifstream in(std::string(LEGION_RULES_DIR) + f);
+    return nlohmann::json::parse(in, nullptr, true, true);
+  };
+  WeaponRegistry weapons;
+  UnitTypeRegistry types;
+  std::string err;
+  REQUIRE(loadRuleSet(rules("weapons.json"), rules("units.json"), rules("buildings.json"), rules("factions.json"), weapons, types, err));
+  jobs::init(0);
+  ArtOptions o;
+  addArmyArt(o, types);
+  SpriteCatalog cat;
+  REQUIRE(buildPlaceholderArt(cat, err, o));
+  std::string names = list;
+  size_t at = 0;
+  while (at <= names.size()) {
+    const size_t comma = names.find(',', at);
+    const std::string name = names.substr(at, comma == std::string::npos ? std::string::npos : comma - at);
+    at = comma == std::string::npos ? names.size() + 1 : comma + 1;
+    std::vector<int> frames;
+    std::string key = name.find('@') == std::string::npos ? name + "@" + o.factions.front().id : name;
+    if (auto a = cat.units.find(key); a != cat.units.end()) {
+      frames.push_back(a->second.body.first);
+      if (a->second.hasTurret) frames.push_back(a->second.turret.first);
+    } else if (name.rfind("joined:", 0) == 0) {
+      if (auto j = cat.joined.find(name.substr(7)); j != cat.joined.end()) frames = {j->second[5], j->second[15], j->second[3]};
+    } else if (name.rfind("prop:", 0) == 0) {
+      for (int k = 0; k < static_cast<int>(PropKind::Count); ++k)
+        if (name.substr(5) == propKindId(static_cast<PropKind>(k)))
+          for (int f : cat.props[static_cast<size_t>(k)]) frames.push_back(f);
+    }
+    if (frames.empty()) {
+      MESSAGE("no model " << name);
+      continue;
+    }
+    // A unit's turret goes on its body; joined pieces and prop variants stand side by side.
+    const bool merge = cat.units.count(key) > 0;
+    std::vector<BakedSprite> shots;
+    VoxelModel merged;
+    for (size_t i = 0; i < frames.size(); ++i) {
+      const VoxelSource& src = *cat.frames[static_cast<size_t>(frames[i])].voxel;
+      if (merge && i == 0) {
+        // Room above the body for a taller turret (a howitzer's raised barrel).
+        const VoxelModel& b = src.ready();
+        int tz = b.sizeZ();
+        for (size_t k = 1; k < frames.size(); ++k) tz = std::max(tz, cat.frames[static_cast<size_t>(frames[k])].voxel->ready().sizeZ());
+        merged = VoxelModel(b.sizeX(), b.sizeY(), tz);
+        for (int z = 0; z < b.sizeZ(); ++z)
+          for (int y = 0; y < b.sizeY(); ++y)
+            for (int x = 0; x < b.sizeX(); ++x) merged.set(x, y, z, b.get(x, y, z));
+      }
+      if (merge && i > 0) {
+        const VoxelModel& t = src.ready();
+        // The turret's pivot over the body's pivot.
+        const int ox = static_cast<int>(merged.sizeX() / 2 - t.sizeX() / 2), oy = static_cast<int>(merged.sizeY() / 2 - t.sizeY() / 2);
+        for (int z = 0; z < t.sizeZ(); ++z)
+          for (int y = 0; y < t.sizeY(); ++y)
+            for (int x = 0; x < t.sizeX(); ++x)
+              if (t.get(x, y, z)) merged.set(x + ox, y + oy, z, t.get(x, y, z));
+      }
+      if (merge && i + 1 < frames.size()) continue;
+      BakeOptions bo = unitBake(src.voxelTiles);
+      bo.pivotX = src.pivotX;
+      bo.pivotY = src.pivotY;
+      bo.supersample = 2;
+      bo.outline = false;
+      bo.quantize = false;
+      bo.ao = 0.5f;
+      bo.yawRadians = std::getenv("LEGION_MODEL_YAW") ? static_cast<float>(std::atof(std::getenv("LEGION_MODEL_YAW"))) : 0.6f;
+      bo.voxelTiles = src.voxelTiles * 3.0f;
+      shots.push_back(bakeVoxels(merge ? merged : src.ready(), src.palette, bo));
+    }
+    int w = 0, h = 0;
+    for (const auto& b : shots) w += b.image.w + 8, h = std::max(h, b.image.h);
+    Image sheet(w, h);
+    int x = 0;
+    for (const auto& b : shots) {
+      sheet.blit(b.image, x, h - b.image.h);
+      x += b.image.w + 8;
+    }
+    std::string file = name;
+    for (char& ch : file)
+      if (ch == ':' || ch == '@') ch = '_';
+    sheet.savePng(std::string(dir) + "/" + file + ".png");
+  }
+}

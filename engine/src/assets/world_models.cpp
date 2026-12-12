@@ -741,6 +741,18 @@ VoxelModel makePillbox(const FactionLook& look) {
     m.box(28, y, 0, 29, y + 1, 6, WOOD_DARK);
   }
   m.box(21, 36, 5, 27, 38, 9, WINDOW);  // the doorway
+  // 9.29: turf and scrub laid over the dome for camouflage, thicker low down where it was banked up.
+  for (int y = 0; y < 48; ++y)
+    for (int x = 0; x < 48; ++x)
+      for (int z = 21; z >= 5; --z) {
+        const uint8_t c = m.get(x, y, z);
+        if (!c) continue;
+        if (c == CONCRETE || c == CONCRETE_DARK || c == CONCRETE_LIGHT) {
+          const uint32_t h = hash32(static_cast<uint32_t>((y * 48 + x) * 7 + z));
+          if (h % 100 < static_cast<uint32_t>(z < 12 ? 38 : 16)) m.set(x, y, z, h % 3 ? FOLIAGE : LEAF_DARK);
+        }
+        break;
+      }
   m.box(22, 22, 18, 26, 26, 19, TEAM);  // a painted roof marking
   return m;
 }

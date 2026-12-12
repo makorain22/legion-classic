@@ -2814,7 +2814,22 @@ void GameScene::drawUnits(const RectF& view) {
     const UnitTypeDef& def = types_.get(u.type);
     uint32_t tint = kWhite;
     if (def.isStructure()) {
-      if (u.type < trenchTypes_.size() && trenchTypes_[u.type]) continue;  // drawn on the ground layer
+      if (u.type < trenchTypes_.size() && trenchTypes_[u.type]) {
+        // Drawn on the ground layer; in 3D its parapets stand on the lips too (9.29).
+        if (threeD)
+          if (auto j = art_.joined.find("trench_parapet"); j != art_.joined.end()) {
+            if (fog && !sim_->allied(u.owner, player_) && u.owner < MAX_PLAYERS && !structureKnown(e)) continue;
+            const float gh = map_.heightAt(static_cast<float>(p.x), static_cast<float>(p.y));
+            const Vec2f s = project(static_cast<float>(p.x), static_cast<float>(p.y), gh);
+            if (!view.contains(s)) continue;
+            const int mask = sim_->fieldworkMask(reg.handle(e));
+            DrawItem it{iso::depthKey(p.x, p.y) - 1, order++, j->second[static_cast<size_t>(mask & 15)], s.x, s.y, kWhite, kWhite,
+                        static_cast<float>(p.x), static_cast<float>(p.y), gh};
+            it.blend = 0.05f;
+            drawList_.push_back(it);
+          }
+        continue;
+      }
       // Enemy structures show once our side has seen them (dimmed while out of sight).
       if (fog && !sim_->allied(u.owner, player_) && u.owner < MAX_PLAYERS) {
         if (!structureKnown(e)) continue;

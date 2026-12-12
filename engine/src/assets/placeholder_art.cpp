@@ -14,6 +14,7 @@
 #include "art_common.hpp"
 #include "town_models.hpp"
 #include "damage_looks.hpp"
+#include "expansion_models.hpp"
 #include "pioneer/assets/voxel.hpp"
 #include "pioneer/core/log.hpp"
 #include "pioneer/core/rng.hpp"
@@ -611,45 +612,6 @@ VoxelModel makeAtGunPit(const FactionLook&) {
   return m;
 }
 
-// The gun itself: shield, barrel and trail, turning in the pit.
-VoxelModel makeAtGun(const FactionLook& look) {
-  VoxelModel m(24, 24, 8);
-  m.box(9, 9, 1, 15, 15, 2, TANK_PAINT_DARK);        // carriage
-  m.box(7, 11, 1, 10, 13, 2, TANK_PAINT_DARK);       // trail
-  m.box(13, 8, 2, 14, 16, sovietGun(look) ? 6 : 5, TANK_PAINT);  // shield
-  m.box(12, 11, 3, 23, 13, 4, STEEL_DARK);           // long barrel
-  m.box(22, 11, 3, 24, 13, 4, STEEL);                // muzzle brake
-  m.box(10, 10, 2, 13, 14, 3, TEAM);
-  return m;
-}
-
-// An MG nest: a ring of sandbags round a shallow scrape, a gap at the back.
-VoxelModel makeMgNest(const FactionLook&) {
-  VoxelModel m(12, 12, 6);
-  for (int y = 0; y < 12; ++y)
-    for (int x = 0; x < 12; ++x) {
-      const float dx = x + 0.5f - 6, dy = y + 0.5f - 6, d = std::sqrt(dx * dx + dy * dy);
-      if (d < 5.8f) m.set(x, y, 0, d < 3.6f ? EARTH_DARK : EARTH);
-      if (d >= 3.6f && d < 5.8f && !(dx < -2.5f && std::abs(dy) < 1.5f)) {
-        const int h = 2 + ((x * 5 + y * 3) % 4 == 0);
-        for (int z = 1; z <= h; ++z) m.set(x, y, z, ((x + y + z) % 3) ? SANDBAG : SANDBAG_DARK);
-      }
-    }
-  m.box(1, 8, 1, 3, 10, 2, WOOD);  // ammunition box
-  return m;
-}
-
-// The machine gun on its tripod.
-VoxelModel makeMgNestGun(const FactionLook&) {
-  VoxelModel m(12, 12, 6);
-  m.box(5, 5, 1, 6, 7, 3, STEEL_DARK);   // tripod and gunner's back
-  m.box(5, 5, 3, 8, 7, 4, STEEL_DARK);   // receiver
-  m.box(8, 6, 3, 11, 7, 4, STEEL);       // barrel
-  m.box(4, 5, 1, 5, 7, 4, UNIFORM);      // the gunner, hunched behind
-  m.box(4, 5, 4, 5, 7, 5, HELMET);
-  return m;
-}
-
 // A minefield as its own side sees it: turned earth over the charges and a
 // warning sign on a stake (9.15).
 VoxelModel makeMinefield(const FactionLook&) {
@@ -665,20 +627,6 @@ VoxelModel makeMinefield(const FactionLook&) {
   m.box(19, 5, 0, 20, 6, 9, WOOD_DARK);   // the stake
   m.box(17, 5, 6, 23, 6, 10, MARK_WHITE);  // the sign
   m.box(18, 5, 7, 22, 6, 9, MARK_RED);
-  return m;
-}
-
-// A light anti-aircraft gun: a pedestal mount, the barrel pointing at the sky (9.14).
-VoxelModel makeFlakGun(const FactionLook& look) {
-  VoxelModel m(12, 12, 10);
-  m.box(4, 4, 1, 8, 8, 2, STEEL_DARK);                 // cross base
-  m.box(5, 5, 2, 7, 7, 4, STEEL_DARK);                 // pedestal
-  m.box(4, 4, 4, 8, 8, 5, TANK_PAINT);                 // cradle and shield
-  for (int i = 0; i < 6; ++i) m.box(7 + i / 2, 5, 5 + i, 8 + i / 2, 7, 6 + i, i > 3 ? STEEL : STEEL_DARK);  // barrel, raised
-  if (!sovietGun(look)) m.box(3, 4, 4, 4, 8, 7, TANK_PAINT_DARK);  // a flat shield behind the sights
-  m.box(3, 8, 1, 4, 9, 4, UNIFORM);                    // the layer, at his seat
-  m.box(3, 8, 4, 4, 9, 5, HELMET);
-  m.box(5, 5, 4, 7, 7, 5, TEAM);
   return m;
 }
 
@@ -700,32 +648,6 @@ VoxelModel makeAirPost(const FactionLook& look) {
   }
   m.box(7, 15, 1, 9, 17, 6, WOOD_DARK);                // flagpole
   m.box(9, 15, 5, 12, 16, 6, TEAM);
-  return m;
-}
-
-// A howitzer emplacement: a wide sandbag ring, shell cases and crates.
-VoxelModel makeHowitzerPit(const FactionLook& look) {
-  VoxelModel m = makeAtGunPit(look);
-  m.box(3, 15, 1, 6, 18, 3, WOOD);       // ammunition crates
-  m.box(4, 16, 3, 6, 18, 4, WOOD_DARK);
-  m.box(18, 4, 1, 20, 6, 2, RUST);       // spent cases
-  m.box(17, 6, 1, 19, 7, 2, RUST);
-  return m;
-}
-
-// The howitzer: split trail behind, shield, a short thick barrel raised high.
-VoxelModel makeHowitzer(const FactionLook& look) {
-  VoxelModel m(24, 24, 12);
-  m.box(10, 9, 1, 14, 15, 3, TANK_PAINT_DARK);  // carriage and axle
-  m.box(9, 7, 1, 11, 9, 4, RUBBER);             // wheels
-  m.box(9, 15, 1, 11, 17, 4, RUBBER);
-  for (int i = 0; i < 7; ++i) {                 // split trail, opened wide
-    m.set(9 - i, 10 - i / 2, 1, TANK_PAINT_DARK);
-    m.set(9 - i, 14 + i / 2, 1, TANK_PAINT_DARK);
-  }
-  m.box(13, 8, 2, 14, 16, sovietGun(look) ? 7 : 6, TANK_PAINT);  // shield
-  for (int i = 0; i < 9; ++i) m.box(12 + i, 11, 4 + i / 2, 13 + i, 13, 6 + i / 2, i > 6 ? STEEL : STEEL_DARK);  // barrel, elevated
-  m.box(10, 10, 3, 13, 14, 4, TEAM);
   return m;
 }
 
@@ -1138,8 +1060,9 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
   addStructure(ab, cat, "factory", &makeFactory);
   addStructure(ab, cat, "tower", &makeWatchtower);
   addStructure(ab, cat, "bunker", &makePillbox, &makePillboxGun, kFineStructureVoxel);
-  addStructure(ab, cat, "atgun", &makeAtGunPit, &makeAtGun);
-  addStructure(ab, cat, "flak_pit", &makeMgNest, &makeFlakGun);
+  // 9.29: the gun pits, the MG nest and the flak position in fine voxels.
+  addStructure(ab, cat, "atgun", [](const FactionLook& l) { return makeGunPitFine(l, 0); }, &makeAtGunFine, kFineStructureVoxel);
+  addStructure(ab, cat, "flak_pit", &makeFlakPitFine, &makeFlakGunFine, kFineStructureVoxel);
   addStructure(ab, cat, "air_post", &makeAirPost);
   addStructure(ab, cat, "mines", &makeMinefield, nullptr, kFineStructureVoxel);
   addStructure(ab, cat, "sandbags", &makeSandbagPiece, nullptr, kFineStructureVoxel);
@@ -1161,11 +1084,12 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
     // Bridges also come as "<model>#x" and "<model>#y" (9.20): pieces of a
     // bridge running along that axis, widened toward a neighbour beside them.
     for (const std::string model : {"sandbags", "wire", "fence", "bridge", "bridge_wood", "bridge#x", "bridge#y",
-                                    "bridge_wood#x", "bridge_wood#y"}) {
+                                    "bridge_wood#x", "bridge_wood#y", "trench_parapet"}) {
       std::array<int, 16>& frames = cat.joined[model];
       const int axis = model.size() > 2 && model[model.size() - 2] == '#' ? (model.back() == 'x' ? 0 : 1) : -1;
       for (int mask = 0; mask < 16; ++mask) {
         const VoxelModel vm = model == "sandbags" ? makeSandbagLine(mask)
+                              : model == "trench_parapet" ? makeTrenchParapet(mask)  // 9.29: drawn over the trench in 3D
                               : model == "wire"   ? makeWireLine(mask)
                               : model == "fence"  ? makeFenceLine(mask)
                                                   : makeBridgeSpan(mask, model.rfind("bridge_wood", 0) == 0, axis);
@@ -1189,8 +1113,8 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
   addStructure(ab, cat, "church", &makeChurch);
   addStructure(ab, cat, "ruin", &makeRuin);
   addStructure(ab, cat, "adobe", &makeAdobe);
-  addStructure(ab, cat, "mg_nest", &makeMgNest, &makeMgNestGun);
-  addStructure(ab, cat, "howitzer_pit", &makeHowitzerPit, &makeHowitzer);
+  addStructure(ab, cat, "mg_nest", &makeMgNestFine, &makeMgFine, kFineStructureVoxel);
+  addStructure(ab, cat, "howitzer_pit", &makeHowitzerPitFine, &makeHowitzerFine, kFineStructureVoxel);
   addStructure(ab, cat, "barn", &makeBarn);
   addStructure(ab, cat, "shed", &makeShed);
   addStructure(ab, cat, "izba", &makeIzba);
