@@ -1037,6 +1037,8 @@ class Simulation {
   uint32_t groundProps_ = 0;      // how many props the map had when it was
   std::vector<int32_t> tileHeights_;  // for line of sight: each tile's height at its middle (scratch)
   uint32_t heightsRevision_ = UINT32_MAX;
+  size_t propsSeen_ = SIZE_MAX;            // 9.29: the props counted when propHeights_ was made
+  std::vector<int32_t> propHeights_;       // 9.29: per tile, what a prop there adds to the sight height
   // 9.25: tileHeights_ plus what stands on each tile (scratch, from the map, structures and battle marks).
   std::vector<int32_t> sightHeights_;
   uint64_t sightKey_ = 0;

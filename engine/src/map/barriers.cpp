@@ -63,6 +63,9 @@ Lay layOf(PropKind k, uint8_t variant) {
     case PropKind::StoneWall: return {0.07f, 3, PropKind::Count, 0};
     case PropKind::Hedge: return {0.15f, -1, PropKind::FieldGate, 0};
     case PropKind::Railing: return {0.07f, 3, PropKind::FieldGate, 1};
+    case PropKind::WireFence: return {0.0f, 0, PropKind::FieldGate, 0};   // 9.29: posts at the ends, a field gate
+    case PropKind::Wattle: return {0.0f, -1, PropKind::FieldGate, 0};
+    case PropKind::DragonsTeeth: case PropKind::Concertina: return {0.0f, -1, PropKind::Count, 0};  // a gap for a way through
     default: return {};
   }
 }
@@ -87,7 +90,8 @@ uint32_t mix(uint32_t h) {
 bool propIsBarrier(PropKind k) {
   switch (k) {
     case PropKind::Fence: case PropKind::WoodFence: case PropKind::StoneWall: case PropKind::Hedge:
-    case PropKind::PicketFence: case PropKind::Railing: case PropKind::VineRow: return true;
+    case PropKind::PicketFence: case PropKind::Railing: case PropKind::VineRow:
+    case PropKind::DragonsTeeth: case PropKind::WireFence: case PropKind::Concertina: case PropKind::Wattle: return true;  // 9.29
     default: return false;
   }
 }

@@ -44,16 +44,29 @@ void Simulation::rebuildSight() {
   });
   for (const BattleMark& m : battleMarks_)
     if (m.cover == kWreckCover || m.cover == kRubbleCover) mix(static_cast<uint64_t>(m.tile) << 8 | m.cover);
+  mix(map_.props().size());  // 9.29: props hide too (the editor adds them without a new revision)
   if (key == sightKey_ && sightHeights_.size() == n && tileHeights_.size() == n) return;
   sightKey_ = key;
-  if (heightsRevision_ != map_.revision() || tileHeights_.size() != n) {
+  if (heightsRevision_ != map_.revision() || tileHeights_.size() != n || propsSeen_ != map_.props().size()) {
     heightsRevision_ = map_.revision();
+    propsSeen_ = map_.props().size();
     tileHeights_.resize(n);
     for (int y = 0; y < H; ++y)
       for (int x = 0; x < W; ++x)
         tileHeights_[static_cast<size_t>(y) * W + x] = map_.heightAt(x * LEPTONS_PER_TILE + 128, y * LEPTONS_PER_TILE + 128);
+    // 9.29: a bus, a lorry, a tent or a heap of rubble stands on its tile.
+    propHeights_.assign(n, 0);
+    for (const Prop& p : map_.props()) {
+      const int32_t h = propSightHeight(p.kind);
+      const int tx = p.x >> LEPTON_SHIFT, ty = p.y >> LEPTON_SHIFT;
+      if (h <= 0 || !map_.inBounds(tx, ty)) continue;
+      int32_t& v = propHeights_[static_cast<size_t>(ty) * W + tx];
+      v = std::max(v, h);
+    }
   }
   sightHeights_ = tileHeights_;
+  for (size_t i = 0; i < n && i < propHeights_.size(); ++i)
+    if (propHeights_[i] > 0) sightHeights_[i] += propHeights_[i];
   for (const BattleMark& m : battleMarks_) {
     if (m.tile < 0 || static_cast<size_t>(m.tile) >= n) continue;
     const int32_t h = m.cover == kWreckCover ? kWreckHeight : m.cover == kRubbleCover ? kRubbleHeight : 0;

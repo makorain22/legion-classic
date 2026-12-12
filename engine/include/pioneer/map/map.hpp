@@ -49,6 +49,12 @@ enum class PropKind : uint8_t {
   OliveTree, VineRow, RoseBush, PetrolPump, OilDrums, CoalHeap, TimberStack, BrickStack, WellSweep, TownSign,
   Bollard, Haycock, VegPatch, FarmCart,
   FencePost,  // 9.28b: the post at a fence's free end or by a gate (made from barriers, see Barrier)
+  // 9.29: vehicles of the period, what a battle leaves, an army's stores, and four more barriers.
+  Car, Van, Lorry, Bus, Tram, Motorbike, HorseCart,
+  RubblePile, BombCrater, BurntTree, Woodpile, WellHouse, Gateway, Shrine,
+  FuelDrums, AmmoCrates, Tent, FieldKitchen, RadioPost, AidStation, SupplyDump, Hedgehog, RoadBlock, MilSignpost,
+  SandbagPile, AbandonedGun,
+  DragonsTeeth, WireFence, Concertina, Wattle,
   Count
 };
 const char* propKindName(PropKind k);
@@ -107,6 +113,9 @@ struct Barrier {
 };
 // The props laid as barriers: fences, walls, hedges, railings, rows of vines.
 bool propIsBarrier(PropKind k);
+// 9.29: how high a prop stands for sight, in height units (64 a tile, five metres): what stands behind a bus, a
+// lorry or a heap of rubble is hidden from a man's eye (Simulation::kEyeMan) beyond it. 0: it hides nothing.
+int32_t propSightHeight(PropKind k);
 
 // Derived per-tile data, refreshed whenever the terrain changes.
 struct TileInfo {

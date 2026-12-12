@@ -31,7 +31,13 @@ const char* propKindName(PropKind k) {
                                 "Grave cross", "Tomb", "Wayside shrine", "Goalposts", "Swing", "Flagpole", "Apple tree",
                                 "Poplar", "Willow", "Cypress", "Olive tree", "Row of vines", "Rose bush", "Petrol pump",
                                 "Oil drums", "Coal heap", "Timber stack", "Stack of bricks", "Well sweep", "Town sign",
-                                "Bollard", "Haycock", "Vegetable patch", "Farm cart", "Fence post"};
+                                "Bollard", "Haycock", "Vegetable patch", "Farm cart", "Fence post",
+                                // 9.29
+                                "Car", "Van", "Lorry", "Bus", "Tram", "Motorbike", "Horse and cart", "Rubble",
+                                "Shell crater", "Burnt tree", "Woodpile", "Well with a roof", "Gateway", "Shrine",
+                                "Fuel drums", "Ammunition crates", "Tent", "Field kitchen", "Radio post", "Aid station",
+                                "Supply dump", "Czech hedgehog", "Road block", "Military signs", "Sandbag pile",
+                                "Abandoned gun", "Dragon's teeth", "Wire fence", "Concertina wire", "Wattle hurdles"};
   static_assert(sizeof names / sizeof names[0] == static_cast<size_t>(PropKind::Count));
   return names[static_cast<int>(k) % static_cast<int>(PropKind::Count)];
 }
@@ -49,9 +55,29 @@ const char* propKindId(PropKind k) {
                               "grave_cross", "tomb", "wayside", "goalposts", "swing", "flagpole", "apple_tree",
                               "poplar", "willow", "cypress", "olive_tree", "vine_row", "rose_bush", "petrol_pump",
                               "oil_drums", "coal_heap", "timber_stack", "brick_stack", "well_sweep", "town_sign",
-                              "bollard", "haycock", "veg_patch", "farm_cart", "fence_post"};
+                              "bollard", "haycock", "veg_patch", "farm_cart", "fence_post",
+                              "car", "van", "lorry", "bus", "tram", "motorbike", "horse_cart", "rubble_pile",
+                              "bomb_crater", "burnt_tree", "woodpile", "well_house", "gateway", "shrine",
+                              "fuel_drums", "ammo_crates", "tent", "field_kitchen", "radio_post", "aid_station",
+                              "supply_dump", "hedgehog", "road_block", "mil_signpost", "sandbag_pile",
+                              "abandoned_gun", "dragons_teeth", "wire_fence", "concertina", "wattle"};
   static_assert(sizeof ids / sizeof ids[0] == static_cast<size_t>(PropKind::Count));
   return ids[static_cast<int>(k) % static_cast<int>(PropKind::Count)];
+}
+
+int32_t propSightHeight(PropKind k) {
+  switch (k) {
+    case PropKind::Tram: return 44;
+    case PropKind::Bus: return 40;
+    case PropKind::Lorry: return 36;
+    case PropKind::Van: return 32;
+    case PropKind::Tent: case PropKind::AidStation: return 26;
+    case PropKind::SupplyDump: case PropKind::WellHouse: case PropKind::Gateway: return 24;
+    case PropKind::Woodpile: case PropKind::FieldKitchen: return 22;
+    case PropKind::Car: return 20;
+    case PropKind::RubblePile: case PropKind::AbandonedGun: return 16;
+    default: return 0;
+  }
 }
 
 bool propIsTree(PropKind k) {

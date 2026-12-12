@@ -5,6 +5,7 @@
 // Internal to the assets module.
 
 #include "art_common.hpp"
+#include "town_models.hpp"
 #include "pioneer/assets/voxel.hpp"
 
 namespace pioneer::art {
@@ -19,5 +20,8 @@ VoxelModel makeMgFine(const FactionLook& look);
 VoxelModel makeFlakPitFine(const FactionLook& look);               // 1 x 1
 VoxelModel makeFlakGunFine(const FactionLook& look);
 VoxelModel makeTrenchParapet(int mask);                            // 1 x 1, joined by neighbour mask
+
+// --- Props at 32 voxels a tile (expansion_props.cpp): vehicles, battle leftovers, stores, barriers ---
+const std::vector<TownProp>& expansionProps();
 
 }  // namespace pioneer::art

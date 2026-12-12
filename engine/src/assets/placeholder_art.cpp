@@ -1210,6 +1210,7 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
                             PropSpec{PropKind::Crates, &makeCrates, 4}, PropSpec{PropKind::Fence, &makeFence, 3},
                             PropSpec{PropKind::Undergrowth, &makeUndergrowth, 4}};
   for (const TownProp& t : townProps()) propSpecs.push_back({t.kind, t.make, t.variants, t.scale});
+  for (const TownProp& t : expansionProps()) propSpecs.push_back({t.kind, t.make, t.variants, t.scale});  // 9.29
   for (const PropSpec& p : propSpecs) {
     for (int v = 0; v < p.variants; ++v) {
       const VoxelModel m = p.make(v);

@@ -203,6 +203,13 @@ class Towns {
   bool areaFree(const Obb& b, bool allowYard = false) const;
 
   void prop(PropKind k, Vec2f p, float yaw = -1.0f, int variant = -1);
+  // 9.29: a roll of the dice from the place itself, not the generator's stream: what 9.29 adds to a town leaves
+  // everything that was there before exactly as it was (the same seed still makes the same town, plus the new).
+  static uint32_t spot(Vec2f p, uint32_t salt) {
+    return hash32(static_cast<uint32_t>(static_cast<int>(p.x * 16.0f)) * 73856093u ^ static_cast<uint32_t>(static_cast<int>(p.y * 16.0f)) * 19349663u ^
+                  salt * 83492791u);
+  }
+  static bool spotChance(Vec2f p, uint32_t salt, uint32_t percent) { return spot(p, salt) % 100 < percent; }
   void propLine(PropKind k, Vec2f a, Vec2f b, int skipEvery = 0, int variants = 0);
   void rectMark(std::vector<GroundMark>& to, MarkKind k, const Obb& b, float dirRad = 0.0f);
   void lineMark(std::vector<GroundMark>& to, MarkKind k, const std::vector<Vec2f>& pts, float hw);
@@ -666,6 +673,13 @@ void Towns::backYard(int lot, const Obb& b, Zone z) {
     const bool turned = k == PropKind::LaundryLine || k == PropKind::VegPatch || k == PropKind::FarmCart || k == PropKind::HandCart;
     prop(k, p, turned ? std::atan2(b.ax.y, b.ax.x) + (chance(50) ? 0.0f : kPi * 0.5f) : -1.0f);
   }
+  // 9.29: a woodpile against the back fence, a horse and cart in a farmyard, a motorbike in a town yard.
+  const float along = std::atan2(y.ax.y, y.ax.x);
+  if (!desert_ && !tropical_ && spotChance(y.c, 1, town ? 15 : 40))
+    prop(PropKind::Woodpile, y.c - y.ay * (y.hh * 0.75f) + y.ax * (y.hw * 0.4f), along, static_cast<int>(spot(y.c, 2) % 2));
+  if (!town && !desert_ && !tropical_ && spotChance(y.c, 3, 10))
+    prop(PropKind::HorseCart, y.c + y.ax * (y.hw * 0.2f), along + (spot(y.c, 4) % 2 ? kPi : 0.0f), static_cast<int>(spot(y.c, 5) % 2));
+  if (town && spotChance(y.c, 6, 8)) prop(PropKind::Motorbike, y.c + y.ay * (y.hh * 0.3f), along, static_cast<int>(spot(y.c, 7) % 2));
 }
 
 void Towns::frontProps(int lot, const Obb& b, TownRole role) {
@@ -1124,6 +1138,24 @@ void Towns::settlement(Vec2f c, int road, float along, int size) {
       prop(PropKind::StreetLamp, p + perp(t) * (sd * (st.hw + st.walk - 0.15f)), std::atan2(t.y, t.x) + (sd > 0 ? kPi * 0.5f : -kPi * 0.5f),
            town ? 1 : 0);
     }
+    // 9.29: cars, vans and the odd lorry or bus parked at the kerb, between the lamps, facing the way the traffic goes.
+    if (desert_ || tropical_) continue;
+    for (float a = 4.25f; a < st.path.length() - 2.0f; a += 5.5f) {
+      const Vec2f p = st.path.at(a), t = st.path.tangent(a);
+      const uint32_t roll = spot(p, 11) % 100;
+      const int sd = spot(p, 12) % 2 ? 1 : -1;
+      const float yaw = std::atan2(t.y, t.x) + (sd > 0 ? 0.0f : kPi);
+      const Vec2f q = p + perp(t) * (sd * std::max(0.3f, st.hw - 0.24f));
+      const int v = static_cast<int>(spot(p, 13) % 4);
+      if (town) {
+        if (roll < 22) prop(PropKind::Car, q, yaw, v);
+        else if (roll < 28) prop(PropKind::Van, q, yaw, v % 2);
+        else if (roll < 30) prop(PropKind::Lorry, q, yaw, v % 2);
+        else if (roll < 31 && st.hw > 0.9f) prop(PropKind::Bus, q, yaw, v % 2);
+      } else if (roll < 8) {
+        prop(roll < 5 ? PropKind::HorseCart : PropKind::Car, q, yaw, roll < 5 ? v % 2 : v);
+      }
+    }
   }
   if (!desert_ && !tropical_)
     for (int e = 0; e < 2; ++e) {
@@ -1138,6 +1170,10 @@ void Towns::settlement(Vec2f c, int road, float along, int size) {
     const Vec2f p = ms.path.at(mid) + perp(t) * ((chance(50) ? 1 : -1) * (ms.hw + 0.7f));
     if (winter_ || (style_ & kStyleTimber)) prop(PropKind::WellSweep, p, std::atan2(t.y, t.x));
     else if (!desert_ && !tropical_) prop(chance(50) ? PropKind::HandPump : PropKind::Wayside, p, std::atan2(t.y, t.x));
+    // 9.29: the east's roadside cross at the end of the street; a well with a roof by a western village's green.
+    const Vec2f q = ms.path.at(std::max(1.0f, mid - 6.0f)) - perp(t) * (ms.hw + 0.9f);
+    if ((winter_ || (style_ & (kStyleTimber | kStyleEast))) && spotChance(q, 21, 60)) prop(PropKind::Shrine, q, std::atan2(t.y, t.x), 0);
+    else if ((style_ & kStyleWest) && !desert_ && !tropical_ && spotChance(q, 22, 45)) prop(PropKind::WellHouse, q, std::atan2(t.y, t.x), 0);
   }
   // Round a town: its park, cemetery, allotments, sports ground, station; a manor near a big village or town.
   if (town) {
@@ -1317,6 +1353,14 @@ void Towns::city() {
       const Vec2f p = st.path.at(a), t = st.path.tangent(a);
       if (chance(60)) prop(PropKind::StreetLamp, p + perp(t) * (st.hw + st.walk - 0.15f), std::atan2(t.y, t.x) + kPi * 0.5f, 1);
       if (chance(25)) prop(PropKind::Debris, p + perp(t) * rf(-0.6f, 0.6f));
+      // 9.29: a fought-over city - fallen walls in heaps, burnt-out cars, shell craters, a tram left where it stopped.
+      const Vec2f q = st.path.at(a + 3.0f), tq = st.path.tangent(a + 3.0f);
+      const uint32_t roll = spot(q, 31) % 100;
+      const float side = (spot(q, 32) % 2 ? 1.0f : -1.0f) * std::max(0.3f, st.hw - 0.3f);
+      if (roll < 14) prop(PropKind::RubblePile, q + perp(tq) * (side + (side > 0 ? 0.4f : -0.4f)), std::atan2(tq.y, tq.x), static_cast<int>(spot(q, 33) % 3));
+      else if (roll < 22) prop(PropKind::Car, q + perp(tq) * side, std::atan2(tq.y, tq.x) + (spot(q, 34) % 2 ? kPi : 0.0f), 4);
+      else if (roll < 27) prop(PropKind::BombCrater, q, std::atan2(tq.y, tq.x), static_cast<int>(spot(q, 35) % 2));
+      else if (roll < 29 && st.hw > 1.0f) prop(PropKind::Tram, q, std::atan2(tq.y, tq.x), 0);
     }
 }
 

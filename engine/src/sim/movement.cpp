@@ -459,7 +459,35 @@ void Simulation::rebuildGround() {
       switch (p.kind) {
         case PropKind::Rock:
         case PropKind::SandRock:
-        case PropKind::StoneWall: c = 35; break;  // 9.28: a dry-stone wall is as good as a rock
+        case PropKind::StoneWall:
+        case PropKind::DragonsTeeth:
+        case PropKind::SandbagPile: c = 35; break;  // 9.28: a dry-stone wall is as good as a rock
+        // 9.29: vehicles left in the street, stores, a fallen wall's rubble, a crater's rim.
+        case PropKind::Car:
+        case PropKind::Van:
+        case PropKind::Lorry:
+        case PropKind::Bus:
+        case PropKind::Tram:
+        case PropKind::FuelDrums:
+        case PropKind::AmmoCrates:
+        case PropKind::SupplyDump:
+        case PropKind::FieldKitchen:
+        case PropKind::RoadBlock:
+        case PropKind::AbandonedGun:
+        case PropKind::Woodpile:
+        case PropKind::WellHouse:
+        case PropKind::Gateway: c = 30; break;
+        case PropKind::RubblePile:
+        case PropKind::BombCrater: c = 25; break;
+        case PropKind::HorseCart:
+        case PropKind::Wattle:
+        case PropKind::RadioPost: c = 15; break;
+        case PropKind::Motorbike:
+        case PropKind::Tent:
+        case PropKind::AidStation:
+        case PropKind::Hedgehog:
+        case PropKind::Shrine:
+        case PropKind::BurntTree: c = 10; break;
         case PropKind::Logs:
         case PropKind::Crates:
         case PropKind::Barrels:
