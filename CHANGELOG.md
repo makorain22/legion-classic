@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.9.19 (Milestone 9.29: assets, the big expansion)
+
+- **Every building is knocked about in four looks**: intact, damaged (windows blown in, shell holes, tiles off the
+  roof, scorching), badly damaged (the roof fallen in with charred rafters across the gap, walls breached, a corner
+  down, rubble inside) and a **ruin** (walls a storey high at most, ragged along the top, the inside a heap of
+  rubble and burnt timber). Every civilian building, base building, bunker and bridge piece has them, made from its
+  own model (hollowed into rooms with floors behind the walls, then broken), so any new building gets them too.
+  - The states are rules, not only looks: a damaged building (below 70 % of its health) holds three quarters of
+    its men, a badly damaged one (below 35 %) half - **the rest get out** as it crosses the line - and walls with
+    holes in them shelter the men inside less. A building that falls **leaves its ruin standing** where it was
+    (saved with the battle); men take cover in its rubble; building on the spot clears it away.
+  - Bridges lose their railings and the edges of their deck, then their span (the piers stay).
+  - The classic 2D view darkens damaged buildings and lays their rubble where they fell.
+- **Fortifications in fine voxels**: the anti-tank gun pit, the howitzer emplacement, the MG nest and the flak
+  position remodelled at twice the detail: rings of sandbags laid in courses, timber revetting, spoil heaped
+  outside, camouflage nets on poles, ammunition, shells and spent cases; the guns on real carriages and mounts
+  (split trails, spoked wheels, shields, recoil sleeves, muzzle brakes) with their crews. **Trenches stand up in
+  3D** with earth parapets, revetting boards and duckboards; the bunker's dome is turfed over.
+- **Thirty new props**: cars (one burnt out), vans, lorries, buses, a tram, motorbikes and horse carts of the
+  period; heaps of rubble, shell craters and burnt trees; woodpiles, wells with roofs, gateways and roadside
+  shrines; an army's stores - fuel drums, ammunition crates, tents, a field kitchen, a radio post, an aid station,
+  supply dumps, Czech hedgehogs, road blocks, military signs, sandbag piles, abandoned guns; and four more lines to
+  draw: **dragon's teeth, wire fences, concertina wire and wattle hurdles**. All give cover; **buses, lorries, vans,
+  tents and heaps of rubble hide what stands behind them**. Towns park cars, vans and the odd bus at the kerb,
+  villages a horse and cart; the east gets roadside crosses; cities heaps of rubble, burnt-out cars, craters and
+  stranded trams. (Towns a seed made before are unchanged under the new things.)
+- **Military vehicles have a setting** in the Mission Maker's inspector: **owned** by their side, **capturable**
+  (abandoned, no crew: it neither fires nor is fired at, and the first side whose infantry walk up to it - with no
+  enemy infantry as close - takes it and it fights for them), or **scenery** (abandoned or burnt out, laid with the
+  Props tool or made from a unit; nobody can use it; it gives cover like a wreck).
+- **Every vehicle of every army burns out properly**: the wrecks a battle leaves are now burnt-out models (rust and
+  soot, glass, tyres and canvas gone, holes punched through, the turret knocked askew) instead of darkened copies.
+- **Railways and trains.** Lines run across about two random maps in five, round the towns and the bases, over
+  rivers on girder spans, the ground graded under them: track laid along them in pieces (smooth through curves),
+  ballast, level crossings, buffer stops. The Map page lays them by dragging and Erase cuts them; nothing is built
+  on a railway. **Trains** run on them: goods, supply, armoured, evacuation and flak trains, their cars real units
+  (locomotive, tender, goods and flat wagons, tank wagons, coaches, an armoured wagon with a turret, a flak wagon)
+  that fight, burn and leave wrecks. A train gathers way, runs to the buffers or off the map, rolls to a stop with
+  its engine gone and **derails** if a car is destroyed at speed. New script actions **Send a train** and **Stop a
+  train**; the cars carry the train's name, so the named-unit conditions follow it.
+- **Bridges of five more designs**: steel girders on concrete piers, a pontoon bridge on boats, a Bailey bridge,
+  and two **high viaducts** (stone arches, steel) whose deck stands well above the water.
+- **A prisoner camp**: long huts, a guard tower with a searchlight, the gate and guardhouse, the cookhouse.
+- **Building colours**: civilian buildings take a light colour wash (cream, ochre, rose, blue-grey, sage, smoke
+  grey), picked from where they stand unless the Mission Maker picks one, so a street of the same house reads as
+  many.
+- The art no longer has to fit one 8192 x 8192 texture: it is packed into **pages**, the biggest sprites spilling
+  onto a second when the first is full. Knocked-about looks and wrecks are made only when first drawn (start-up
+  doesn't pay for them).
+- For testers: console `batter <percent> [radius] [x y]` knocks buildings (or the selection) down to that much of
+  their health; `--damage-demo` and `--rail-demo` show the new looks.
+
 ## 0.9.18 (Milestone 9.28b: everything joins up)
 
 - **Fences, walls and hedges link up by themselves.** They are laid as lines now, not as loose one-tile pieces:

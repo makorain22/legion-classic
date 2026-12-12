@@ -2167,3 +2167,26 @@ pack).
   hedgerows and grounds are barriers; parts over roads, streets, houses or water are cut.
 - **Rock faces** are not built within two tiles of a bridge's pieces.
 - `tools/make_content.cpp` no longer adds ring hamlets to the skirmish maps.
+
+## Milestone 9.29: the big expansion (engine side)
+
+- **Atlas pages** (`AtlasBuilder::buildPages`, `AtlasFrame::page`, `SpriteCatalog::pages`, at most
+  `kMaxPages` of 8192): one page while everything fits; else the tallest sprites spill onto later pages, each the
+  smallest power of two that holds its share; `pin()` keeps a sprite on page 0. `SpriteRenderer` keeps a texture
+  per page and flushes only when a sprite on another page comes up; `atlasTexture(page)` for interface previews.
+- **Lazy voxel sources**: `VoxelSource::make` / `ready()` and `VoxelSourceCache::lazy`: a model made when first
+  drawn (the knocked-about looks and the wrecks), never at start-up; their frames are 1 x 1 blank sprites.
+- **Damage looks** (`engine/src/assets/damage_looks.cpp`): `damagedLook(model, state, seed, Building|Bridge,
+  voxelsPerTile)` hollows a model (depth from the outside air, inner faces darkened, floors each storey), then
+  breaks it; `wreckLook` burns a vehicle out. `UnitArt::states`, `SpriteCatalog::joinedStates`, `UnitArt::wreck`.
+- **Damage rules** (`engine/src/sim/damage.cpp`): `damageStateFor`, `damageState`, `garrisonRoom`, extras out in
+  `fitGarrisons` (end of tick), shelter worse; `Simulation::Ruin` / `ruins()` (save section `RUIN`).
+- **Capture** (`capture.cpp`): `kScriptCapturable`, `setAbandoned`, `stepCapture` (twice a second; contested =
+  nothing), `CommandType::SetAbandoned`, `EventType::VehicleCaptured`.
+- **Map**: `MapVehicle` / `Map::vehicles`, `Railway` / `Map::railways` with `rebuildRailPieces` (props with
+  `piece` 2, `GroundMark::rail` ballast, `onRailway`), `railPoint`, `cutRailways`, `layRailway` (A* across the
+  map's cost grid, Chaikin-smoothed, ground graded); `propSightHeight`.
+- **Trains** (`trains.cpp`): `Simulation::Train`, `sendTrain`, `stopTrains`, `stepTrains` (after `stepMovement`);
+  integer path of points `kTrainStep` apart made at sending; save section `RAIL`; script actions `SendTrain`,
+  `StopTrain`. `UnitTypeDef::train`, `UnitTypeDef::bridgeLift`. `CStructure::colour` (was `spare`).
+- New palette entries from 177 (`INTERIOR` ... `CANVAS_KHAKI`, `expansion_colours.cpp`).

@@ -1354,3 +1354,14 @@ commands to run once the game is up), `--profile` (measure from the first
 frame and open the profiler), `--trace out.json` with `--trace-frames 300`
 (write a trace of the first frames, or with `--bench` of the middle of the
 battle; open it in chrome://tracing or ui.perfetto.dev).
+
+## Knocked-about buildings, captured vehicles and trains (0.9.19)
+
+- **Buildings show their damage**: damaged, badly damaged, and a ruin when they fall. A damaged building holds
+  three quarters of the men it held, a badly damaged one half - the rest come out - and its holed walls stop less.
+  Men take cover in a ruin's rubble.
+- **Abandoned vehicles** in a mission (no crew, nobody's colours) can be taken: walk infantry up to one with no
+  enemy infantry as close, and it fights for you.
+- **Trains** run on the railways: an armoured train fights; knock out the locomotive to stop a train, destroy a
+  car while it runs to derail it.
+- Nothing can be built on a railway, as on a road. Buses, lorries, tents and heaps of rubble hide what is behind them.

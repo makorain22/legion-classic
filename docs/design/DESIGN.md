@@ -798,7 +798,7 @@ recognition flash on vehicles and a roundel in the interface.
      hedges as self-linking lines; streets, squares, roads and bridges
      joined seamlessly with automatic kerbs; natural edges; winter yards;
      skirmish maps regenerated.
-   - **9.29 Assets: the big expansion**,
+   - **9.29 Assets: the big expansion** (done 0.9.19: damage looks, fine fortifications, 30 props, vehicle settings and wrecks, railways and trains, bridge designs, prisoner camp, building colours),
      **9.30 Fortifications and base building at any angle** (the user's
      playtest notes of 11 Dec), (campaign finalisation when the user's packs
      arrive), **9.31 Big scenarios**.

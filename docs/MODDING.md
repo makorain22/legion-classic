@@ -763,3 +763,37 @@ rules folder is two short files. Enable it in the Mods page to try it.
   marks: the terrain draws one wherever flagstones meet asphalt or cobbles. Worn and grown kinds (trodden, dirt,
   pasture, lawns, gardens, fields) are drawn with soft, ragged edges. On a map with marks, the road ground layer
   is not drawn where marks are; it only says where units move as on a road.
+
+## Damage looks, props, vehicles, railways and bridges (0.9.19, Milestone 9.29)
+
+- **Damage states**: every structure has four looks, picked by health (intact from 70 %, damaged from 35 %, badly
+  damaged below, a ruin when it falls). They are made from the building's own voxel model, so a modded building
+  gets them for nothing. Rules side: a building's `garrison` is its room intact; damaged it holds three quarters,
+  badly damaged half (rounded up). Field works (sandbags, wire, traps, mines, trenches, spider holes) leave no ruin.
+- **New prop kinds** (map files store props by number; these come after `fence_post`): `car` (5 variants, 4 burnt
+  out), `van`, `lorry`, `bus`, `tram`, `motorbike`, `horse_cart`, `rubble_pile`, `bomb_crater`, `burnt_tree`,
+  `woodpile`, `well_house`, `gateway`, `shrine`, `fuel_drums`, `ammo_crates`, `tent`, `field_kitchen`, `radio_post`,
+  `aid_station`, `supply_dump`, `hedgehog`, `road_block`, `mil_signpost`, `sandbag_pile`, `abandoned_gun`, and the
+  barriers `dragons_teeth`, `wire_fence`, `concertina`, `wattle` (lay them in `"barriers"` like fences). Railway
+  pieces (`rail_track`, `rail_crossing`, `rail_bridge`, `buffer_stop`) are laid from the railways and not saved;
+  `rail_signal` may be placed.
+- **Scenery vehicles**: a map file's `"vehicles"` array: `{"type": "<unit id>", "x", "y" (leptons), "yaw",
+  "turret" (0-4095, the turret's turn from the hull's), "look": 0 abandoned | 1 burnt out}`. A **capturable**
+  vehicle is a unit placed with owner 255 and flag 32 (`kScriptCapturable`, with 4 and 2: not a target, not for
+  the computer) and stance 2; the Mission Maker's inspector sets all that ("Vehicle setting").
+- **Railways**: `"railways": [[x0, y0, x1, y1, ...], ...]` in leptons. Number = position in the list (Send a
+  train uses it). Units of the rules with `"train": true` are railway cars (they may have `"speed": 0`); the
+  trains' make-up is fixed in `engine/src/sim/trains.cpp` and uses `neutral_locomotive`, `neutral_tender`,
+  `neutral_boxcar`, `neutral_flatcar`, `neutral_tanker_wagon`, `neutral_coach`, `neutral_armoured_wagon`,
+  `neutral_flak_wagon` (change their numbers freely; keep the ids).
+- **Bridges**: `"bridge": true` buildings with the models `bridge`, `bridge_wood`, `bridge_steel`,
+  `bridge_pontoon`, `bridge_bailey`, `viaduct`, `viaduct_steel`; `"bridgeLift"` (height units, 64 a tile) raises
+  the deck above its banks (the two viaducts use 48: their models have the longer piers for it).
+- **Placements**: a unit in a scenario may carry `"colour"` (a civilian building's wash: 0 automatic, 1 as built,
+  2-7 cream, ochre, rose, blue-grey, sage, smoke grey).
+- **Scripts**: actions `send_train` (value: railway, player: side, player2: 0 goods, 1 supply, 2 armoured,
+  3 evacuation, 4 flak, 5 a locomotive; text: the cars' name; scaled: from the far end) and `stop_train` (text,
+  value 0 stop / 1 run on). Event `vehicle_captured` for interface scripts.
+- Testing: console `batter <percent> [radius] [x y]`; `--damage-demo`, `--rail-demo`; in the tests,
+  `LEGION_MODEL_PNG=<folder> LEGION_MODELS=<model>,prop:<kind>,joined:<set>,wreck:<model>` bakes pictures of
+  models, `LEGION_DAMAGE_PNG=<folder>` the damage looks of a few buildings.
