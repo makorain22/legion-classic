@@ -20,6 +20,9 @@ struct AtlasFrame {
   // and the turn it was baked at: the 3D view draws the model instead.
   std::shared_ptr<const VoxelSource> voxel;
   float voxelYaw = 0;
+  // 9.29: the atlas page (texture) the sprite is on. The art outgrew one 8192x8192 texture: the tallest sprites
+  // (buildings, trees) spill onto further pages; the small ones the interface draws all the time stay on page 0.
+  int page = 0;
 };
 
 class AtlasBuilder {
@@ -32,6 +35,14 @@ class AtlasBuilder {
   // Packs everything into a square atlas of `size` pixels. Returns false if
   // it doesn't fit.
   bool build(int size, Image& atlas, std::vector<AtlasFrame>& frames) const;
+  // 9.29: packs everything into as few square pages of at most `maxSize` pixels as it takes (at most `maxPages`).
+  // Everything on one page when it fits (the smallest size that holds it, as build()); else the tallest sprites
+  // move to later pages, each as small as holds what it got. Pinned sprites always stay on page 0.
+  bool buildPages(int maxSize, int maxPages, std::vector<Image>& pages, std::vector<AtlasFrame>& frames) const;
+  // Keeps a sprite on page 0 (the white block, selection rings: drawn among everything else, every frame).
+  void pin(int i) { items_[static_cast<size_t>(i)].pinned = true; }
+  // The packed area of everything, in pixels (with the gaps).
+  long long area() const;
 
   size_t count() const { return items_.size(); }
   const Image& image(int i) const { return items_[static_cast<size_t>(i)].image; }
@@ -52,7 +63,10 @@ class AtlasBuilder {
     int anchorX, anchorY;
     std::shared_ptr<const VoxelSource> voxel;
     float yaw = 0;
+    bool pinned = false;
   };
+  // Shelf-packs the items `which` (tallest first) into a page of `size`; false if they don't fit.
+  bool pack(int size, const std::vector<size_t>& which, int page, Image* atlas, std::vector<AtlasFrame>* frames) const;
   std::vector<Item> items_;
 };
 

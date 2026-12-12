@@ -1070,6 +1070,28 @@ void GameScene::runTownDemo() {
     centerOn(at);
     return;
   }
+  if (frame_ == 3 && opt_.townDemo == 6) {
+    // --damage-demo (9.29): the village's buildings in turn intact, damaged, badly damaged and fallen.
+    const Vec2f f = cameraFocus();
+    Command looks[3];
+    for (Command& k : looks) k.type = CommandType::Kill;
+    looks[0].amount = 60;
+    looks[1].amount = 25;
+    int n = 0;
+    std::vector<std::pair<int64_t, Entity>> near;
+    for (uint32_t i : reg.pool<CStructure>().entities()) {
+      const UnitTypeDef& d = types_.get(reg.pool<CUnit>().get(i).type);
+      if (d.faction != "neutral" || !d.isStructure()) continue;
+      const CPosition& p = reg.pool<CPosition>().get(i);
+      const int64_t dx = p.x - static_cast<int64_t>(f.x), dy = p.y - static_cast<int64_t>(f.y);
+      if (dx * dx + dy * dy < int64_t{14 * T} * (14 * T)) near.push_back({dx * dx + dy * dy, reg.handle(i)});
+    }
+    std::sort(near.begin(), near.end(), [](auto a, auto b) { return a.first < b.first || (a.first == b.first && a.second.index < b.second.index); });
+    for (const auto& [d, e] : near)
+      if (const int k = n++ % 4; k > 0) looks[k - 1].units.push_back(e);
+    for (Command& k : looks)
+      if (!k.units.empty()) sim_->queue(std::move(k));
+  }
   if (frame_ != 2) {
     if (frame_ == 3) revealMap_ = true;
     if (frame_ == 4 && opt_.townDemo == 2) {
@@ -1111,7 +1133,7 @@ void GameScene::runTownDemo() {
     centerOn({at.x * T + 128, at.y * T + 128});
     return;
   }
-  if (opt_.townDemo == 5) {
+  if (opt_.townDemo == 5 || opt_.townDemo == 6) {
     // --village-demo: the camera on the place with the most civilian buildings.
     std::vector<Vec2i> at;
     for (uint32_t i : reg.pool<CUnit>().entities()) {

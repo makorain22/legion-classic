@@ -1187,7 +1187,7 @@ void SkirmishAi::manageArmy(Simulation& sim, uint8_t p, bool saving) {
         const UnitTypeDef& sd = types.get(su.type);
         if (sd.garrison <= 0) continue;
         const CGarrison* g = reg.pool<CGarrison>().tryGet(s);
-        if (g && static_cast<int32_t>(g->occupants.size()) >= sd.garrison) continue;
+        if (g && static_cast<int32_t>(g->occupants.size()) >= sim.garrisonRoom(reg.handle(s))) continue;
         const CPosition& sp = reg.pool<CPosition>().get(s);
         const int32_t d = dist({sp.x, sp.y}, ai.staging);
         if (d < bestD && dist({sp.x, sp.y}, ai.base) < 24 * T) {

@@ -249,6 +249,7 @@ if(LEGION_BUILD_TESTS)
   # And the sound mixer, decoders, banks, voice lines and acoustics (no sound card needed).
   # And the 3D camera and voxel meshing (pure maths, no GL calls).
   # The media and tools libraries (models, sound, the validator, the cook) are linked whole.
+  file(GLOB PIONEER_EXPANSION_ART CONFIGURE_DEPENDS engine/src/assets/expansion_*.cpp engine/src/assets/damage_looks.cpp)
   add_executable(pioneer_tests ${TEST_SOURCES} editor/src/history.cpp editor/src/mission_templates.cpp game/src/campaign.cpp
                  engine/src/render/camera.cpp
                  engine/src/ui/timeline_model.cpp engine/src/ui/graph_model.cpp engine/src/ui/mission_views.cpp
@@ -258,7 +259,9 @@ if(LEGION_BUILD_TESTS)
                  engine/src/assets/atlas.cpp engine/src/assets/art_common.cpp engine/src/assets/placeholder_art.cpp
                  engine/src/assets/unit_models.cpp engine/src/assets/air_models.cpp engine/src/assets/world_models.cpp
                  engine/src/assets/landmark_models.cpp engine/src/assets/camp_models.cpp
-                 engine/src/assets/town_models.cpp engine/src/assets/town_props.cpp)
+                 engine/src/assets/town_models.cpp engine/src/assets/town_props.cpp
+                 # 9.29: the expansion (damage looks, props and vehicles, railways, bridges, camps)
+                 ${PIONEER_EXPANSION_ART})
   target_include_directories(pioneer_tests PRIVATE editor/src game/src)
   target_link_libraries(pioneer_tests PRIVATE pioneer_tools doctest::doctest stb)
   target_compile_definitions(pioneer_tests PRIVATE LEGION_CONTENT_DIR="${CMAKE_SOURCE_DIR}/content/")

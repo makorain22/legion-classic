@@ -53,9 +53,15 @@ class SpriteRenderer {
   ~SpriteRenderer();
   bool init(std::string& error);
 
-  void setAtlas(const Image& atlas, std::vector<AtlasFrame> frames);
+  // 9.29: the atlas comes in pages (AtlasFrame::page); a texture each.
+  void setAtlas(const std::vector<Image>& pages, std::vector<AtlasFrame> frames);
   const AtlasFrame& frame(int i) const { return frames_[static_cast<size_t>(i)]; }
-  GLuint atlasTexture() const { return atlas_.id(); }  // for UI previews
+  // For UI previews: the page a frame is on (ImGui draws from it with the frame's u/v).
+  GLuint atlasTexture(int page = 0) const {
+    return page >= 0 && page < static_cast<int>(pages_.size()) ? pages_[static_cast<size_t>(page)]->id() : 0;
+  }
+  GLuint frameTexture(int frameIndex) const { return atlasTexture(frame(frameIndex).page); }
+  size_t atlasPages() const { return pages_.size(); }
 
   // Starts a pass in world space (through the camera) or plain screen space.
   void beginWorld(const Camera& cam);
@@ -73,6 +79,7 @@ class SpriteRenderer {
   template <class Lift>
   void spriteDraped(int frameIndex, float x, float y, uint32_t tint, int grid, Lift&& lift) {
     const AtlasFrame& f = frames_[static_cast<size_t>(frameIndex)];
+    usePage(f.page);
     const float x0 = std::floor(x + 0.5f) - f.anchorX, y0 = std::floor(y + 0.5f) - f.anchorY;
     const float cw = static_cast<float>(f.w) / grid, ch = static_cast<float>(f.h) / grid;
     const float du = (f.u1 - f.u0) / grid, dv = (f.v1 - f.v0) / grid;
@@ -108,6 +115,7 @@ class SpriteRenderer {
   template <class Height>
   void decal(int frameIndex, float lx, float ly, uint32_t tint, uint32_t team, int grid, Height&& height) {
     const AtlasFrame& f = frames_[static_cast<size_t>(frameIndex)];
+    usePage3D(f.page);
     const float du = (f.u1 - f.u0) / grid, dv = (f.v1 - f.v0) / grid;
     const float cw = static_cast<float>(f.w) / grid, ch = static_cast<float>(f.h) / grid;
     auto corner = [&](int i, int j) {
@@ -146,8 +154,23 @@ class SpriteRenderer {
     uint32_t tint, team;
   };
   void flush3D();
+  void flush2D();
+  // Switches the texture the queued sprites come from (flushing what was queued from the other page).
+  void usePage(int page) {
+    if (page == page_) return;
+    flush2D();
+    page_ = page;
+    if (page >= 0 && page < static_cast<int>(pages_.size())) pages_[static_cast<size_t>(page)]->bind(0);
+  }
+  void usePage3D(int page) {
+    if (page == page3D_) return;
+    flush3D();
+    page3D_ = page;
+    if (page >= 0 && page < static_cast<int>(smooth_.size())) smooth_[static_cast<size_t>(page)]->bind(0);
+  }
   gl::Shader shader3D_;
-  gl::Texture atlasSmooth_;  // the same atlas, filtered: sprites in 3D are scaled freely
+  std::vector<std::unique_ptr<gl::Texture>> smooth_;  // the same pages, filtered: sprites in 3D are scaled freely
+  int page_ = 0, page3D_ = 0;                        // the page bound for the queue (2D, 3D)
   GLuint vao3D_ = 0, vbo3D_ = 0;
   size_t capacity3D_ = 0;
   std::vector<Vertex3> queue3D_;
@@ -155,7 +178,7 @@ class SpriteRenderer {
   Vec3f camRight_, camUp_;
 
   gl::Shader shader_;
-  gl::Texture atlas_;
+  std::vector<std::unique_ptr<gl::Texture>> pages_;
   std::vector<AtlasFrame> frames_;
   GLuint cornerVbo_ = 0, streamVao_ = 0, streamVbo_ = 0;
   size_t streamCapacity_ = 0;

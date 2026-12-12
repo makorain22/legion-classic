@@ -51,7 +51,6 @@ const char* kArmourShort[ARMOR_COUNT] = {"Inf", "Soft", "Light", "Med", "Heavy",
 
 // The unit drawn from its sprites (body and turret), turning slowly.
 void drawUnit(ImDrawList* dl, const SpriteRenderer& r, const UnitArt& art, ImVec2 a, ImVec2 size, int facing) {
-  const ImTextureRef tex(static_cast<ImTextureID>(r.atlasTexture()));
   const AtlasFrame& body = r.frame(art.body.frame(facing, 0));
   // Fit the picture: scale from the largest facing so it doesn't pulse as it turns.
   int maxW = 1, maxH = 1;
@@ -64,7 +63,7 @@ void drawUnit(ImDrawList* dl, const SpriteRenderer& r, const UnitArt& art, ImVec
   const ImVec2 anchor(a.x + size.x * 0.5f, a.y + size.y * 0.62f);
   auto put = [&](const AtlasFrame& f, float ox, float oy) {
     const ImVec2 p(anchor.x + (ox - f.anchorX) * k, anchor.y + (oy - f.anchorY) * k);
-    dl->AddImage(tex, p, ImVec2(p.x + f.w * k, p.y + f.h * k), ImVec2(f.u0, f.v0), ImVec2(f.u1, f.v1));
+    dl->AddImage(ImTextureRef(static_cast<ImTextureID>(r.atlasTexture(f.page))), p, ImVec2(p.x + f.w * k, p.y + f.h * k), ImVec2(f.u0, f.v0), ImVec2(f.u1, f.v1));
   };
   put(body, 0, 0);
   if (art.hasTurret) {
@@ -167,7 +166,7 @@ void Encyclopedia::draw() {
       const float k = std::min(124.0f / ic.w, 124.0f / ic.h);
       const ImVec2 a(p0.x + 16, p0.y + 54);
       ui::panel(dl, ImVec2(a.x - 4, a.y - 4), ImVec2(a.x + ic.w * k + 4, a.y + ic.h * k + 4));
-      dl->AddImage(ImTextureRef(static_cast<ImTextureID>(r.atlasTexture())), a, ImVec2(a.x + ic.w * k, a.y + ic.h * k),
+      dl->AddImage(ImTextureRef(static_cast<ImTextureID>(r.atlasTexture(ic.page))), a, ImVec2(a.x + ic.w * k, a.y + ic.h * k),
                    ImVec2(ic.u0, ic.v0), ImVec2(ic.u1, ic.v1));
       pictureX = a.x + ic.w * k + 10;
     }

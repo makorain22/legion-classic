@@ -1117,7 +1117,7 @@ void SkirmishAi::command(Simulation& sim, uint8_t p, std::vector<Entity>& home, 
               const UnitTypeDef& sd = types.get(su.type);
               if (sd.garrison <= 0 || (su.owner < MAX_PLAYERS && su.owner != p)) continue;
               const CGarrison* gar = reg.pool<CGarrison>().tryGet(s);
-              if (gar && static_cast<int32_t>(gar->occupants.size()) >= sd.garrison) continue;
+              if (gar && static_cast<int32_t>(gar->occupants.size()) >= sim.garrisonRoom(reg.handle(s))) continue;
               const CPosition& sp = reg.pool<CPosition>().get(s);
               const int32_t d = dist({sp.x, sp.y}, centre);
               if (d < bestD) {
@@ -1129,7 +1129,7 @@ void SkirmishAi::command(Simulation& sim, uint8_t p, std::vector<Entity>& home, 
               Command c;
               c.type = CommandType::Occupy;
               c.player = p;
-              c.units = std::vector<Entity>(men.begin(), men.begin() + std::min<ptrdiff_t>(static_cast<ptrdiff_t>(men.size()), types.get(reg.get<CUnit>(shelter).type).garrison));
+              c.units = std::vector<Entity>(men.begin(), men.begin() + std::min<ptrdiff_t>(static_cast<ptrdiff_t>(men.size()), sim.garrisonRoom(shelter)));
               c.targetUnit = shelter;
               sim.queueInternal(std::move(c));
             } else if (tr.ambush && diff > 0 && fr.status == 0) {

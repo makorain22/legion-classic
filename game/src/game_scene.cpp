@@ -118,7 +118,7 @@ bool GameScene::init(const std::string& contentDir, std::string& error) {
   if (!terrain_.init(error)) return false;
   if (!meshes_.init(error)) return false;
   initGraphics();  // what the card can do, post-processing, the preset (and the shadow map at its size)
-  renderer_.setAtlas(art_.atlas, art_.frames);
+  renderer_.setAtlas(art_.pages, art_.frames);
   frameMesh_.assign(art_.frames.size(), -2);
   renderer_.setWhiteFrame(art_.white);
   if (std::getenv("LEGION_MESH_ALL")) {
@@ -2798,6 +2798,7 @@ void GameScene::drawUnits(const RectF& view) {
       drawList_.push_back({depth, order++, w.turretFrame, t.x, t.y, w.team, tint, tx, ty, wh});
     }
   }
+  drawRuins(view, order);
   auto& units = reg.pool<CUnit>();
   auto& turrets = reg.pool<CTurret>();
   auto& combats = reg.pool<CCombat>();
@@ -2916,7 +2917,20 @@ void GameScene::drawUnits(const RectF& view) {
         const int mask = (same(st.tx + 1, st.ty) ? 1 : 0) | (same(st.tx, st.ty + 1) ? 2 : 0) | (same(st.tx - 1, st.ty) ? 4 : 0) |
                          (same(st.tx, st.ty - 1) ? 8 : 0);
         bodyFrame = j->second[static_cast<size_t>(mask)];
+        // 9.29: knocked about, in the 3D view (the classic view darkens the sprite, below).
+        if (const int state = sim_->damageState(reg.handle(e)); state > 0 && threeD)
+          if (auto js = art_.joinedStates.find(jkey); js != art_.joinedStates.end())
+            if (const int f = js->second[static_cast<size_t>(state - 1)][static_cast<size_t>(mask)]; f >= 0) bodyFrame = f;
+      } else if (const int state = sim_->damageState(reg.handle(e)); state > 0 && threeD && art.states[static_cast<size_t>(state - 1)] >= 0) {
+        bodyFrame = art.states[static_cast<size_t>(state - 1)];  // 9.29: damaged, then badly damaged
       }
+      // The classic view has no knocked-about sprites: the building darkens instead.
+      if (!threeD)
+        if (const int state = sim_->damageState(reg.handle(e)); state > 0) {
+          const float k = state == 1 ? 0.84f : 0.66f;
+          auto ch = [&](int sh) { return static_cast<uint32_t>(((tint >> sh) & 0xFF) * k) << sh; };
+          tint = ch(0) | ch(8) | ch(16) | (tint & 0xFF000000u);
+        }
     }
     DrawItem body{depth, order++, bodyFrame, s.x, s.y, teamColor(u.owner), tint, ulx, uly, uh};
     if (def.isStructure() && !bridge) body.blend = def.footW * def.footH >= 2 ? 0.14f : 0.07f;  // set into the ground

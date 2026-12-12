@@ -62,9 +62,20 @@ enum : uint8_t {
   PAINT_RED, PAINT_GREEN, PAINT_BLUE, PAINT_YELLOW,
   IRON, IRON_L, GRAVE, GRAVE_D, WHEAT, WHEAT_D, APPLE, WATER_BLUE, BAMBOO, BAMBOO_D, NIPA, TERRACOTTA,
   BRONZE, BRONZE_D, CHALK, POPLAR, OLIVE, CYPRESS,
-  kTownColourEnd
+  kTownColourEnd,
+  // 9.29 (expansion_colours.cpp): buildings knocked about (the dark inside, charred timber, ash), cars and buses of
+  // the period, railways and trains, horses, military stores, bridges of steel and boats.
+  INTERIOR = kTownColourEnd, INTERIOR_D, CHARRED, CHARRED_L, ASH, ASH_D,
+  CAR_BLACK, CAR_MAROON, CAR_GREEN, CAR_BLUE, CAR_CREAM, CAR_GREY, CAR_RED, CHROME,
+  BALLAST, BALLAST_D, SLEEPER, SLEEPER_D, RAIL_STEEL, LOCO_BLACK, LOCO_RED, LOCO_GREEN, WAGON_BROWN, WAGON_GREY,
+  HORSE, HORSE_D, HORSE_GREY, MANE,
+  MIL_GREEN, MIL_GREEN_D, MIL_GREY, MIL_GREY_D, MIL_SAND, MIL_SAND_D, RED_CROSS_WHITE,
+  GIRDER, GIRDER_D, PONTOON, PONTOON_D, CANVAS_KHAKI,
+  kPaletteEnd
 };
-static_assert(kTownColourEnd <= 255, "palette entries run out at 255");
+static_assert(kPaletteEnd <= 255, "palette entries run out at 255");
+// Sets the 9.29 colours (INTERIOR..) on a palette.
+void addExpansionColours(VoxelPalette& p);
 
 // How each army looks (colours, kit, families of designs) comes from the
 // "look" of factions.json (pioneer/assets/faction_look.hpp). The looks of the

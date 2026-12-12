@@ -106,6 +106,7 @@ Entity Simulation::spawnTurned(uint16_t type, uint8_t player, Vec2i centre, Angl
     map_.setBlock(t.x, t.y, static_cast<uint8_t>(Map::kOccupied | def.blocks));
     tileStructure_[static_cast<size_t>(t.y) * map_.width() + t.x] = e.index;
   }
+  clearRuins(x0, y0, x1 + 1, y1 + 1);  // 9.29: built over, the ruin is cleared away
   if (def.cover || def.coverAround) coverDirty_ = true;
   levelTiles(e.index, tiles);
   SimEvent ev;
@@ -528,8 +529,17 @@ void Simulation::applyCommandBody(const Command& cmd) {
       for (const UnitEdit& ed : cmd.edits) applyEdit(ed);
       break;
     case CommandType::Kill:
-      for (Entity e : cmd.units)
-        if (reg_.alive(e) && reg_.has<CUnit>(e)) damage(e.index, INT32_MAX / 2);
+      for (Entity e : cmd.units) {
+        if (!reg_.alive(e) || !reg_.has<CUnit>(e)) continue;
+        // 9.29: with an amount of 1..99, knocked down to that percent of its health instead (the `batter` cheat).
+        if (cmd.amount > 0 && cmd.amount < 100) {
+          const CUnit& u = reg_.get<CUnit>(e);
+          const int64_t target = static_cast<int64_t>(types_.get(u.type).maxHealth) * cmd.amount / 100;
+          if (u.health > target) damage(e.index, static_cast<int32_t>(std::min<int64_t>((u.health - target) * 100, INT32_MAX / 2)));
+          continue;
+        }
+        damage(e.index, INT32_MAX / 2);
+      }
       break;
     case CommandType::Strike: {
       if (cmd.weapon >= weapons_.size()) break;
@@ -686,6 +696,7 @@ uint64_t Simulation::stateHash() {
     mix(uint64_t(uint32_t(pr.x)) | (uint64_t(uint32_t(pr.y)) << 32));
   });
   reg_.each<CScripted>([&](uint32_t e, CScripted& s) { mix(e ^ (uint64_t{s.name} << 32) ^ (uint64_t{s.flags} << 48)); });
+  for (const Ruin& r : ruins_) mix(r.type | (uint64_t(uint32_t(r.tx)) << 16) | (uint64_t(uint32_t(r.ty)) << 40));
   reg_.each<CCondition>([&](uint32_t e, CCondition& c) {
     mix(e);
     mix(c.suppression | (uint64_t{c.morale} << 16) | (uint64_t(c.posture) << 32) | (uint64_t{c.flags} << 40) | (uint64_t{c.experience} << 48));

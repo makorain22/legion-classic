@@ -629,7 +629,6 @@ void Editor::unitIcon(int type, uint8_t owner, float size) {
   (void)owner;
   const UnitArt& art = scene_.unitArt(type);
   const SpriteRenderer& r = scene_.renderer();
-  const ImTextureRef tex(static_cast<ImTextureID>(r.atlasTexture()));
   const AtlasFrame& body = r.frame(art.body.frame(14, 0));  // facing the viewer, up-right
   const float scale = std::min(size / body.w, size / body.h) * 0.95f;
   const ImVec2 p0 = ImGui::GetCursorScreenPos();
@@ -637,14 +636,14 @@ void Editor::unitIcon(int type, uint8_t owner, float size) {
   ImDrawList* dl = ImGui::GetWindowDrawList();
   dl->AddRectFilled(p0, ImVec2(p0.x + size, p0.y + size), IM_COL32(40, 42, 36, 255), 3.0f);
   const ImVec2 o(p0.x + (size - body.w * scale) * 0.5f, p0.y + (size - body.h * scale) * 0.5f);
-  dl->AddImage(tex, o, ImVec2(o.x + body.w * scale, o.y + body.h * scale), ImVec2(body.u0, body.v0),
+  dl->AddImage(ImTextureRef(static_cast<ImTextureID>(r.atlasTexture(body.page))), o, ImVec2(o.x + body.w * scale, o.y + body.h * scale), ImVec2(body.u0, body.v0),
                ImVec2(body.u1, body.v1));
   if (art.hasTurret) {
     const AtlasFrame& t = r.frame(art.turret.frame(14, 0));
     const float a = static_cast<float>(angleOfFacing(14)) * (6.2831853f / ANGLE_FULL);
     const Vec2f off = iso::worldToScreen(std::cos(a) * art.turretOffset, std::sin(a) * art.turretOffset);
     const ImVec2 ta(o.x + (body.anchorX + off.x - t.anchorX) * scale, o.y + (body.anchorY + off.y - t.anchorY) * scale);
-    dl->AddImage(tex, ta, ImVec2(ta.x + t.w * scale, ta.y + t.h * scale), ImVec2(t.u0, t.v0), ImVec2(t.u1, t.v1));
+    dl->AddImage(ImTextureRef(static_cast<ImTextureID>(r.atlasTexture(t.page))), ta, ImVec2(ta.x + t.w * scale, ta.y + t.h * scale), ImVec2(t.u0, t.v0), ImVec2(t.u1, t.v1));
   }
 }
 

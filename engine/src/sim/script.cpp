@@ -1213,7 +1213,7 @@ void Simulation::perform(const Action& a, size_t depth) {
       for (Entity s : places) {
         if (next >= men.size()) break;
         const CGarrison* g = reg_.pool<CGarrison>().tryGet(s.index);
-        const int room = types_.get(reg_.get<CUnit>(s).type).garrison - (g ? static_cast<int>(g->occupants.size()) : 0);
+        const int room = garrisonRoom(s) - (g ? static_cast<int>(g->occupants.size()) : 0);
         if (room <= 0) continue;
         Command cmd;
         cmd.type = CommandType::Occupy;

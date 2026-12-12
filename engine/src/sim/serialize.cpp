@@ -177,7 +177,8 @@ constexpr uint32_t Head = fourcc("HEAD"), Cmds = fourcc("CMDS"), Ecs = fourcc("E
                    Formations = fourcc("FORM"), Logistics = fourcc("LOGI"), Mission = fourcc("MISN"),
                    Vision2 = fourcc("VIS2"), Mission2 = fourcc("MIS2"), Lua = fourcc("LUA "), Environment = fourcc("ENV "),
                    Support = fourcc("SUPP"), Commander = fourcc("AIC "),
-                   Battle = fourcc("BATT"), Sequences = fourcc("SEQ "), SetPieces = fourcc("SETP");
+                   Battle = fourcc("BATT"), Sequences = fourcc("SEQ "), SetPieces = fourcc("SETP"),
+                   Ruins = fourcc("RUIN");
 }
 
 const std::vector<Simulation::SectionInfo>& Simulation::stateSections() {
@@ -208,6 +209,7 @@ const std::vector<Simulation::SectionInfo>& Simulation::stateSections() {
       {sect::Battle, "BATT", "craters and wrecks men take cover in (9.22)", false, 9},
       {sect::Sequences, "SEQ", "cutscenes and event sequences playing, and which have played (9.23)", false, 9},
       {sect::SetPieces, "SETP", "civilians hiding, groups' strength, reinforcement call-ins (9.24)", false, 9},
+      {sect::Ruins, "RUIN", "the ruins of fallen buildings and bridges (9.29)", false, 9},
   };
   return list;
 }
@@ -364,6 +366,22 @@ void Simulation::saveSection(uint32_t tag, ByteWriter& w) const {
         w.i32(v);
       }
       w.podVector(reinforcementState_);
+      break;
+    case sect::Ruins:
+      w.u32(static_cast<uint32_t>(ruins_.size()));
+      for (const Ruin& ru : ruins_) {
+        w.u16(ru.type);
+        w.u8(ru.owner);
+        w.u8(ru.turned);
+        w.u16(ru.yaw);
+        w.i32(ru.tx);
+        w.i32(ru.ty);
+        w.i32(ru.x);
+        w.i32(ru.y);
+        w.u8(ru.w);
+        w.u8(ru.h);
+        w.u32(ru.tick);
+      }
       break;
     case sect::Battle:
       w.u32(static_cast<uint32_t>(battleMarks_.size()));
@@ -720,6 +738,26 @@ bool Simulation::loadSection(uint32_t tag, ByteReader& r, int version, std::stri
       pendingVictory_.player = r.u8();
       return r.ok() || damaged("cutscenes");
     }
+    case sect::Ruins: {
+      ruins_.clear();
+      const uint32_t n = r.u32();
+      for (uint32_t i = 0; i < n && r.ok() && i < kMaxRuins; ++i) {
+        Ruin ru;
+        ru.type = r.u16();
+        ru.owner = r.u8();
+        ru.turned = r.u8();
+        ru.yaw = r.u16();
+        ru.tx = r.i32();
+        ru.ty = r.i32();
+        ru.x = r.i32();
+        ru.y = r.i32();
+        ru.w = r.u8();
+        ru.h = r.u8();
+        ru.tick = r.u32();
+        ruins_.push_back(ru);  // (types checked after any remapping, below)
+      }
+      return r.ok() || damaged("ruins");
+    }
     case sect::Battle: {
       battleMarks_.clear();
       const uint32_t n = r.u32();
@@ -895,6 +933,9 @@ void Simulation::resetSection(uint32_t tag) {
     case sect::Support:
       resetSupport();
       break;
+    case sect::Ruins:  // a save from before 9.29: buildings that fell left only rubble
+      ruins_.clear();
+      break;
     default:
       break;
   }
@@ -988,9 +1029,12 @@ bool Simulation::loadState(ByteReader& r, std::string& error, const std::vector<
         for (ProductionQueue& q : ps.queues)
           for (uint16_t& t : q.items)
             if (!map(t)) return false;
+      // Ruins of a building these rules no longer have are simply dropped (9.29).
+      for (Ruin& ru : ruins_) ru.type = ru.type < to.size() && to[ru.type] >= 0 ? static_cast<uint16_t>(to[ru.type]) : UINT16_MAX;
       if (remapped) *remapped = true;
     }
   }
+  std::erase_if(ruins_, [&](const Ruin& ru) { return ru.type >= types_.size(); });
   // Made with other rules (mods)? Refuse rather than read past the end of a table.
   for (const CUnit& u : reg_.pool<CUnit>().data())
     if (u.type >= types_.size()) {

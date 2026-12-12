@@ -508,7 +508,12 @@ void Simulation::damage(uint32_t victim, int32_t amount, Entity shooter) {
   // The worth of what each weapon tears off (9.20, for pricing call-ins; read by no rule).
   if (hitWeapon_ >= 0 && u.owner < MAX_PLAYERS && vd.maxHealth > 0 && vd.category != UnitCategory::Fortification)
     worthHit_[u.owner][hitWeapon_] += std::min<int64_t>(whole, std::max(0, u.health)) * vd.cost / vd.maxHealth;
+  const int stateBefore = vd.isStructure() ? damageStateFor(u.health, vd.maxHealth) : 0;
   u.health = static_cast<int32_t>(std::max<int64_t>(static_cast<int64_t>(u.health) - whole, -1000000));
+  // 9.29: knocked into a worse state, a building may hold fewer men (they get out once the tick's shooting is done).
+  if (vd.isStructure() && vd.garrison > 0 && u.health > 0 && damageStateFor(u.health, vd.maxHealth) > stateBefore &&
+      reg_.pool<CGarrison>().has(victim))
+    pendingRoom_.push_back(victim);
   if (u.health > 0) return;
   dead_.push_back(victim);
   // A transport knocked out (9.18): the men aboard bail out hurt, or go down with it at sea.
@@ -547,6 +552,23 @@ void Simulation::damage(uint32_t victim, int32_t amount, Entity shooter) {
           if (st->turned && (!map_.inBounds(x, y) || tileStructure_[static_cast<size_t>(y) * map_.width() + x] != victim)) continue;
           if (((x + y) & 1) == 0 || (st->w == 1 && st->h == 1)) pendingRubble_.push_back({x, y});
         }
+  // 9.29: where a building, a bunker or a bridge piece fell its ruin stands (not field works: they just go).
+  if (vd.isStructure() && !(vd.category == UnitCategory::Fortification && (vd.garrison <= 0 || vd.cover > 0)) && !vd.hiddenWork())
+    if (const CStructure* st = reg_.pool<CStructure>().tryGet(victim)) {
+      Ruin r;
+      r.type = u.type;
+      r.owner = u.owner;
+      r.turned = st->turned;
+      r.yaw = st->yaw;
+      r.tx = st->tx;
+      r.ty = st->ty;
+      r.x = p.x;
+      r.y = p.y;
+      r.w = static_cast<uint8_t>(std::clamp(st->w, 1, 255));
+      r.h = static_cast<uint8_t>(std::clamp(st->h, 1, 255));
+      r.tick = tick_;
+      pendingRuins_.push_back(r);
+    }
   // A knocked-out vehicle's hulk is cover while it stands (9.22).
   if (!vd.infantry() && !vd.isStructure() && vd.locomotor != Locomotor::Amphibious && vd.radius >= 64) {
     const int tx = p.x >> LEPTON_SHIFT, ty = p.y >> LEPTON_SHIFT;
@@ -565,6 +587,7 @@ void Simulation::damage(uint32_t victim, int32_t amount, Entity shooter) {
 }
 
 void Simulation::removeDead() {
+  fitGarrisons();  // 9.29: buildings knocked about this tick hold fewer men
   if (dead_.empty()) return;
   std::sort(dead_.begin(), dead_.end());
   dead_.erase(std::unique(dead_.begin(), dead_.end()), dead_.end());
@@ -573,6 +596,11 @@ void Simulation::removeDead() {
   for (const Vec2i& t : pendingRubble_)
     addBattleMark({t.x * LEPTONS_PER_TILE + 128, t.y * LEPTONS_PER_TILE + 128}, kRubbleCover, UINT32_MAX);
   pendingRubble_.clear();
+  for (const Ruin& r : pendingRuins_) {
+    if (ruins_.size() >= kMaxRuins) ruins_.erase(ruins_.begin());
+    ruins_.push_back(r);
+  }
+  pendingRuins_.clear();
 }
 
 }  // namespace pioneer

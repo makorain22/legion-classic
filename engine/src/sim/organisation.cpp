@@ -246,7 +246,7 @@ bool Simulation::canGarrison(Entity unit, Entity building) const {
   if (g && !g->occupants.empty() && reg_.alive(g->occupants.front()) &&
       !allied(reg_.get<CUnit>(g->occupants.front()).owner, reg_.get<CUnit>(unit).owner))
     return false;
-  return static_cast<int32_t>(inside) < bd.garrison;
+  return static_cast<int32_t>(inside) < garrisonRoom(building);  // 9.29: less room in a knocked-about building
 }
 
 bool Simulation::isTrench(Entity b) const {
@@ -405,7 +405,7 @@ void Simulation::applyOccupy(const Command& cmd) {
       if (d > static_cast<uint32_t>(std::min(fd.tunnelRange, td.tunnelRange))) return false;
       // Room at the far end, counting men already on their way there.
       const CGarrison* tg = reg_.pool<CGarrison>().tryGet(target.index);
-      if (tg && static_cast<int32_t>(tg->occupants.size()) >= td.garrison) return true;  // full: he stays put
+      if (tg && static_cast<int32_t>(tg->occupants.size()) >= garrisonRoom(target)) return true;  // full: he stays put
       const Entity was = g->building;
       if (CGarrison* og = reg_.pool<CGarrison>().tryGet(was.index)) std::erase(og->occupants, e);
       reg_.remove<CGarrisoned>(e);
@@ -582,7 +582,9 @@ int32_t Simulation::shelterPercent(uint32_t victim) const {
   if (!g) return 100;
   if (isTrench(g->building)) return 100 - types_.get(reg_.get<CUnit>(g->building).type).cover;  // dug in
   const int level = garrisonLevel(g->building);
-  return level >= 3 ? 40 : level == 2 ? 45 : 50;
+  // 9.29: walls with holes in them stop less (damaged: 5 more in a hundred get through; badly damaged: 15).
+  const int state = damageState(g->building);
+  return (level >= 3 ? 40 : level == 2 ? 45 : 50) + (state == 1 ? 5 : state >= 2 ? 15 : 0);
 }
 
 // Infantry beside a friendly armoured carrier (an "escort" in the rules, 9.17)

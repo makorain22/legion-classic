@@ -192,7 +192,7 @@ bool GameScene::reloadArt(std::string& error) {
   if (!buildPlaceholderArt(fresh, error, o)) return false;
   art_ = std::move(fresh);
   artPack_ = !o.packDirs.empty();
-  renderer_.setAtlas(art_.atlas, art_.frames);
+  renderer_.setAtlas(art_.pages, art_.frames);
   frameMesh_.assign(art_.frames.size(), -2);
   renderer_.setWhiteFrame(art_.white);
   std::string err;

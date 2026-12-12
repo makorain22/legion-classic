@@ -344,4 +344,17 @@ VoxelSourcePtr VoxelSourceCache::get(const VoxelModel& model, const VoxelPalette
   return s;
 }
 
+VoxelSourcePtr VoxelSourceCache::lazy(std::function<VoxelModel()> make, const VoxelPalette& pal, const BakeOptions& opt) {
+  auto s = std::make_shared<VoxelSource>();
+  s->make = std::move(make);
+  s->palette = pal;
+  s->voxelTiles = opt.voxelTiles;
+  s->pivotX = opt.pivotX;
+  s->pivotY = opt.pivotY;
+  s->ao = opt.ao;
+  s->grain = opt.grain;
+  s->castsShadow = true;
+  return s;
+}
+
 }  // namespace pioneer

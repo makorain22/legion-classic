@@ -334,7 +334,7 @@ int MeshRenderer::meshFor(const VoxelSourcePtr& source) {
   m.ao = source->ao;
   m.grain = source->grain;
   m.castsShadow = source->castsShadow;
-  const VoxelModel& vm = source->model;
+  const VoxelModel& vm = source->ready();
   // Size of what is actually there (models are built in roomy grids).
   int top = 0;
   float r2 = 0;

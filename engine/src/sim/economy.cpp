@@ -186,6 +186,7 @@ void Simulation::occupy(uint32_t e, const UnitTypeDef& def, Vec2i o) {
       map_.setBlock(x, y, static_cast<uint8_t>(Map::kOccupied | def.blocks | (def.bridge ? Map::kDeck : 0)));
       tileStructure_[static_cast<size_t>(y) * map_.width() + x] = e;
     }
+  clearRuins(o.x, o.y, o.x + def.footW, o.y + def.footH);  // 9.29: built over, the ruin is cleared away
   if (def.cover || def.coverAround) coverDirty_ = true;
 }
 

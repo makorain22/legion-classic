@@ -172,6 +172,7 @@ VoxelPalette makePalette(const FactionLook& f) {
   p.set(TENT_DARK, scale(f.tent, 0.78f));
   p.set(SOOT, {48, 46, 44, 255});
   addTownColours(p);  // 9.28: the town set's colours, entries 100..
+  addExpansionColours(p);  // 9.29: damage, vehicles, railways, stores, bridges
   return p;
 }
 

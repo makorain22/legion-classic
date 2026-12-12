@@ -38,7 +38,7 @@ namespace {
 // Every command and variable this file registers, so they can be taken away
 // again when the scene goes (they hold a pointer to it).
 const char* const kGameCommands[] = {"quit",   "exit",    "screenshot", "photo", "speed", "pause", "hash", "status",
-                                     "reveal", "credits", "spawn",      "callin", "kill",  "side",  "goto", "map",
+                                     "reveal", "credits", "spawn",      "callin", "kill",  "batter",  "side",  "goto", "map",
                                      "restart", "editor", "clear",      "profiler", "console", "mod.list", "mod.pack",
                                      "tools.assets", "tools.models", "tools.banks", "tools.validate"};
 
@@ -566,6 +566,35 @@ void GameScene::registerConsoleCommands() {
                    sim_->queue(std::move(cmd));
                    c.printFmt("%zu units destroyed", selection_.size());
                    selection_.clear();
+                 },
+                 kCmdCheat);
+
+  con.addCommand("batter", "batter <percent> [radius] [x y] - knocks the selected units down to that much of their health; with "
+                 "nothing selected, every building within the radius (tiles, 6 if not given) of the mouse (or of tile x, y). "
+                 "0 destroys them.",
+                 [this, inBattle](const ConsoleArgs& a, Console& c) {
+                   if (!inBattle(c)) return;
+                   if (a.size() < 2) return c.error("batter <percent> [radius]");
+                   if (online()) return c.error("Not in a multiplayer game: it would change only your battle");
+                   const int pct = std::clamp(a.integer(1, 50), 0, 99);
+                   pruneSelection();
+                   Command cmd;
+                   cmd.type = CommandType::Kill;
+                   cmd.amount = pct;
+                   cmd.units = selection_;
+                   if (cmd.units.empty()) {
+                     const int32_t r = std::clamp(a.integer(2, 6), 1, 64) * LEPTONS_PER_TILE;
+                     Vec2i m = mouseWorldLeptons();
+                     if (a.size() >= 5) m = {a.integer(3, 0) * LEPTONS_PER_TILE + 128, a.integer(4, 0) * LEPTONS_PER_TILE + 128};
+                     Registry& reg = sim_->registry();
+                     for (uint32_t s : reg.pool<CStructure>().entities()) {
+                       const CPosition& p = reg.get<CPosition>(reg.handle(s));
+                       if (distance(p.x - m.x, p.y - m.y) <= static_cast<uint32_t>(r)) cmd.units.push_back(reg.handle(s));
+                     }
+                   }
+                   if (cmd.units.empty()) return c.error("Nothing there.");
+                   c.printFmt("%zu units knocked down to %d%%", cmd.units.size(), pct);
+                   sim_->queue(std::move(cmd));
                  },
                  kCmdCheat);
 

@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -87,7 +88,17 @@ BakedSprite bakeVoxels(const VoxelModel& model, const VoxelPalette& palette, con
 // baker placed it (size of a voxel, pivot, shading). The turn is not part of
 // it: the 16 facings of a unit share one source.
 struct VoxelSource {
-  VoxelModel model;
+  // 9.29: a model may be made only when first wanted (`make`, then cleared): a building's knocked-about looks
+  // are made when one is first drawn that way, not at start-up. Read it through ready() (the drawing thread).
+  mutable VoxelModel model;
+  mutable std::function<VoxelModel()> make;
+  const VoxelModel& ready() const {
+    if (make) {
+      model = make();
+      make = nullptr;
+    }
+    return model;
+  }
   VoxelPalette palette;
   float voxelTiles = 1.0f / 16.0f;
   float pivotX = 0, pivotY = 0;
@@ -101,6 +112,8 @@ using VoxelSourcePtr = std::shared_ptr<const VoxelSource>;
 class VoxelSourceCache {
  public:
   VoxelSourcePtr get(const VoxelModel& model, const VoxelPalette& palette, const BakeOptions& opt);
+  // 9.29: a source whose model is made the first time it is wanted (VoxelSource::ready).
+  static VoxelSourcePtr lazy(std::function<VoxelModel()> make, const VoxelPalette& palette, const BakeOptions& opt);
 
  private:
   VoxelSourcePtr last_;

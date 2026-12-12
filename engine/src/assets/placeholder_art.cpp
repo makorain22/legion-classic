@@ -13,6 +13,7 @@
 
 #include "art_common.hpp"
 #include "town_models.hpp"
+#include "damage_looks.hpp"
 #include "pioneer/assets/voxel.hpp"
 #include "pioneer/core/log.hpp"
 #include "pioneer/core/rng.hpp"
@@ -735,6 +736,33 @@ VoxelModel makeHedgehogPiece(const FactionLook&) { return makeHedgehogs(0); }
 VoxelModel makeStoneBridgePiece(const FactionLook&) { return makeBridgeSpan(5, false); }
 VoxelModel makeWoodBridgePiece(const FactionLook&) { return makeBridgeSpan(5, true); }
 
+// 9.29: the three knocked-about looks of a model as mesh-only frames (a blank pixel in the atlas: the 3D view draws
+// the model; the classic view keeps the intact sprite).
+std::array<int, 3> addDamageStates(AtlasBuilder& ab, const std::string& name, const VoxelModel& body, const VoxelPalette& pal,
+                                   const BakeOptions& o, Wreckage kind) {
+  std::array<int, 3> out{-1, -1, -1};
+  const int vpt = std::max(1, static_cast<int>(std::lround(1.0f / o.voxelTiles)));
+  uint32_t seed = 2166136261u;
+  for (char c : name) seed = (seed ^ static_cast<uint8_t>(c)) * 16777619u;
+  auto intact = std::make_shared<const VoxelModel>(body);  // made when first drawn, from the body as built
+  for (int st = 1; st <= 3; ++st) {
+    BakeOptions so = o;
+    so.shadowAlpha = st == 3 ? 70 : o.shadowAlpha;
+    Image blank(1, 1);
+    out[static_cast<size_t>(st - 1)] =
+        ab.add(std::move(blank), 0, 0,
+               VoxelSourceCache::lazy([intact, st, seed, kind, vpt] { return damagedLook(*intact, st, seed, kind, vpt); }, pal, so), 0.0f);
+  }
+  return out;
+}
+
+// Field works that are not buildings: no knocked-about looks (they just go when destroyed).
+bool hasDamageStates(const std::string& name) {
+  for (const char* n : {"sandbags", "wire", "traps", "mines", "trench", "fence"})
+    if (name == n) return false;
+  return true;
+}
+
 // Bakes a structure: one view for the body, and 16 facings of its turret if any.
 void addStructure(AtlasBuilder& ab, SpriteCatalog& cat, const std::string& name, const std::function<VoxelModel(const FactionLook&)>& make,
                   VoxelModel (*turret)(const FactionLook&) = nullptr, float voxelTiles = kStructureVoxel) {
@@ -762,6 +790,8 @@ void addStructure(AtlasBuilder& ab, SpriteCatalog& cat, const std::string& name,
     o.shadowAlpha = 110;
     BakedSprite s = bakeVoxels(body, pal, o);
     ab.add(std::move(s.image), s.anchorX, s.anchorY, VoxelSourceCache().get(body, pal, o), 0.0f);
+    if (hasDamageStates(name))
+      art.states = addDamageStates(ab, name, body, pal, o, name.rfind("bridge", 0) == 0 ? Wreckage::Bridge : Wreckage::Building);
     if (turret) {
       const VoxelModel t = turret(look);
       art.hasTurret = true;
@@ -1146,6 +1176,10 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
         BakedSprite b = bakeVoxels(vm, fpal, o);
         frames[static_cast<size_t>(mask)] =
             ab.add(std::move(b.image), b.anchorX, b.anchorY, VoxelSourceCache().get(vm, fpal, o), 0.0f);
+        if (model.rfind("bridge", 0) == 0) {
+          const std::array<int, 3> st = addDamageStates(ab, model + std::to_string(mask), vm, fpal, o, Wreckage::Bridge);
+          for (int k = 0; k < 3; ++k) cat.joinedStates[model][static_cast<size_t>(k)][static_cast<size_t>(mask)] = st[static_cast<size_t>(k)];
+        }
       }
     }
   }
@@ -1215,6 +1249,8 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
         o.shadowAlpha = 110;
         BakedSprite b = bakeVoxels(vm, rpal, o);
         frames[static_cast<size_t>(mask)] = ab.add(std::move(b.image), b.anchorX, b.anchorY, VoxelSourceCache().get(vm, rpal, o), 0.0f);
+        const std::array<int, 3> st = addDamageStates(ab, std::string(kRows[style]) + std::to_string(mask), vm, rpal, o, Wreckage::Building);
+        for (int k = 0; k < 3; ++k) cat.joinedStates[kRows[style]][static_cast<size_t>(k)][static_cast<size_t>(mask)] = st[static_cast<size_t>(k)];
       }
     }
   }
@@ -1279,26 +1315,26 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
   for (const std::string& dir : options.overrideDirs) applyArtOverrides(ab, cat, dir);
   if (!options.exportDir.empty()) exportArt(ab, cat, options.exportDir);
 
-  for (int size : {1024, 2048, 4096, 8192}) {
-    if (ab.build(size, cat.atlas, cat.frames)) {
-      long long area = 0;
-      for (size_t i = 0; i < ab.count(); ++i) area += static_cast<long long>(ab.image(static_cast<int>(i)).w + 1) * (ab.image(static_cast<int>(i)).h + 1);
-      PNR_INFO("Placeholder art: %zu sprites (%.1f Mpx) packed into a %dx%d atlas", ab.count(), area / 1e6, size, size);
-      return true;
-    }
+  // The things drawn among everything else, every frame, stay on the first page (no texture switch for them).
+  for (int i : {cat.white, cat.selectSmall, cat.selectLarge, cat.moveMarker}) ab.pin(i);
+  if (ab.buildPages(SpriteCatalog::kMaxPageSize, SpriteCatalog::kMaxPages, cat.pages, cat.frames)) {
+    std::string sizes;
+    for (const Image& pg : cat.pages) sizes += (sizes.empty() ? "" : " + ") + std::to_string(pg.w) + "x" + std::to_string(pg.h);
+    PNR_INFO("Placeholder art: %zu sprites (%.1f Mpx) packed into %zu atlas page(s): %s", ab.count(), ab.area() / 1e6,
+             cat.pages.size(), sizes.c_str());
+    return true;
   }
   {
-    long long area = 0;
     int tallest = 0, widest = 0;
     for (size_t i = 0; i < ab.count(); ++i) {
       const Image& im = ab.image(static_cast<int>(i));
-      area += static_cast<long long>(im.w + 1) * (im.h + 1);
       tallest = std::max(tallest, im.h);
       widest = std::max(widest, im.w);
     }
-    PNR_WARN("Atlas overflow: %zu sprites, %.1f Mpx (8192^2 = 67.1), largest %dx%d", ab.count(), area / 1e6, widest, tallest);
+    PNR_WARN("Atlas overflow: %zu sprites, %.1f Mpx (%d pages of 8192^2 = %.1f), largest %dx%d", ab.count(), ab.area() / 1e6,
+             SpriteCatalog::kMaxPages, SpriteCatalog::kMaxPages * 67.1, widest, tallest);
   }
-  error = "the art does not fit in an 8192x8192 atlas";
+  error = "the art does not fit in " + std::to_string(SpriteCatalog::kMaxPages) + " atlas pages of 8192x8192";
   return false;
 }
 

@@ -153,10 +153,18 @@ void SpriteRenderer::setupInstanceVao(GLuint vao, GLuint instanceVbo) const {
   glBindVertexArray(0);
 }
 
-void SpriteRenderer::setAtlas(const Image& atlas, std::vector<AtlasFrame> frames) {
-  atlas_.create(atlas);
-  atlasSmooth_.create(atlas, {true, false, false});
+void SpriteRenderer::setAtlas(const std::vector<Image>& pages, std::vector<AtlasFrame> frames) {
+  flush();
+  pages_.clear();
+  smooth_.clear();
+  for (const Image& pg : pages) {
+    pages_.push_back(std::make_unique<gl::Texture>());
+    pages_.back()->create(pg);
+    smooth_.push_back(std::make_unique<gl::Texture>());
+    smooth_.back()->create(pg, {true, false, false});
+  }
   frames_ = std::move(frames);
+  page_ = page3D_ = 0;
 }
 
 void SpriteRenderer::beginWorld(const Camera& cam) {
@@ -173,7 +181,8 @@ void SpriteRenderer::beginWorld(const Camera& cam) {
   glUniform1f(shader_.uniform("uZoom"), cam.is3D() ? 1.0f : cam.zoom());
   glUniform1i(shader_.uniform("uAtlas"), 0);
   glUniform4f(shader_.uniform("uGrade"), grade_[0], grade_[1], grade_[2], grade_[3]);
-  atlas_.bind(0);
+  page_ = 0;
+  if (!pages_.empty()) pages_[0]->bind(0);
 }
 
 void SpriteRenderer::begin3D(const Camera& cam) {
@@ -185,7 +194,8 @@ void SpriteRenderer::begin3D(const Camera& cam) {
   glUniformMatrix4fv(shader3D_.uniform("uViewProj"), 1, GL_FALSE, cam.viewProj().m);
   glUniform1i(shader3D_.uniform("uAtlas"), 0);
   glUniform4f(shader3D_.uniform("uGrade"), grade_[0], grade_[1], grade_[2], grade_[3]);
-  atlasSmooth_.bind(0);
+  page3D_ = 0;
+  if (!smooth_.empty()) smooth_[0]->bind(0);
   glEnable(GL_DEPTH_TEST);
   glDepthFunc(GL_LEQUAL);
   glDepthMask(GL_FALSE);
@@ -194,6 +204,7 @@ void SpriteRenderer::begin3D(const Camera& cam) {
 
 void SpriteRenderer::billboard(int frameIndex, Vec3f at, float tpp, uint32_t team, uint32_t tint) {
   const AtlasFrame& f = frames_[static_cast<size_t>(frameIndex)];
+  usePage3D(f.page);
   auto corner = [&](float px, float py, float u, float v) {
     const Vec3f p = at + camRight_ * ((px - f.anchorX) * tpp) + camUp_ * ((f.anchorY - py) * tpp);
     return Vertex3{p.x, p.y, p.z, u, v, tint, team};
@@ -206,6 +217,7 @@ void SpriteRenderer::billboard(int frameIndex, Vec3f at, float tpp, uint32_t tea
 
 void SpriteRenderer::streak(int frameIndex, Vec3f a, Vec3f b, float width, uint32_t tint) {
   const AtlasFrame& f = frames_[static_cast<size_t>(frameIndex)];
+  usePage3D(f.page);
   // Across the streak, in the screen's plane.
   const Vec3f along = b - a;
   Vec3f side = cross(along, cross(camRight_, camUp_));
@@ -220,6 +232,7 @@ void SpriteRenderer::streak(int frameIndex, Vec3f a, Vec3f b, float width, uint3
 
 void SpriteRenderer::groundQuad(int frameIndex, const Vec3f c[4], uint32_t tint) {
   const AtlasFrame& f = frames_[static_cast<size_t>(frameIndex)];
+  usePage3D(f.page);
   const Vertex3 a{c[0].x, c[0].y, c[0].z, f.u0, f.v0, tint, kWhite}, b{c[1].x, c[1].y, c[1].z, f.u1, f.v0, tint, kWhite},
                 d{c[2].x, c[2].y, c[2].z, f.u1, f.v1, tint, kWhite}, e{c[3].x, c[3].y, c[3].z, f.u0, f.v1, tint, kWhite};
   queue3D_.insert(queue3D_.end(), {a, b, d, a, d, e});
@@ -227,6 +240,7 @@ void SpriteRenderer::groundQuad(int frameIndex, const Vec3f c[4], uint32_t tint)
 
 void SpriteRenderer::solidQuad(const Vec3f c[4], uint32_t color) {
   const AtlasFrame& f = frames_[static_cast<size_t>(whiteFrame_)];
+  usePage3D(f.page);
   const float u = (f.u0 + f.u1) * 0.5f, v = (f.v0 + f.v1) * 0.5f;
   Vertex3 q[4];
   for (int i = 0; i < 4; ++i) q[i] = {c[i].x, c[i].y, c[i].z, u, v, color, kWhite};
@@ -259,7 +273,8 @@ void SpriteRenderer::beginScreen(int viewportW, int viewportH) {
   glUniform1f(shader_.uniform("uZoom"), 1.0f);
   glUniform1i(shader_.uniform("uAtlas"), 0);
   glUniform4f(shader_.uniform("uGrade"), 1, 1, 1, 1);  // the interface is never graded
-  atlas_.bind(0);
+  page_ = 0;
+  if (!pages_.empty()) pages_[0]->bind(0);
 }
 
 SpriteInstance SpriteRenderer::makeInstance(int frameIndex, float x, float y, uint32_t team) const {
@@ -269,6 +284,7 @@ SpriteInstance SpriteRenderer::makeInstance(int frameIndex, float x, float y, ui
 }
 
 void SpriteRenderer::sprite(int frameIndex, float x, float y, uint32_t team, uint32_t tint) {
+  usePage(frames_[static_cast<size_t>(frameIndex)].page);
   SpriteInstance s = makeInstance(frameIndex, x, y, team);
   s.tint = tint;
   queue_.push_back(s);
@@ -276,6 +292,7 @@ void SpriteRenderer::sprite(int frameIndex, float x, float y, uint32_t team, uin
 
 void SpriteRenderer::spriteScaled(int frameIndex, float x, float y, float scale, uint32_t tint) {
   const AtlasFrame& f = frames_[static_cast<size_t>(frameIndex)];
+  usePage(f.page);
   queue_.push_back({x - f.anchorX * scale, y - f.anchorY * scale, f.w * scale, f.h * scale, f.u0, f.v0, f.u1, f.v1,
                     tint, kWhite});
 }
@@ -289,6 +306,7 @@ void SpriteRenderer::setAdditive(bool on) {
 
 void SpriteRenderer::rect(float x, float y, float w, float h, uint32_t color) {
   const AtlasFrame& f = frames_[static_cast<size_t>(whiteFrame_)];
+  usePage(f.page);
   const float u = (f.u0 + f.u1) * 0.5f, v = (f.v0 + f.v1) * 0.5f;
   queue_.push_back({x, y, w, h, u, v, u, v, color, kWhite});
 }
@@ -302,6 +320,7 @@ void SpriteRenderer::rectOutline(float x, float y, float w, float h, float t, ui
 
 void SpriteRenderer::drawStatic(const StaticSprites& s) {
   flush();
+  usePage(0);  // static buffers are laid from page 0's sprites
   s.draw();
   ++drawCalls_;
   spritesDrawn_ += s.count();
@@ -309,6 +328,10 @@ void SpriteRenderer::drawStatic(const StaticSprites& s) {
 
 void SpriteRenderer::flush() {
   flush3D();
+  flush2D();
+}
+
+void SpriteRenderer::flush2D() {
   if (queue_.empty()) return;
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo_);
   const size_t bytes = queue_.size() * sizeof(SpriteInstance);

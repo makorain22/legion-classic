@@ -48,26 +48,25 @@ uint32_t shade(uint32_t c, float k) {
 
 // Draws a unit's sprite (body and turret) scaled into a box.
 void drawIcon(ImDrawList* dl, const SpriteRenderer& r, const UnitArt& art, ImVec2 p0, ImVec2 size, ImU32 tint) {
-  const ImTextureRef tex(static_cast<ImTextureID>(r.atlasTexture()));
   if (art.icon >= 0) {
     // A painted picture (art pack): fill the box.
     const AtlasFrame& ic = r.frame(art.icon);
     const float k = std::min(size.x / ic.w, size.y / ic.h);
     const ImVec2 o(p0.x + (size.x - ic.w * k) * 0.5f, p0.y + (size.y - ic.h * k) * 0.5f);
-    dl->AddImage(tex, o, ImVec2(o.x + ic.w * k, o.y + ic.h * k), ImVec2(ic.u0, ic.v0), ImVec2(ic.u1, ic.v1), tint);
+    dl->AddImage(ImTextureRef(static_cast<ImTextureID>(r.atlasTexture(ic.page))), o, ImVec2(o.x + ic.w * k, o.y + ic.h * k), ImVec2(ic.u0, ic.v0), ImVec2(ic.u1, ic.v1), tint);
     return;
   }
   const AtlasFrame& body = r.frame(art.body.frame(14, 0));
   const float scale = std::min({size.x / body.w, size.y / body.h, 2.0f}) * 0.92f;
   const ImVec2 o(p0.x + (size.x - body.w * scale) * 0.5f, p0.y + (size.y - body.h * scale) * 0.5f);
-  dl->AddImage(tex, o, ImVec2(o.x + body.w * scale, o.y + body.h * scale), ImVec2(body.u0, body.v0), ImVec2(body.u1, body.v1),
+  dl->AddImage(ImTextureRef(static_cast<ImTextureID>(r.atlasTexture(body.page))), o, ImVec2(o.x + body.w * scale, o.y + body.h * scale), ImVec2(body.u0, body.v0), ImVec2(body.u1, body.v1),
                tint);
   if (art.hasTurret) {
     const AtlasFrame& t = r.frame(art.turret.frame(14, 0));
     const float a = static_cast<float>(angleOfFacing(14)) * (6.2831853f / ANGLE_FULL);
     const Vec2f off = iso::worldToScreen(std::cos(a) * art.turretOffset, std::sin(a) * art.turretOffset);
     const ImVec2 ta(o.x + (body.anchorX + off.x - t.anchorX) * scale, o.y + (body.anchorY + off.y - t.anchorY) * scale);
-    dl->AddImage(tex, ta, ImVec2(ta.x + t.w * scale, ta.y + t.h * scale), ImVec2(t.u0, t.v0), ImVec2(t.u1, t.v1), tint);
+    dl->AddImage(ImTextureRef(static_cast<ImTextureID>(r.atlasTexture(t.page))), ta, ImVec2(ta.x + t.w * scale, ta.y + t.h * scale), ImVec2(t.u0, t.v0), ImVec2(t.u1, t.v1), tint);
   }
 }
 }  // namespace

@@ -51,7 +51,7 @@ enum class CommandType : uint8_t {
   Remove,      // delete units (no death effects)
   SpawnList,   // exact placements in `spawns`; spawned entities are logged under `tag`
   Edit,        // change position / facing / owner / health of units (`edits`)
-  Kill,        // destroy units as if killed in battle (wrecks, bodies)
+  Kill,        // destroy units as if killed in battle (wrecks, bodies); amount 1..99: knock them down to that percent
   Strike,      // artillery: `count` rounds of `weapon` within `radius` of target
   SetTeam,     // player `player` joins team `count` (same team = allies)
   SetStance,   // units take stance `stance`
@@ -359,6 +359,28 @@ class Simulation {
   static constexpr int32_t kWreckHeight = 28, kRubbleHeight = 20;  // what they hide behind them (9.25)
   static constexpr uint32_t kWreckTicks = 480 * TICKS_PER_SECOND;  // as long as the wreck is drawn
   static constexpr size_t kMaxBattleMarks = 4096;
+  // --- Buildings knocked about (9.29, damage.cpp) --------------------------------------------------------------
+  // 0 intact, 1 damaged (below 70 % of its health), 2 badly damaged (below 35 %). What is left once it falls is
+  // a ruin (ruins()). Every structure has these; the look follows them, the rules below only buildings men hold.
+  static int damageStateFor(int32_t health, int32_t maxHealth);
+  int damageState(Entity structure) const;
+  // How many men a building holds now: all of them, three quarters damaged, half badly damaged (rounded up).
+  // Men beyond that get out as it crosses into a worse state.
+  int32_t garrisonRoom(Entity building) const;
+  // What stands where a building fell: drawn as its ruin; it gives men cover and hides a little (its rubble,
+  // battleMarks). Building on the spot clears it.
+  struct Ruin {
+    uint16_t type = 0;
+    uint8_t owner = 0;
+    uint8_t turned = 0;
+    uint16_t yaw = 0;
+    int32_t tx = 0, ty = 0;   // the footprint's top-left tile (as CStructure)
+    int32_t x = 0, y = 0;     // where the building stood (its position, leptons)
+    uint8_t w = 1, h = 1;
+    uint32_t tick = 0;        // when it fell
+  };
+  const std::vector<Ruin>& ruins() const { return ruins_; }
+  static constexpr size_t kMaxRuins = 2048;
   // Idle units under fire or in a fight step to the best cover close by (9.22).
   void stepCover();
   const Vision& vision() const { return vision_; }
@@ -1021,6 +1043,11 @@ class Simulation {
   void rebuildSight();
   Vec2i firingSpot(uint32_t unit, uint32_t target) const;  // a tile near it with a clear shot, or {-1, -1}
   std::vector<Vec2i> pendingRubble_;
+  // 9.29: buildings knocked into a worse state this tick (their garrison may have to shrink), and those that fell.
+  std::vector<uint32_t> pendingRoom_;
+  std::vector<Ruin> pendingRuins_, ruins_;
+  void fitGarrisons();
+  void clearRuins(int x0, int y0, int x1, int y1);
   std::vector<std::pair<uint32_t, uint32_t>> targetScratch_;  // (distance, unit) while choosing a target  // tiles of buildings knocked down this tick: rubble once they are gone
   // Tutorials and campaigns.
   std::array<std::string, MAX_PLAYERS> hints_, highlights_;

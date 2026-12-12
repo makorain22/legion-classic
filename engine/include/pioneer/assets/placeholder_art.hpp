@@ -45,7 +45,12 @@ struct UnitArt {
   int walkFirst = 0, walkFrames = 0, walkMs = 100;
   int shootFirst = 0, shootFrames = 0, shootMs = 100;
   int icon = -1;              // picture for the sidebar (atlas frame); -1 = draw the unit
+  // 9.29: a building's looks as it is knocked about - damaged, badly damaged, a ruin (frames; -1: none, an art
+  // pack's building). Meshes only: the 3D view draws them; the classic view keeps the body, darkened.
+  std::array<int, 3> states{-1, -1, -1};
 };
+// The damage states (9.29): 0 intact, then the three of UnitArt::states.
+constexpr int kDamageStates = 4;
 
 // Procedural battle effects.
 struct EffectArt {
@@ -63,7 +68,9 @@ constexpr int kBridgeDeckZ = 22;
 constexpr int kBridgePierDepth = 16;
 
 struct SpriteCatalog {
-  Image atlas;
+  // 9.29: the atlas pages (one texture each; AtlasFrame::page says which). Page 0 holds everything small.
+  std::vector<Image> pages;
+  static constexpr int kMaxPageSize = 8192, kMaxPages = 4;
   std::vector<AtlasFrame> frames;
   std::unordered_map<std::string, UnitArt> units;  // by "model@faction", e.g. "tank@ger"
   EffectArt effects;
@@ -71,6 +78,8 @@ struct SpriteCatalog {
   // Field works that join their neighbours (sandbags, wire): a standing
   // sprite per neighbour mask, by model name.
   std::unordered_map<std::string, std::array<int, 16>> joined;
+  // 9.29: the same, knocked about (damaged, badly damaged, a ruin), for row houses and bridges.
+  std::unordered_map<std::string, std::array<std::array<int, 16>, 3>> joinedStates;
   std::array<int, 4> oil{};      // oil stain variants
   std::array<int, 4> ice{};      // river ice variants (9.11)
   std::array<int, 3> rubble{};   // building rubble, 2 / 3 / 4 tiles across
