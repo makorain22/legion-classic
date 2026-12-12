@@ -52,6 +52,7 @@ void History::touchProps(const Map& map) {
   current_.props = map.props();
   current_.barriers = map.barriers;
   current_.vehicles = map.vehicles;
+  current_.railways = map.railways;
 }
 
 void History::touchWater(const Map& map) {
@@ -128,6 +129,8 @@ History::Region History::swapStep(Map& map, Step& s, bool undo) {
     std::swap(map.props(), s.props);
     std::swap(map.barriers, s.barriers);
     std::swap(map.vehicles, s.vehicles);
+    std::swap(map.railways, s.railways);
+    map.rebuildRailPieces();
     r.props = true;
   }
   if (s.hasOil) std::swap(map.oilData(), s.oil);

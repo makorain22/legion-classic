@@ -241,7 +241,7 @@ void Editor::beginStroke() {
 
 void Editor::endStroke() {
   stroking_ = false;
-  barrierDrag_ = false;
+  barrierDrag_ = false;  // (also ends a railway's drag)
   if (!isTerrainTool()) {
     endUnitStroke();
     return;
@@ -411,6 +411,36 @@ void Editor::applyPaint(Vec2f c, float dt) {
 
 void Editor::applyProps(Vec2f c, float dt) {
   Map& m = scene_.map();
+  if (railMode_) {
+    // 9.29: a railway from where the drag began; begun at a line's end, that line carries on.
+    const Vec2f at{c.x / LEPTONS_PER_TILE, c.y / LEPTONS_PER_TILE};
+    if (!barrierDrag_) {
+      barrierDrag_ = true;
+      barrierFrom_ = at;
+      railwaysBefore_ = m.railways;
+    }
+    m.railways = railwaysBefore_;
+    if ((at - barrierFrom_).length() >= 0.5f) {
+      bool joined = false;
+      for (Railway& r : m.railways) {
+        if ((r.pts.back() - barrierFrom_).length() < 0.8f) {
+          r.pts.push_back(at);
+          joined = true;
+        } else if ((r.pts.front() - barrierFrom_).length() < 0.8f) {
+          r.pts.insert(r.pts.begin(), at);
+          joined = true;
+        }
+        if (joined) break;
+      }
+      if (!joined) {
+        Railway r;
+        r.pts = {barrierFrom_, at};
+        m.railways.push_back(std::move(r));
+      }
+    }
+    m.rebuildRailPieces();
+    return;
+  }
   if (sceneryType_ >= 0 && sceneryType_ < static_cast<int>(scene_.types().size())) {
     // 9.29: a military vehicle as scenery, one where there is none yet (held down, it doesn't pile them up).
     const int32_t x = static_cast<int32_t>(c.x), y = static_cast<int32_t>(c.y);
@@ -472,6 +502,21 @@ void Editor::applyErase(Vec2f c) {
     const float dx = p.x - c.x, dy = p.y - c.y;
     return !p.piece && dx * dx + dy * dy <= r * r;
   });
+  {  // 9.29: railways under the brush are cut
+    const Vec2f at{c.x / LEPTONS_PER_TILE, c.y / LEPTONS_PER_TILE};
+    bool hit = false;
+    for (const Railway& rw : m.railways)
+      for (size_t i = 0; i + 1 < rw.pts.size() && !hit; ++i) {
+        const Vec2f a = rw.pts[i], b = rw.pts[i + 1], ab = b - a;
+        const float l2 = ab.x * ab.x + ab.y * ab.y;
+        const float t = l2 > 1e-6f ? std::clamp(((at.x - a.x) * ab.x + (at.y - a.y) * ab.y) / l2, 0.0f, 1.0f) : 0.0f;
+        hit = ((a + ab * t) - at).length() <= std::max(0.3f, radius_);
+      }
+    if (hit) {
+      m.cutRailways([&](Vec2f q) { return (q - at).length() <= std::max(0.3f, radius_); });
+      m.rebuildRailPieces();
+    }
+  }
   std::erase_if(m.vehicles, [&](const MapVehicle& v) {  // 9.29: and vehicles left as scenery
     const float dx = v.x - c.x, dy = v.y - c.y;
     return dx * dx + dy * dy <= std::max(r * r, 160.0f * 160.0f);
@@ -767,10 +812,23 @@ void Editor::drawTerrainTab() {
   if (tool_ == Tool::Props) {
     ImGui::SeparatorText("Prop");
     for (int i = 0; i < static_cast<int>(PropKind::Count); ++i)
-      if (ImGui::RadioButton(propKindName(static_cast<PropKind>(i)), sceneryType_ < 0 && static_cast<int>(propKind_) == i)) {
+      if (ImGui::RadioButton(propKindName(static_cast<PropKind>(i)), sceneryType_ < 0 && !railMode_ && static_cast<int>(propKind_) == i)) {
         propKind_ = static_cast<PropKind>(i);
         sceneryType_ = -1;
+        railMode_ = false;
       }
+    // 9.29: railways.
+    ImGui::SeparatorText("Railways");
+    if (ImGui::RadioButton("Lay a railway", railMode_)) {
+      railMode_ = true;
+      sceneryType_ = -1;
+    }
+    if (ImGui::IsItemHovered())
+      ImGui::SetTooltip("Drag from point to point. A drag that starts at the end of a line carries it on; Erase cuts it.\n"
+                        "Track, level crossings, girder spans over water and buffer stops are laid along it.\n"
+                        "Railways are numbered in the order laid (Send a train uses the number). Nothing is built on one.");
+    ImGui::SameLine();
+    ImGui::TextDisabled("%zu laid", scene_.map().railways.size());
     ImGui::SetNextItemWidth(-60);
     ImGui::SliderFloat("Density", &propDensity_, 1.0f, 80.0f, "%.0f");
     // 9.29: military vehicles left on the field as scenery.
@@ -789,7 +847,10 @@ void Editor::drawTerrainTab() {
         army = d.faction;
         ImGui::TextDisabled("%s", types.factions().nameOf(army).c_str());
       }
-      if (ImGui::RadioButton((d.name + "##scen" + d.id).c_str(), sceneryType_ == i)) sceneryType_ = i;
+      if (ImGui::RadioButton((d.name + "##scen" + d.id).c_str(), sceneryType_ == i)) {
+        sceneryType_ = i;
+        railMode_ = false;
+      }
     }
   }
   if (tool_ == Tool::Props || (tool_ == Tool::PlaceUnits && placeType_ >= 0 && scene_.types().get(placeType_).faction == "neutral")) {

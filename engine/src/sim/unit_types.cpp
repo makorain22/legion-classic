@@ -87,6 +87,7 @@ bool UnitTypeRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
       }
       d.repair = u.value("repair", 0);
       d.garrison = u.value("garrison", 0);
+      d.train = u.value("train", false);
       d.nato = u.value("nato", std::string());
       d.scout = d.nato == "recon";
       d.income = u.value("income", 0);
@@ -208,7 +209,8 @@ bool UnitTypeRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
       error = "unit '" + d.id + "': a \"spiderHole\" is a structure that men occupy (\"garrison\")";
       return false;
     }
-    if ((!d.isStructure() && (d.speed <= 0 || d.speed > 256)) || d.radius <= 0 || d.animTicks <= 0) {
+    // (Railway cars stand still under orders: their train moves them, 9.29.)
+    if ((!d.isStructure() && ((d.speed <= 0 && !d.train) || d.speed < 0 || d.speed > 256)) || d.radius <= 0 || d.animTicks <= 0) {
       error = "unit '" + d.id + "': speed, radius or animTicks out of range";
       return false;
     }

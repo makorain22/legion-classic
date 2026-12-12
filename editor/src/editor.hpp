@@ -263,6 +263,8 @@ class Editor {
   float propDensity_ = 20.0f;  // props per second while dragging
   // 9.29: a military vehicle laid as scenery with the Props tool (-1: props), abandoned (0) or burnt out (1).
   int sceneryType_ = -1;
+  bool railMode_ = false;                       // 9.29: the Props tool lays a railway (drag from point to point)
+  std::vector<pioneer::Railway> railwaysBefore_;
   int sceneryLook_ = 0;
   // The inspector's setting for selected vehicles: owned by their side, capturable, or scenery.
   void drawVehicleSetting(const std::vector<pioneer::Entity>& units);

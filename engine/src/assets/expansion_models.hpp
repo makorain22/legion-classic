@@ -21,6 +21,9 @@ VoxelModel makeFlakPitFine(const FactionLook& look);               // 1 x 1
 VoxelModel makeFlakGunFine(const FactionLook& look);
 VoxelModel makeTrenchParapet(int mask);                            // 1 x 1, joined by neighbour mask
 
+// --- Railway cars (expansion_trains.cpp): unit models, baked in the first look ---
+void addTrainModels(BakeQueue& q, SpriteCatalog& cat);
+
 // --- Props at 32 voxels a tile (expansion_props.cpp): vehicles, battle leftovers, stores, barriers ---
 const std::vector<TownProp>& expansionProps();
 

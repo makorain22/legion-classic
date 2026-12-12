@@ -304,7 +304,7 @@ int Map::addBarrier(Barrier b, bool link) {
 }
 
 void Map::rebuildBarrierPieces() {
-  std::erase_if(props_, [](const Prop& p) { return p.piece != 0; });
+  std::erase_if(props_, [](const Prop& p) { return p.piece == 1; });  // (2: a railway's, rebuildRailPieces)
   // On the grid map files keep them on (1/256 tile), so a map loaded again lays exactly the same pieces.
   auto snap = [](Vec2f& q) {
     q.x = std::round(q.x * 256.0f) / 256.0f;

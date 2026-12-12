@@ -539,6 +539,24 @@ std::vector<Entry> buildActions() {
     "A reinforcement call-in of the mission (Set pieces page) arrives now, free: no supplies, no wait, no charge used.",
     "Call reinforcement 0 as phase 2 begins: the relief column drives in.", "",
     {{Slot::Value, Kind::Int, "value", "Call-in", "Its number: the first is 0.", 0, 0, 999, "", false}});
+  const char* kRail = "Railways";
+  A(ActionType::SendTrain, kRail,
+    "A train runs along a railway of the map from its start (or its far end): it gathers speed, runs to the end of the "
+    "line and stops at the buffers - or runs off the map where the line leaves it. Its cars are units of the side "
+    "(an armoured train's wagons fight); they carry the name, so 'Named units' conditions follow the train.",
+    "Phase 2: send a supply train named 'Supply train' along railway 0; the player must stop it before it leaves the map.",
+    "Lose the locomotive and the train rolls to a stop. A car destroyed while it runs derails the train. Railways are "
+    "numbered in the order they were laid (the Map page draws them; the generator lays at most one).",
+    {{Slot::Value, Kind::Int, "value", "Railway", "The railway's number: the first is 0.", 0, 0, 99, "", false},
+     {Slot::Player, Kind::Player, "player", "Side", "Whose train it is.", 0, 0, 7, "", false},
+     {Slot::Player2, Kind::Choice, "player2", "Train", "What runs: the cars of each kind are fixed.", 0, 0, 5,
+      "goods train|supply train|armoured train|evacuation train|flak train|locomotive", false},
+     {Slot::Text, Kind::UnitName, "text", "Name", "The name its cars carry, for conditions and Stop a train.", 0, 0, 0, "", false},
+     {Slot::Scaled, Kind::Bool, "scaled", "From the far end", "Runs from the line's end back to its start.", 0, 0, 1, "", true}});
+  A(ActionType::StopTrain, kRail, "The trains with this name stop where they are (braking as a train does), or run on again.",
+    "When the ambush is sprung: stop 'Supply train'.", "A train with its locomotive gone, or derailed, never runs again.",
+    {{Slot::Text, Kind::UnitName, "text", "Name", "The name the train's cars carry.", 0, 0, 0, "", false},
+     {Slot::Value, Kind::Choice, "value", "What", "Stop it, or set it running again.", 0, 0, 1, "stop|run on", false}});
   return v;
 }
 }  // namespace

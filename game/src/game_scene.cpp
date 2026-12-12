@@ -2702,7 +2702,10 @@ void GameScene::drawUnits(const RectF& view) {
       const Vec2f flat = iso::worldToScreen(static_cast<float>(p.x), static_cast<float>(p.y));
       if (flat.x < view.x0 || flat.x > view.x1 || flat.y < view.y0 || flat.y > view.y1 + 400) continue;
     }
-    const float ph = map_.heightAt(static_cast<float>(p.x), static_cast<float>(p.y));
+    float ph = map_.heightAt(static_cast<float>(p.x), static_cast<float>(p.y));
+    // 9.29: a railway's girder span stands on its piers with the deck just above the water (the model's deck is 44
+    // of its voxels up, two height units each).
+    if (p.kind == PropKind::RailBridge) ph = std::max(ph, static_cast<float>(map_.waterLevel() + Map::kRailDeckLift)) - 44.0f * 2.0f;
     const Vec2f s = project(static_cast<float>(p.x), static_cast<float>(p.y), ph);
     if (!view.contains(s)) continue;
     uint32_t tint = kWhite;

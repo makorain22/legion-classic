@@ -257,6 +257,7 @@ void Simulation::tick() {
   {
     PNR_PROFILE("Sim: movement");
     stepMovement();
+    stepTrains();  // 9.29: after movement has noted where everything was (drawn sliding between ticks)
     stepDeploy();
   }
   lap(stats_.msMove);
@@ -701,6 +702,7 @@ uint64_t Simulation::stateHash() {
   });
   reg_.each<CScripted>([&](uint32_t e, CScripted& s) { mix(e ^ (uint64_t{s.name} << 32) ^ (uint64_t{s.flags} << 48)); });
   for (const Ruin& r : ruins_) mix(r.type | (uint64_t(uint32_t(r.tx)) << 16) | (uint64_t(uint32_t(r.ty)) << 40));
+  for (const Train& t : trains_) mix(uint64_t(uint32_t(t.at)) | (uint64_t(uint32_t(t.speed)) << 32) ^ (uint64_t{t.state} << 56));
   reg_.each<CCondition>([&](uint32_t e, CCondition& c) {
     mix(e);
     mix(c.suppression | (uint64_t{c.morale} << 16) | (uint64_t(c.posture) << 32) | (uint64_t{c.flags} << 40) | (uint64_t{c.experience} << 48));

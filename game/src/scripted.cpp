@@ -1070,6 +1070,33 @@ void GameScene::runTownDemo() {
     centerOn(at);
     return;
   }
+  if (opt_.townDemo == 7) {
+    // --rail-demo (9.29): the map's railway (one laid across the middle if it has none), an armoured train and a
+    // goods train on it, the camera following the armoured one.
+    if (frame_ == 2) {
+      revealMap_ = true;
+      if (map_.railways.empty()) {
+        Railway r;
+        for (int i = 0; i <= 8; ++i)
+          r.pts.push_back({map_.width() * i / 8.0f, map_.height() * 0.3f + std::sin(i * 0.9f) * map_.height() * 0.05f});  // clear of the bases
+        r.pts.front().x = 0.02f;
+        r.pts.back().x = map_.width() - 0.02f;
+        map_.railways.push_back(r);
+        map_.recomputeInfo();
+        map_.rebuildRailPieces();
+      }
+      sim_->sendTrain(0, Simulation::TrainKind::Armoured, 0, false, "Armoured train");
+      sim_->sendTrain(0, Simulation::TrainKind::Goods, 1, true, "Goods train");
+    }
+    if (frame_ >= 2 && !sim_->trains().empty() && !sim_->trains().front().cars.empty()) {
+      const Entity lead = sim_->trains().front().cars.front();
+      if (reg.alive(lead)) {
+        const CPosition& p = reg.get<CPosition>(lead);
+        centerOn({p.x, p.y});
+      }
+    }
+    return;
+  }
   if (frame_ == 3 && opt_.townDemo == 6) {
     // --damage-demo (9.29): the village's buildings in turn intact, damaged, badly damaged and fallen.
     const Vec2f f = cameraFocus();

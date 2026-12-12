@@ -705,6 +705,76 @@ VoxelModel wattle(int v) {
   return m;
 }
 
+// --- Railways (one tile along X: sleepers, rails, chairs) ---------------------------------------------------------
+// The rails stand 4 voxels apart either side of the middle (a standard gauge, 1.4 m); sleepers every 4 voxels.
+void rails(VoxelModel& m, int z0) {
+  for (int x = 1; x < 32; x += 4) m.box(x, 4, z0, x + 2, 20, z0 + 1, (x / 4) % 3 ? SLEEPER : SLEEPER_D);
+  for (int y : {7, 16}) {
+    m.box(0, y, z0 + 1, 32, y + 1, z0 + 3, RAIL_STEEL);
+    m.box(0, y, z0 + 1, 32, y + 1, z0 + 2, STEEL_DARK);  // the web in shadow under the head
+  }
+}
+VoxelModel railTrack(int) {
+  VoxelModel m(32, 24, 5);
+  for (int y = 3; y < 21; ++y)
+    for (int x = 0; x < 32; ++x)
+      if (hf(static_cast<uint32_t>(y * 32 + x), 61) < 0.5f) m.set(x, y, 0, hf(static_cast<uint32_t>(x * 7 + y), 62) < 0.5f ? BALLAST : BALLAST_D);
+  rails(m, 1);
+  return m;
+}
+// A level crossing: planks laid flush with the rails, across the road.
+VoxelModel railCrossing(int) {
+  VoxelModel m(32, 24, 5);
+  rails(m, 0);
+  for (int y = 2; y < 22; ++y)
+    if (y != 7 && y != 16)
+      for (int x = 0; x < 32; ++x) m.set(x, y, 2, (x / 3) % 2 ? WOOD : WOOD_DARK);
+  return m;
+}
+// A girder span over water: two plate girders on piers, the track on cross-girders (v 1: a truss).
+VoxelModel railBridge(int v) {
+  VoxelModel m(32, 24, 54);
+  const int deck = 44;
+  for (int y : {3, 19}) {
+    m.box(0, y, deck - 6, 32, y + 2, deck + 1, GIRDER);
+    m.box(0, y, deck - 6, 32, y + 2, deck - 5, GIRDER_D);
+    for (int x = 2; x < 32; x += 6) m.box(x, y - 1, deck - 6, x + 1, y + 3, deck + 1, GIRDER_D);  // stiffeners
+    if (v == 1)
+      for (int x = 0; x < 32; ++x) {  // a truss: diagonals up to a top chord
+        const int z = deck + 1 + ((x % 16) < 8 ? x % 8 : 7 - x % 8);
+        m.set(x, y, z, GIRDER_D);
+        m.box(x, y, deck + 8, x + 1, y + 2, deck + 9, GIRDER);
+      }
+  }
+  for (int x = 0; x < 32; x += 3) m.box(x, 3, deck - 1, x + 2, 21, deck, GIRDER_D);
+  rails(m, deck);
+  // A pier under the middle of every other span, down into the river.
+  for (int z = 0; z < deck - 6; ++z) m.box(12, 4, z, 20, 20, z + 1, z % 6 == 0 ? STONE_D : STONE);
+  return m;
+}
+VoxelModel bufferStop(int) {
+  VoxelModel m(32, 24, 14);
+  rails(m, 0);
+  for (int y : {7, 16}) {
+    m.box(8, y, 3, 18, y + 1, 4, RAIL_STEEL);  // the rails bent up into the stop
+    m.box(18, y - 1, 3, 20, y + 2, 11, RAIL_STEEL);
+    rod(m, 9, y + 0.5f, 3, 18, y + 0.5f, 10, 0.5f, STEEL_DARK);
+  }
+  m.box(16, 4, 8, 19, 20, 11, PAINT_RED);  // the buffer beam
+  for (int y : {8, 15}) cylX(m, 14, 16, y + 0.5f, 9.5f, 1.2f, STEEL_DARK);
+  return m;
+}
+VoxelModel railSignal(int v) {
+  VoxelModel m(16, 16, 64);
+  m.box(7, 7, 0, 9, 9, 58, IRON);
+  m.box(6, 6, 0, 10, 10, 3, CONCRETE);
+  m.box(9, 7, 50 - (v ? 4 : 0), 15, 8, 53 - (v ? 4 : 0) + (v ? 2 : 0), PAINT_RED);  // the arm, at stop (v 1: clear)
+  m.box(13, 7, 50 - (v ? 4 : 0), 14, 8, 53 - (v ? 4 : 0), MARK_WHITE);
+  m.box(6, 9, 49, 8, 10, 52, LAMP);
+  for (int z = 3; z < 50; z += 6) m.box(6, 9, z, 9, 10, z + 1, IRON);  // the ladder
+  return m;
+}
+
 }  // namespace
 
 const std::vector<TownProp>& expansionProps() {
@@ -725,6 +795,9 @@ const std::vector<TownProp>& expansionProps() {
       {PropKind::SandbagPile, &sandbagPile, 2, 1.0f}, {PropKind::AbandonedGun, &abandonedGun, 3, 1.0f},
       {PropKind::DragonsTeeth, &dragonsTeeth, 2, 1.0f}, {PropKind::WireFence, &wireFence, 2, 1.0f},
       {PropKind::Concertina, &concertina, 1, 1.0f}, {PropKind::Wattle, &wattle, 2, 1.0f},
+      {PropKind::RailTrack, &railTrack, 1, 1.0f},  {PropKind::RailCrossing, &railCrossing, 1, 1.0f},
+      {PropKind::RailBridge, &railBridge, 2, 1.0f}, {PropKind::BufferStop, &bufferStop, 1, 1.0f},
+      {PropKind::RailSignal, &railSignal, 2, 1.0f},
   };
   return list;
 }

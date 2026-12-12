@@ -37,7 +37,8 @@ const char* propKindName(PropKind k) {
                                 "Shell crater", "Burnt tree", "Woodpile", "Well with a roof", "Gateway", "Shrine",
                                 "Fuel drums", "Ammunition crates", "Tent", "Field kitchen", "Radio post", "Aid station",
                                 "Supply dump", "Czech hedgehog", "Road block", "Military signs", "Sandbag pile",
-                                "Abandoned gun", "Dragon's teeth", "Wire fence", "Concertina wire", "Wattle hurdles"};
+                                "Abandoned gun", "Dragon's teeth", "Wire fence", "Concertina wire", "Wattle hurdles",
+                                "Railway track", "Level crossing", "Railway bridge span", "Buffer stop", "Railway signal"};
   static_assert(sizeof names / sizeof names[0] == static_cast<size_t>(PropKind::Count));
   return names[static_cast<int>(k) % static_cast<int>(PropKind::Count)];
 }
@@ -60,7 +61,8 @@ const char* propKindId(PropKind k) {
                               "bomb_crater", "burnt_tree", "woodpile", "well_house", "gateway", "shrine",
                               "fuel_drums", "ammo_crates", "tent", "field_kitchen", "radio_post", "aid_station",
                               "supply_dump", "hedgehog", "road_block", "mil_signpost", "sandbag_pile",
-                              "abandoned_gun", "dragons_teeth", "wire_fence", "concertina", "wattle"};
+                              "abandoned_gun", "dragons_teeth", "wire_fence", "concertina", "wattle",
+                              "rail_track", "rail_crossing", "rail_bridge", "buffer_stop", "rail_signal"};
   static_assert(sizeof ids / sizeof ids[0] == static_cast<size_t>(PropKind::Count));
   return ids[static_cast<int>(k) % static_cast<int>(PropKind::Count)];
 }
@@ -519,10 +521,13 @@ MapLayout layoutForSeed(uint64_t seed, Biome b) {
 bool layoutHasSea(MapLayout l) { return l == MapLayout::Island || l == MapLayout::Atoll || l == MapLayout::Beachhead; }
 
 void Map::generate(Biome b, uint64_t seed, int layout, bool settlements) {
-  generateTerrain(seed, b, layout < 0 ? static_cast<int>(layoutForSeed(seed, b)) : layout, settlements);
+  const int lay = layout < 0 ? static_cast<int>(layoutForSeed(seed, b)) : layout;
+  generateTerrain(seed, b, lay, settlements);
+  if (settlements) layRailway(seed, b, static_cast<MapLayout>(lay));  // 9.29: on some maps a railway runs across
   recomputeInfo();  // speeds read the finished ground layers and roads
   dropPropsOffMap();
   rebuildBarrierPieces();
+  rebuildRailPieces();
 }
 
 namespace {

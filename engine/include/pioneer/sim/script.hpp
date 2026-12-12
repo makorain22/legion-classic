@@ -178,6 +178,10 @@ enum class ActionType : uint8_t {
   Rout,             // the units break and run for home, deaf to orders
   Demolish,         // the bridges in `area` are blown (whatever stands on them goes into the river)
   CallReinforcements, // reinforcement call-in number `value` arrives now, free
+  // --- Railways (9.29) ---
+  SendTrain,          // a train of kind `player2` (Simulation::TrainKind) for `player` runs along railway `value`, its cars
+                      // named `text`; `scaled` from the line's far end
+  StopTrain,          // the trains named `text` stop (`value` 1: they run on again)
   Count
 };
 

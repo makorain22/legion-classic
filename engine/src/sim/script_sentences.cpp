@@ -155,6 +155,8 @@ const std::map<std::string, const char*>& actionSentences() {
       {"rout", "{units} break and run"},
       {"demolish", "the bridges in {area} are blown"},
       {"call_reinforcements", "reinforcement call-in {value} arrives"},
+      {"send_train", "a {player2} of {player} named {text} runs along railway {value}"},
+      {"stop_train", "the train {text} {value:stops|runs on}"},
   };
   return m;
 }

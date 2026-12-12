@@ -25,7 +25,7 @@ void usage() {
            "         --offscreen --frames N --screenshot out.png --demo --fixed-dt --no-help --debug\n"
            "         --dump-atlas atlas.png --editor --open map.lmap --editor-demo --live-demo\n"
            "         --tool rules[:unit_id]|mods --mods-selftest --tools-selftest\n"
-           "         --menu --ai-battle --side N --biome temperate|winter|desert|tropical|urban --gallery --base-demo [--base-style camp|fixed] --works-demo --formation-demo --cover-demo --sight-demo --town-demo --village-demo --damage-demo --bridge-demo --logistics-demo\n"
+           "         --menu --ai-battle --side N --biome temperate|winter|desert|tropical|urban --gallery --base-demo [--base-style camp|fixed] --works-demo --formation-demo --cover-demo --sight-demo --town-demo --village-demo --damage-demo --rail-demo --bridge-demo --logistics-demo\n"
            "         --showcase out.mp4 [--showcase-warm SECONDS --showcase-seconds N --cinematic --fps 30]\n"
            "         --maker-scene TEMPLATE[@TENTHS] | --maker-scene-test TEMPLATE[@TENTHS] (a scene in the Mission Maker demo: shown, or tested)\n"
            "         --maker-setpieces | --maker-setpieces-test (the demo mission with set pieces) --core-demo (deployment, company, campaign map)\n"
@@ -158,6 +158,7 @@ int main(int argc, char** argv) {
     else if (a == "--logistics-demo") opt.townDemo = 4;
     else if (a == "--village-demo") opt.townDemo = 5;
     else if (a == "--damage-demo") opt.townDemo = 6;  // 9.29: the village knocked about, every damage state
+    else if (a == "--rail-demo") opt.townDemo = 7;    // 9.29: a railway with trains on it
     else if (a == "--export-sprites") opt.exportSprites = next();
     else if (a == "--import-blitzkrieg") importDir = next();
     else if (a == "--no-art-pack") opt.noArtPack = true;

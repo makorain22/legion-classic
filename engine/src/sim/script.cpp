@@ -55,7 +55,8 @@ const char* kActionNames[] = {"Message", "Add objective", "Complete objective", 
                               "Go to phase", "Send wave", "Follow path", "Call script", "Set the time of day", "Set the weather",
                               "Open or close a call-in", "Set call-in charges", "Call in support", "Landing from the sea",
                               "Planes fly over", "Dogfight overhead", "Plane comes down", "Play scene", "Stop scene",
-                              "Surrender", "Withdraw", "Rout", "Demolish bridges", "Call reinforcements"};
+                              "Surrender", "Withdraw", "Rout", "Demolish bridges", "Call reinforcements",
+                              "Send a train", "Stop a train"};
 const char* kActionIds[] = {"message", "add_objective", "complete_objective", "fail_objective", "victory", "defeat",
                             "spawn_units", "give_supplies", "reveal_area", "attack_move", "move_units",
                             "change_owner", "kill_units", "enable_trigger", "disable_trigger", "set_computer",
@@ -71,7 +72,8 @@ const char* kActionIds[] = {"message", "add_objective", "complete_objective", "f
                             "goto_phase", "send_wave", "follow_path", "call_script", "set_time_of_day", "set_weather",
                             "support_enable", "support_charges", "support_call", "landing", "flyover", "dogfight",
                             "plane_crash", "play_sequence", "stop_sequence",
-                            "surrender", "withdraw", "rout", "demolish", "call_reinforcements"};
+                            "surrender", "withdraw", "rout", "demolish", "call_reinforcements",
+                            "send_train", "stop_train"};
 static_assert(sizeof(kCondIds) / sizeof(kCondIds[0]) == static_cast<size_t>(CondType::Count));
 static_assert(sizeof(kCondNames) / sizeof(kCondNames[0]) == static_cast<size_t>(CondType::Count));
 static_assert(sizeof(kActionIds) / sizeof(kActionIds[0]) == static_cast<size_t>(ActionType::Count));
@@ -114,7 +116,7 @@ bool actionUsesText(ActionType t) {
     case ActionType::ClearMarker: case ActionType::PlaySound: case ActionType::PlayMusic: case ActionType::SpawnNamed:
     case ActionType::CallScript: case ActionType::SetTimeOfDay: case ActionType::SetWeather:
     case ActionType::SupportEnable: case ActionType::SupportCharges: case ActionType::SupportCall:
-    case ActionType::Landing:
+    case ActionType::Landing: case ActionType::SendTrain: case ActionType::StopTrain:
       return true;
     default:
       return false;
@@ -1106,6 +1108,13 @@ void Simulation::perform(const Action& a, size_t depth) {
     }
     case ActionType::CallReinforcements:
       callReinforcements(a.value, true);
+      break;
+    case ActionType::SendTrain:  // 9.29
+      sendTrain(a.value, static_cast<TrainKind>(std::min<int>(a.player2, static_cast<int>(TrainKind::Count) - 1)),
+                a.player < MAX_PLAYERS ? a.player : NEUTRAL_OWNER, a.scaled, a.text);
+      break;
+    case ActionType::StopTrain:
+      stopTrains(a.text, a.value != 0);
       break;
     case ActionType::StopSequence:
       stopSequence(a.value, a.player2 != 0);

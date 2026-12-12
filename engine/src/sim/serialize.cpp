@@ -178,7 +178,7 @@ constexpr uint32_t Head = fourcc("HEAD"), Cmds = fourcc("CMDS"), Ecs = fourcc("E
                    Vision2 = fourcc("VIS2"), Mission2 = fourcc("MIS2"), Lua = fourcc("LUA "), Environment = fourcc("ENV "),
                    Support = fourcc("SUPP"), Commander = fourcc("AIC "),
                    Battle = fourcc("BATT"), Sequences = fourcc("SEQ "), SetPieces = fourcc("SETP"),
-                   Ruins = fourcc("RUIN");
+                   Ruins = fourcc("RUIN"), Rail = fourcc("RAIL");
 }
 
 const std::vector<Simulation::SectionInfo>& Simulation::stateSections() {
@@ -210,6 +210,7 @@ const std::vector<Simulation::SectionInfo>& Simulation::stateSections() {
       {sect::Sequences, "SEQ", "cutscenes and event sequences playing, and which have played (9.23)", false, 9},
       {sect::SetPieces, "SETP", "civilians hiding, groups' strength, reinforcement call-ins (9.24)", false, 9},
       {sect::Ruins, "RUIN", "the ruins of fallen buildings and bridges (9.29)", false, 9},
+      {sect::Rail, "RAIL", "trains on the railways (9.29)", false, 9},
   };
   return list;
 }
@@ -366,6 +367,29 @@ void Simulation::saveSection(uint32_t tag, ByteWriter& w) const {
         w.i32(v);
       }
       w.podVector(reinforcementState_);
+      break;
+    case sect::Rail:
+      w.u32(static_cast<uint32_t>(trains_.size()));
+      for (const Train& t : trains_) {
+        w.i32(t.line);
+        w.i32(t.at);
+        w.i32(t.speed);
+        w.i32(t.top);
+        w.u8(t.owner);
+        w.u8(t.state);
+        w.u8(t.kind);
+        w.u32(static_cast<uint32_t>(t.cars.size()));
+        for (size_t i = 0; i < t.cars.size(); ++i) {
+          w.u32(t.cars[i].index);
+          w.u32(t.cars[i].generation);
+          w.i32(t.lengths[i]);
+        }
+        w.u32(static_cast<uint32_t>(t.path.size()));
+        for (const Vec2i& p : t.path) {
+          w.i32(p.x);
+          w.i32(p.y);
+        }
+      }
       break;
     case sect::Ruins:
       w.u32(static_cast<uint32_t>(ruins_.size()));
@@ -738,6 +762,36 @@ bool Simulation::loadSection(uint32_t tag, ByteReader& r, int version, std::stri
       pendingVictory_.player = r.u8();
       return r.ok() || damaged("cutscenes");
     }
+    case sect::Rail: {
+      trains_.clear();
+      const uint32_t n = r.u32();
+      for (uint32_t i = 0; i < n && r.ok() && i < 256; ++i) {
+        Train t;
+        t.line = r.i32();
+        t.at = r.i32();
+        t.speed = r.i32();
+        t.top = r.i32();
+        t.owner = r.u8();
+        t.state = r.u8();
+        t.kind = r.u8();
+        const uint32_t cars = r.u32();
+        for (uint32_t k = 0; k < cars && r.ok() && k < 64; ++k) {
+          Entity e;
+          e.index = r.u32();
+          e.generation = r.u32();
+          t.cars.push_back(e);
+          t.lengths.push_back(r.i32());
+        }
+        const uint32_t pts = r.u32();
+        if (pts > 1u << 20) return damaged("trains");
+        for (uint32_t k = 0; k < pts && r.ok(); ++k) {
+          const int32_t x = r.i32();
+          t.path.push_back({x, r.i32()});
+        }
+        if (t.path.size() >= 2 && t.cars.size() == t.lengths.size()) trains_.push_back(std::move(t));
+      }
+      return r.ok() || damaged("trains");
+    }
     case sect::Ruins: {
       ruins_.clear();
       const uint32_t n = r.u32();
@@ -935,6 +989,9 @@ void Simulation::resetSection(uint32_t tag) {
       break;
     case sect::Ruins:  // a save from before 9.29: buildings that fell left only rubble
       ruins_.clear();
+      break;
+    case sect::Rail:
+      trains_.clear();
       break;
     default:
       break;

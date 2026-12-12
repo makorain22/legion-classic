@@ -1020,8 +1020,11 @@ void addArmyArt(ArtOptions& o, const UnitTypeRegistry& types) {
       o.factions.push_back(std::move(variant));
     }
   }
+  const std::string firstId = o.factions.empty() ? std::string("any") : o.factions.front().id;
   for (const UnitTypeDef& t : types.all()) {
     std::vector<std::string> ids{t.faction};
+    // Nobody's (civilians, railway cars): baked once, in the first look, which everything falls back to (9.29).
+    if (t.faction == "neutral" && !t.isStructure()) ids.push_back(firstId);
     if (const FactionDef* f = types.factions().get(t.faction))
       for (const auto& [biome, bl] : f->biomeLooks) ids.push_back(t.faction + "~" + biome);
     for (const std::string& id : ids) {
@@ -1047,6 +1050,7 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
     BakeQueue q(ab);
     addUnitModels(q, cat);
     addCallInModels(q, cat);
+    addTrainModels(q, cat);  // 9.29
     q.run();
   }
   // 9.29: every vehicle burnt out (the wrecks a battle leaves; wrecks laid as scenery), made when first drawn.

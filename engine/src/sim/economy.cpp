@@ -62,7 +62,7 @@ bool Simulation::blocksRoad(int type, Vec2i o) const {
   if (!d.isStructure() || d.bridge || d.category == UnitCategory::Fortification) return false;
   for (int y = o.y; y < o.y + d.footH; ++y)
     for (int x = o.x; x < o.x + d.footW; ++x)
-      if (map_.inBounds(x, y) && map_.info(x, y).road) return true;
+      if (map_.inBounds(x, y) && (map_.info(x, y).road || map_.onRailway(x, y))) return true;  // 9.29: nor a railway
   return false;
 }
 

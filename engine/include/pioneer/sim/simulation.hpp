@@ -385,6 +385,35 @@ class Simulation {
   };
   const std::vector<Ruin>& ruins() const { return ruins_; }
   static constexpr size_t kMaxRuins = 2048;
+  // --- Trains (9.29, trains.cpp) ------------------------------------------------------------------------------------
+  // A train runs along a railway of the map: its cars are units (they fight, burn and leave wrecks like any
+  // vehicle) that the train moves, never orders. It gathers speed, runs to the end of the line and stops there - or
+  // runs off the map where the line leaves it. Lose the locomotive and it rolls to a stop; a car destroyed while it
+  // runs derails it: everything stops, the cars beside the wreck are hurt in the crash.
+  enum class TrainKind : uint8_t { Goods = 0, Supply, Armoured, Evacuation, Flak, Engine, Count };
+  static const char* trainKindName(TrainKind k);
+  struct Train {
+    int32_t line = -1;          // Map::railways
+    int32_t at = 0;             // the lead car's middle, leptons along `path`
+    int32_t speed = 0;          // leptons a tick now
+    int32_t top = 0;            // leptons a tick it is running up to (0: stopping)
+    uint8_t owner = NEUTRAL_OWNER;
+    uint8_t state = 0;          // kRunning, kStopped, kDerailed, kGone
+    uint8_t kind = 0;           // TrainKind
+    uint8_t pad = 0;
+    std::vector<Entity> cars;   // lead first
+    std::vector<int32_t> lengths;  // each car's length, leptons
+    std::vector<Vec2i> path;    // the line, a point every kTrainStep leptons, the way the train runs
+  };
+  static constexpr uint8_t kTrainRunning = 0, kTrainStopped = 1, kTrainDerailed = 2;
+  static constexpr int32_t kTrainStep = 64, kTrainTop = 34, kTrainGap = 24;
+  const std::vector<Train>& trains() const { return trains_; }
+  // Sends a train of a kind along railway `line` from its start (or its far end), for `owner`, its cars named
+  // `name` (scripts find them by it). Returns its index, or -1 (no such railway, too short a line).
+  int sendTrain(int line, TrainKind kind, uint8_t owner, bool fromFarEnd, const std::string& name);
+  // Stops the trains whose cars are named `name` (go: sets them running again).
+  void stopTrains(const std::string& name, bool go);
+  void stepTrains();
   // --- Abandoned vehicles (9.29, capture.cpp) -----------------------------------------------------------------------
   // A vehicle flagged kScriptCapturable belongs to nobody, has no crew (it neither shoots nor is shot at) and goes to
   // the first side whose infantry come within kVehicleCaptureReach of it with no enemy infantry as close: it then fights
@@ -1060,6 +1089,7 @@ class Simulation {
   // 9.29: buildings knocked into a worse state this tick (their garrison may have to shrink), and those that fell.
   std::vector<uint32_t> pendingRoom_;
   std::vector<Ruin> pendingRuins_, ruins_;
+  std::vector<Train> trains_;  // 9.29 (section RAIL)
   void fitGarrisons();
   void clearRuins(int x0, int y0, int x1, int y1);
   std::vector<std::pair<uint32_t, uint32_t>> targetScratch_;  // (distance, unit) while choosing a target  // tiles of buildings knocked down this tick: rubble once they are gone

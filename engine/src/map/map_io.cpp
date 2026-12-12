@@ -59,10 +59,21 @@ std::vector<uint8_t> encodeMap(const Map& map, const std::vector<UnitPlacement>&
     if (p.yaw >= 0) props.push_back({static_cast<int>(p.kind), p.variant, p.x, p.y, p.yaw});
     else props.push_back({static_cast<int>(p.kind), p.variant, p.x, p.y});
   }
-  if (std::any_of(map.marks.begin(), map.marks.end(), [](const GroundMark& g) { return !g.wear; })) {  // 9.28: [kind, area, half width x100, dir, x0 x100, y0 x100, x1, y1...]
+  if (!map.railways.empty()) {  // 9.29: [[x0, y0, x1, y1...]] in leptons
+    auto& rs = j["railways"] = nlohmann::json::array();
+    for (const Railway& r : map.railways) {
+      nlohmann::json pts = nlohmann::json::array();
+      for (const Vec2f& p : r.pts) {
+        pts.push_back(static_cast<int>(std::lround(p.x * LEPTONS_PER_TILE)));
+        pts.push_back(static_cast<int>(std::lround(p.y * LEPTONS_PER_TILE)));
+      }
+      rs.push_back(std::move(pts));
+    }
+  }
+  if (std::any_of(map.marks.begin(), map.marks.end(), [](const GroundMark& g) { return !g.wear && !g.rail; })) {  // 9.28: [kind, area, half width x100, dir, x0 x100, y0 x100, x1, y1...]
     auto& ms = j["marks"] = nlohmann::json::array();
     for (const GroundMark& g : map.marks) {
-      if (g.wear) continue;
+      if (g.wear || g.rail) continue;
       nlohmann::json a = nlohmann::json::array({static_cast<int>(g.kind), g.area ? 1 : g.butt ? 2 : 0, static_cast<int>(std::lround(g.halfWidth * 100)), g.dir});
       for (const Vec2f& p : g.pts) {
         a.push_back(static_cast<int>(std::lround(p.x * 100)));
@@ -258,8 +269,17 @@ bool decodeMap(const std::vector<uint8_t>& bytes, MapFile& out, std::string& err
         for (size_t i = 0; i + 1 < bj.at(4).size(); i += 2) b.gates.push_back({bj.at(4)[i].get<int>() / L, bj.at(4)[i + 1].get<int>() / L});
       if (b.pts.size() >= 2) m.barriers.push_back(std::move(b));
     }
+    m.railways.clear();
+    for (const auto& rj : j.value("railways", nlohmann::json::array())) {
+      if (!rj.is_array()) continue;
+      Railway r;
+      for (size_t i = 0; i + 1 < rj.size(); i += 2)
+        r.pts.push_back({rj[i].get<int>() / static_cast<float>(LEPTONS_PER_TILE), rj[i + 1].get<int>() / static_cast<float>(LEPTONS_PER_TILE)});
+      if (r.pts.size() >= 2) m.railways.push_back(std::move(r));
+    }
     m.dropPropsOffMap();
     m.rebuildBarrierPieces();
+    m.rebuildRailPieces();
     out.units.clear();
     for (const auto& uj : j.value("units", nlohmann::json::array())) {
       UnitPlacement u;

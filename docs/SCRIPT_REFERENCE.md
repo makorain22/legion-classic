@@ -2018,6 +2018,41 @@ A reinforcement call-in of the mission (Set pieces page) arrives now, free: no s
 *Example:* Call reinforcement 0 as phase 2 begins: the relief column drives in.
 
 
+### Railways
+
+#### Send a train (`send_train`)
+
+A train runs along a railway of the map from its start (or its far end): it gathers speed, runs to the end of the line and stops at the buffers - or runs off the map where the line leaves it. Its cars are units of the side (an armoured train's wagons fight); they carry the name, so 'Named units' conditions follow the train.
+
+*Reads:* then a {player2} of {player} named {text} runs along railway {value}
+
+| Field | In files | Kind | What |
+| --- | --- | --- | --- |
+| Railway | `value` | number | The railway's number: the first is 0. |
+| Side | `player` | side 0-7 | Whose train it is. |
+| Train | `player2` | goods train/supply train/armoured train/evacuation train/flak train/locomotive | What runs: the cars of each kind are fixed. |
+| Name | `text` | text | The name its cars carry, for conditions and Stop a train. |
+| From the far end | `scaled` | on/off | Runs from the line's end back to its start. |
+
+*Example:* Phase 2: send a supply train named 'Supply train' along railway 0; the player must stop it before it leaves the map.
+
+*Watch out:* Lose the locomotive and the train rolls to a stop. A car destroyed while it runs derails the train. Railways are numbered in the order they were laid (the Map page draws them; the generator lays at most one).
+
+#### Stop a train (`stop_train`)
+
+The trains with this name stop where they are (braking as a train does), or run on again.
+
+*Reads:* then the train {text} {value:stops|runs on}
+
+| Field | In files | Kind | What |
+| --- | --- | --- | --- |
+| Name | `text` | text | The name the train's cars carry. |
+| What | `value` | stop/run on | Stop it, or set it running again. |
+
+*Example:* When the ambush is sprung: stop 'Supply train'.
+
+*Watch out:* A train with its locomotive gone, or derailed, never runs again.
+
 ## The mission model
 
 Beside triggers a mission can hold phases, paths, waves, goals and sequences as data of their own, in the script's `phases`, `paths`, `waves`, `goals` and `sequences` lists. All are numbered from 0 in the order they are listed.

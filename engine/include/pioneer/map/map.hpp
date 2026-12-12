@@ -55,6 +55,8 @@ enum class PropKind : uint8_t {
   FuelDrums, AmmoCrates, Tent, FieldKitchen, RadioPost, AidStation, SupplyDump, Hedgehog, RoadBlock, MilSignpost,
   SandbagPile, AbandonedGun,
   DragonsTeeth, WireFence, Concertina, Wattle,
+  // 9.29: railways - pieces made from Map::railways (track, level crossings, bridge spans), and their furniture.
+  RailTrack, RailCrossing, RailBridge, BufferStop, RailSignal,
   Count
 };
 const char* propKindName(PropKind k);
@@ -97,6 +99,7 @@ struct GroundMark {
   uint8_t dir = 0;        // the furrows' or rows' direction (0..255 = half a turn), for fields and gardens
   bool wear = false;      // ground worn by a battle's bases (made by the game as it goes; never saved with the map)
   bool butt = false;      // 9.28b: a line ending square at its ends (a street running on as a road, a bridge's end)
+  bool rail = false;      // 9.29: a railway's ballast (made from Map::railways; never saved with the map)
   std::vector<Vec2f> pts; // tiles
 };
 
@@ -120,6 +123,13 @@ struct MapVehicle {
   int16_t yaw = 0;      // an Angle (0..4095)
   int16_t turret = 0;   // the turret's turn from the hull's
   uint8_t look = 0;     // 0 abandoned, 1 burnt out
+};
+
+// 9.29: a railway line through the map: its points (tiles), the track laid along them as pieces (Prop::piece 2:
+// track, level crossings where it crosses a road, girder spans over water, buffer stops at its ends) on a bed of
+// ballast (GroundMark::rail). Trains run along it (Simulation::trains). Saved with the map.
+struct Railway {
+  std::vector<Vec2f> pts;
 };
 
 // The props laid as barriers: fences, walls, hedges, railings, rows of vines.
@@ -357,6 +367,23 @@ class Map {
   // 9.28b: fences, walls and hedges as lines (saved with the map; their props are made from them).
   std::vector<Barrier> barriers;
   std::vector<MapVehicle> vehicles;  // 9.29: military vehicles as scenery
+  std::vector<Railway> railways;     // 9.29
+  // Lays the railways' pieces and ballast again (after railways change or a map is loaded).
+  void rebuildRailPieces();
+  // A railway's length in tiles, and the point and the way it runs at `s` tiles along it (clamped to its ends).
+  float railLength(size_t line) const;
+  Vec2f railPoint(size_t line, float s, Vec2f* dir = nullptr) const;
+  // Cuts the railways where `cut` is true (the eraser): the rest stays, as separate lines.
+  void cutRailways(const std::function<bool(Vec2f)>& cut);
+  // The deck of a railway bridge over water stands this high above the water, in height units.
+  static constexpr int32_t kRailDeckLift = 14;
+  // A railway on the tile (no building may stand on it; laid by rebuildRailPieces).
+  bool onRailway(int tx, int ty) const {
+    return inBounds(tx, ty) && static_cast<size_t>(ty) * width_ + tx < railTiles_.size() && railTiles_[static_cast<size_t>(ty) * width_ + tx];
+  }
+  // The generator (9.29): on some maps a railway runs across from edge to edge, round the towns and over the
+  // rivers on girder spans, the ground graded under it. Returns whether it laid one.
+  bool layRailway(uint64_t seed, Biome b, MapLayout layout);
   // Adds a barrier, linked to those already there (see Barrier; `link` false: as it is). Returns how many runs
   // it became (0: all of it was already there). Call rebuildBarrierPieces() after a batch.
   int addBarrier(Barrier b, bool link = true);
@@ -375,6 +402,7 @@ class Map {
  private:
   int width_ = 0, height_ = 0;
   std::vector<uint16_t> heights_;
+  std::vector<uint8_t> railTiles_;  // 9.29: tiles a railway crosses
   std::vector<TileRect> heightEdits_;
   std::vector<uint8_t> splat_;
   std::vector<TileInfo> info_;
