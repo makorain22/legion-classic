@@ -2139,3 +2139,31 @@ pack).
 - **Ground wear** (game side, `game/src/ground_wear.cpp`): `findBaseSite` picks a skirmish base's spot beside a
   road; `updateGroundWear` (every 4 s) adds wear marks (trodden ground growing over 180 s, footpaths to the two
   nearest buildings of the same owner, ruts to wheeled-unit producers). Wear marks are not saved in map files.
+
+## Milestone 9.28b: everything joins up
+
+- **Barriers** (`engine/src/map/barriers.cpp`): `Map::barriers` (polylines with kind, variant, closed, gate
+  points), saved in map files in leptons. `addBarrier` links (corner snap 0.3, end snap 0.55 onto corners or
+  sides with a corner inserted, parallel parts within 0.3 dropped only alongside an existing edge, end-to-end
+  merge of the same kind into runs and rings); candidates limited to barriers whose bounding box is within a
+  tile. `cutBarriers(pred)` splits runs (sampled every 0.1, edges refined by bisection; rings rejoined).
+  `rebuildBarrierPieces` snaps points to 1/256 tile, then lays props with `Prop::piece = 1`, `yaw` and `len`
+  (stretch along X, 1/256 tile): n = round(length) pieces a straight run, walls/railings/hedges overlapping past
+  corners (0.07 / 0.07 / 0.15), gates (1 tile) as `FieldGate` or a gap, `FencePost` at free ends and gate jambs.
+  Called after generation and loading; the editor (drag to draw, eraser cuts, undo keeps barriers with props)
+  and the game (a placed building cuts the fence over its plot) call it after edits.
+- **Rendering**: `MeshInstance::stretch` (instance attribute 8) scales a model along its own X before the turn.
+- **Marks**: `GroundMark::butt` (file area value 2). The raster feathers worn and grown kinds (0.05 to 0.55
+  tile); the terrain shader breaks the feather with noise (`ragged`), derives kerbs (flagstones beside asphalt
+  or cobbles, sampled 0.08 tile away), hides the road layer within about half a tile of paving, dirt or gravel
+  (its weight goes to the verge layer, `uVerge`), and under snow takes the ground's own colour as the snow.
+- **Towns**: street marks are made at the end (`finishMarks`): streets with no building near are dropped;
+  pavements, then roads, then carriageways narrow to wide, then squares (a flagstone ring and a cobbled middle);
+  a carriageway end inside another street runs on into it; a street ending on a road gets a tar apron.
+  `bridgeRoads` replaces each road round a bridge by a Bezier onto the deck's middle line, straight across and
+  back; road runs end square at the deck ends with an apron to the deck's width; ditches stop 4 tiles short.
+  `roadLayerFromMarks` rewrites the road ground layer on dry land from the drawn roads and streets (Road 160 +
+  the commonest neighbouring layer 95 where covered; the neighbouring layer where not). Fences in yards, fields,
+  hedgerows and grounds are barriers; parts over roads, streets, houses or water are cut.
+- **Rock faces** are not built within two tiles of a bridge's pieces.
+- `tools/make_content.cpp` no longer adds ring hamlets to the skirmish maps.

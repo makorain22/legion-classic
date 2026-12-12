@@ -241,6 +241,7 @@ void Editor::beginStroke() {
 
 void Editor::endStroke() {
   stroking_ = false;
+  barrierDrag_ = false;
   if (!isTerrainTool()) {
     endUnitStroke();
     return;
@@ -410,6 +411,24 @@ void Editor::applyPaint(Vec2f c, float dt) {
 
 void Editor::applyProps(Vec2f c, float dt) {
   Map& m = scene_.map();
+  if (propIsBarrier(propKind_)) {
+    // 9.28b: fences, walls and hedges are drawn as a line from where the drag began, linked to the ones there.
+    const Vec2f at{c.x / LEPTONS_PER_TILE, c.y / LEPTONS_PER_TILE};
+    if (!barrierDrag_) {
+      barrierDrag_ = true;
+      barrierFrom_ = at;
+      barriersBefore_ = m.barriers;
+    }
+    m.barriers = barriersBefore_;
+    if ((at - barrierFrom_).length() >= 0.3f) {
+      Barrier b;
+      b.kind = propKind_;
+      b.pts = {barrierFrom_, at};
+      m.addBarrier(std::move(b));
+    }
+    m.rebuildBarrierPieces();
+    return;
+  }
   propAccum_ += propDensity_ * dt * std::max(1.0f, radius_ * 0.5f);
   static Rng rng(0xC0FFEE);
   while (propAccum_ >= 1.0f) {
@@ -434,8 +453,18 @@ void Editor::applyErase(Vec2f c) {
   const float r = radius_ * LEPTONS_PER_TILE;
   std::erase_if(m.props(), [&](const Prop& p) {
     const float dx = p.x - c.x, dy = p.y - c.y;
-    return dx * dx + dy * dy <= r * r;
+    return !p.piece && dx * dx + dy * dy <= r * r;
   });
+  // Fences, walls and hedges: the part under the brush goes (what is left stays one run either side).
+  const Vec2f at{c.x / LEPTONS_PER_TILE, c.y / LEPTONS_PER_TILE};
+  const float rt = std::max(0.3f, radius_);
+  bool cut = false;
+  m.cutBarriers([&](Vec2f q) {
+    const bool in = (q - at).length() <= rt;
+    cut = cut || in;
+    return in;
+  });
+  if (cut) m.rebuildBarrierPieces();
 }
 
 void Editor::applyOil(Vec2f c, float dt) {

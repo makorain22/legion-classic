@@ -66,13 +66,33 @@ void over(MarkRaster::Image& im, size_t o, int ch, float a, bool dirChannel, uin
   if (dirChannel && a >= 0.25f) t[3] = dir;
 }
 
+// 9.28b: how soft a kind's edge is, in tiles: paving is crisp, worn and grown ground fades out over a band the
+// terrain shader breaks up with noise, so a yard or a track has a ragged edge rather than a ruled one.
+float featherOf(MarkKind k) {
+  switch (k) {
+    case MarkKind::Trodden: return 0.55f;
+    case MarkKind::Pasture: return 0.45f;
+    case MarkKind::Dirt: return 0.30f;
+    case MarkKind::Mown: return 0.22f;
+    case MarkKind::Stubble: return 0.20f;
+    case MarkKind::Garden: return 0.16f;
+    case MarkKind::Gravel: return 0.14f;
+    case MarkKind::Ploughed:
+    case MarkKind::Crop: return 0.12f;
+    case MarkKind::Ruts: return 0.05f;
+    default: return 0.0f;
+  }
+}
+
 void drawMark(MarkRaster::Image& im, const GroundMark& g, int ch, bool dirChannel, int rx0, int ry0, int rx1, int ry1) {
-  const Box b = boundsOf(g);
+  Box b = boundsOf(g);
   const float s = static_cast<float>(im.ppt);
+  const float feather = featherOf(g.kind);
+  b = {b.x0 - feather, b.y0 - feather, b.x1 + feather, b.y1 + feather};
   const int x0 = std::max(rx0, static_cast<int>(std::floor(b.x0 * s))), y0 = std::max(ry0, static_cast<int>(std::floor(b.y0 * s)));
   const int x1 = std::min(rx1, static_cast<int>(std::ceil(b.x1 * s))), y1 = std::min(ry1, static_cast<int>(std::ceil(b.y1 * s)));
   if (x0 > x1 || y0 > y1) return;
-  const float texel = 1.0f / s;  // a texel, in tiles: the width of the antialiased edge
+  const float texel = std::max(1.0f / s, feather);  // the width of the edge: a texel (antialiased), or the feather
   if (!g.area) {
     // A line: per segment, the texels near it; a texel's coverage is the best of its segments'.
     std::vector<float> cov;
@@ -82,6 +102,7 @@ void drawMark(MarkRaster::Image& im, const GroundMark& g, int ch, bool dirChanne
     for (size_t i = 0; i + 1 < g.pts.size(); ++i) {
       const Vec2f a = g.pts[i], c = g.pts[i + 1];
       const float m = g.halfWidth + texel;
+      const bool first = i == 0, lastSeg = i + 2 == g.pts.size();
       const int sx0 = std::max(x0, static_cast<int>(std::floor((std::min(a.x, c.x) - m) * s)));
       const int sy0 = std::max(y0, static_cast<int>(std::floor((std::min(a.y, c.y) - m) * s)));
       const int sx1 = std::min(x1, static_cast<int>(std::ceil((std::max(a.x, c.x) + m) * s)));
@@ -89,6 +110,14 @@ void drawMark(MarkRaster::Image& im, const GroundMark& g, int ch, bool dirChanne
       for (int y = sy0; y <= sy1; ++y)
         for (int x = sx0; x <= sx1; ++x) {
           const Vec2f p{(x + 0.5f) / s, (y + 0.5f) / s};
+          if (g.butt && (first || lastSeg)) {
+            // Square ends: nothing beyond the line's first and last points (softened over a texel).
+            const float dx = c.x - a.x, dy = c.y - a.y, L = std::sqrt(dx * dx + dy * dy);
+            if (L > 1e-5f) {
+              const float along = ((p.x - a.x) * dx + (p.y - a.y) * dy) / L;
+              if ((first && along < -texel * 0.5f) || (lastSeg && along > L + texel * 0.5f)) continue;
+            }
+          }
           const float d = segDist(p, a, c);
           const float k = std::clamp((g.halfWidth - d) / texel + 0.5f, 0.0f, 1.0f);
           if (k <= 0.0f) continue;
@@ -143,7 +172,9 @@ void MarkRaster::drawRegion(const Map& map, int tx0, int ty0, int tx1, int ty1) 
   }
   for (const GroundMark& g : map.marks) {
     if (g.pts.size() < 2) continue;
-    const Box b = boundsOf(g);
+    Box b = boundsOf(g);
+    const float f = featherOf(g.kind);
+    b = {b.x0 - f, b.y0 - f, b.x1 + f, b.y1 + f};
     if (b.x1 < tx0 || b.y1 < ty0 || b.x0 > tx1 + 1 || b.y0 > ty1 + 1) continue;
     int image = 0, ch = 0;
     markChannel(g.kind, image, ch);

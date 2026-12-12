@@ -55,6 +55,7 @@ std::vector<uint8_t> encodeMap(const Map& map, const std::vector<UnitPlacement>&
   for (const Vec2i& p : map.supplyPoints) sp.push_back({p.x, p.y});
   auto& props = j["props"] = nlohmann::json::array();
   for (const Prop& p : map.props()) {
+    if (p.piece) continue;  // made again from the barriers
     if (p.yaw >= 0) props.push_back({static_cast<int>(p.kind), p.variant, p.x, p.y, p.yaw});
     else props.push_back({static_cast<int>(p.kind), p.variant, p.x, p.y});
   }
@@ -62,12 +63,30 @@ std::vector<uint8_t> encodeMap(const Map& map, const std::vector<UnitPlacement>&
     auto& ms = j["marks"] = nlohmann::json::array();
     for (const GroundMark& g : map.marks) {
       if (g.wear) continue;
-      nlohmann::json a = nlohmann::json::array({static_cast<int>(g.kind), g.area ? 1 : 0, static_cast<int>(std::lround(g.halfWidth * 100)), g.dir});
+      nlohmann::json a = nlohmann::json::array({static_cast<int>(g.kind), g.area ? 1 : g.butt ? 2 : 0, static_cast<int>(std::lround(g.halfWidth * 100)), g.dir});
       for (const Vec2f& p : g.pts) {
         a.push_back(static_cast<int>(std::lround(p.x * 100)));
         a.push_back(static_cast<int>(std::lround(p.y * 100)));
       }
       ms.push_back(std::move(a));
+    }
+  }
+  if (!map.barriers.empty()) {  // 9.28b: [kind, variant, closed, [x0, y0, x1, y1...]] and its gates [[x, y...]], in leptons
+    auto& bs = j["barriers"] = nlohmann::json::array();
+    for (const Barrier& b : map.barriers) {
+      nlohmann::json a = nlohmann::json::array({static_cast<int>(b.kind), b.variant, b.closed ? 1 : 0});
+      nlohmann::json pts = nlohmann::json::array(), gates = nlohmann::json::array();
+      for (const Vec2f& p : b.pts) {
+        pts.push_back(static_cast<int>(std::lround(p.x * LEPTONS_PER_TILE)));
+        pts.push_back(static_cast<int>(std::lround(p.y * LEPTONS_PER_TILE)));
+      }
+      for (const Vec2f& g : b.gates) {
+        gates.push_back(static_cast<int>(std::lround(g.x * LEPTONS_PER_TILE)));
+        gates.push_back(static_cast<int>(std::lround(g.y * LEPTONS_PER_TILE)));
+      }
+      a.push_back(std::move(pts));
+      if (!gates.empty()) a.push_back(std::move(gates));
+      bs.push_back(std::move(a));
     }
   }
   auto& us = j["units"] = nlohmann::json::array();
@@ -198,13 +217,31 @@ bool decodeMap(const std::vector<uint8_t>& bytes, MapFile& out, std::string& err
       if (kind < 0 || kind >= static_cast<int>(MarkKind::Count)) continue;
       GroundMark g;
       g.kind = static_cast<MarkKind>(kind);
-      g.area = mj.at(1).get<int>() != 0;
+      g.area = mj.at(1).get<int>() == 1;
+      g.butt = mj.at(1).get<int>() == 2;  // 9.28b: a line with square ends
       g.halfWidth = mj.at(2).get<int>() / 100.0f;
       g.dir = static_cast<uint8_t>(mj.at(3).get<int>());
       for (size_t i = 4; i + 1 < mj.size(); i += 2) g.pts.push_back({mj[i].get<int>() / 100.0f, mj[i + 1].get<int>() / 100.0f});
       if (g.pts.size() >= 2) m.marks.push_back(std::move(g));
     }
     ++m.marksRevision;
+    m.barriers.clear();
+    for (const auto& bj : j.value("barriers", nlohmann::json::array())) {
+      if (!bj.is_array() || bj.size() < 4 || !bj.at(3).is_array()) continue;
+      const int kind = bj.at(0).get<int>();
+      if (kind < 0 || kind >= static_cast<int>(PropKind::Count)) continue;
+      Barrier b;
+      b.kind = static_cast<PropKind>(kind);
+      b.variant = bj.at(1).get<uint8_t>();
+      b.closed = bj.at(2).get<int>() != 0;
+      const auto& pts = bj.at(3);
+      constexpr float L = LEPTONS_PER_TILE;
+      for (size_t i = 0; i + 1 < pts.size(); i += 2) b.pts.push_back({pts[i].get<int>() / L, pts[i + 1].get<int>() / L});
+      if (bj.size() > 4 && bj.at(4).is_array())
+        for (size_t i = 0; i + 1 < bj.at(4).size(); i += 2) b.gates.push_back({bj.at(4)[i].get<int>() / L, bj.at(4)[i + 1].get<int>() / L});
+      if (b.pts.size() >= 2) m.barriers.push_back(std::move(b));
+    }
+    m.rebuildBarrierPieces();
     out.units.clear();
     for (const auto& uj : j.value("units", nlohmann::json::array())) {
       UnitPlacement u;

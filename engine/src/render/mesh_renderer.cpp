@@ -21,6 +21,7 @@ layout(location = 4) in vec4 iPivot;   // pivot x, y, scale (tiles per voxel), a
 layout(location = 5) in vec4 iMisc;    // grain, pitch, roll, ground blend (tiles)
 layout(location = 6) in vec4 iTint;
 layout(location = 7) in vec4 iTeam;
+layout(location = 8) in float iStretch;  // 9.28b: along the model's X only
 uniform mat4 uViewProj;
 uniform vec3 uForward;  // silhouettes: drawn this far towards the eye, so a model never hides itself (9.22)
 uniform float uPull;
@@ -51,7 +52,7 @@ mat3 orient() {
 }
 void main() {
   mat3 R = orient();
-  vec3 local = vec3(aPos.xy - iPivot.xy, aPos.z) * iPivot.z;
+  vec3 local = vec3((aPos.x - iPivot.x) * iStretch, aPos.y - iPivot.y, aPos.z) * iPivot.z;
   vWorld = iPosYaw.xyz + R * local;
   gl_Position = uViewProj * vec4(vWorld - uForward * uPull, 1.0);
   vModel = aPos;
@@ -242,7 +243,7 @@ bool MeshRenderer::init(std::string& error) {
   glVertexAttribIPointer(1, 4, GL_UNSIGNED_BYTE, vs, reinterpret_cast<void*>(offsetof(MeshVertex, normal)));
   glEnableVertexAttribArray(2);
   glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, GL_TRUE, vs, reinterpret_cast<void*>(offsetof(MeshVertex, r)));
-  for (GLuint loc = 3; loc <= 7; ++loc) {
+  for (GLuint loc = 3; loc <= 8; ++loc) {
     glEnableVertexAttribArray(loc);
     glVertexAttribDivisor(loc, 1);
   }
@@ -291,7 +292,7 @@ void MeshRenderer::setupVertexAttribs(GLuint vbo) const {
   glVertexAttribIPointer(1, 4, GL_UNSIGNED_BYTE, vs, reinterpret_cast<void*>(offsetof(MeshVertex, normal)));
   glEnableVertexAttribArray(2);
   glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, GL_TRUE, vs, reinterpret_cast<void*>(offsetof(MeshVertex, r)));
-  for (GLuint loc = 3; loc <= 7; ++loc) {
+  for (GLuint loc = 3; loc <= 8; ++loc) {
     glEnableVertexAttribArray(loc);
     glVertexAttribDivisor(loc, 1);
   }
@@ -385,7 +386,7 @@ void MeshRenderer::add(int mesh, const MeshInstance& in) {
   Queued q;
   q.mesh = mesh;
   q.inst = {in.pos.x, in.pos.y, in.pos.z, in.yaw, m.pivotX, m.pivotY, m.voxelTiles * in.scale, m.ao,
-            m.grain, in.pitch, in.roll, in.blend, in.tint, in.team};
+            m.grain, in.pitch, in.roll, in.blend, in.tint, in.team, in.stretch};
   queue_.push_back(q);
   if (in.silhouette >> 24) {
     actors_.push_back(queue_.size() - 1);  // drawn after the silhouettes (9.25)
@@ -438,6 +439,7 @@ void MeshRenderer::drawBatches(const gl::Shader&, bool shadowPass) {
     glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, is, reinterpret_cast<void*>(base + offsetof(GpuInstance, grain)));
     glVertexAttribPointer(6, 4, GL_UNSIGNED_BYTE, GL_TRUE, is, reinterpret_cast<void*>(base + offsetof(GpuInstance, tint)));
     glVertexAttribPointer(7, 4, GL_UNSIGNED_BYTE, GL_TRUE, is, reinterpret_cast<void*>(base + offsetof(GpuInstance, team)));
+    glVertexAttribPointer(8, 1, GL_FLOAT, GL_FALSE, is, reinterpret_cast<void*>(base + offsetof(GpuInstance, stretch)));
     glDrawArraysInstanced(GL_TRIANGLES, m.first, m.count, static_cast<GLsizei>(range.second));
     if (!shadowPass) {
       drawnInstances_ += range.second;

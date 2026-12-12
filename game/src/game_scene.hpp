@@ -449,6 +449,7 @@ class GameScene final : public pioneer::Scene {
     float blend = 0;  // 3D: tiles of ground creeping up its foot
     uint32_t silhouette = 0;  // 3D: RGBA8 shape shown where something hides it (units; 9.22)
     float scale = 1.0f;       // 3D: model size on top of its own (trees a little smaller; 9.22)
+    float stretch = 1.0f;     // 3D: along the model's X only (a fence piece fitted to its run; 9.28b)
   };
 
   pioneer::Vec2i mouseWorldLeptons() const;

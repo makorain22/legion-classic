@@ -794,6 +794,10 @@ recognition flash on vehicles and a roundel in the interface.
      farmland, paved streets with kerbs, regional styles, 96 buildings and 64
      props; bases beside roads, nothing built on roads, ground wear round
      bases; generator fixes (trees on roads, logistics points, river cliffs).
+   - **9.28b Everything joins up - done (12 Dec 2026)**: fences, walls and
+     hedges as self-linking lines; streets, squares, roads and bridges
+     joined seamlessly with automatic kerbs; natural edges; winter yards;
+     skirmish maps regenerated.
    - **9.29 Assets: the big expansion**,
      **9.30 Fortifications and base building at any angle** (the user's
      playtest notes of 11 Dec), (campaign finalisation when the user's packs

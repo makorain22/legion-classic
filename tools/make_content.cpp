@@ -570,7 +570,7 @@ const SkirmishMap kSkirmish[] = {
 
 // Hand-placed hamlets in the contested middle of a skirmish map: something to
 // fight over and hide in between the bases.
-void hamlets(Builder& b, Biome biome, uint64_t seed) {
+[[maybe_unused]] void hamlets(Builder& b, Biome biome, uint64_t seed) {
   const int W = b.file.map.width();
   std::vector<const char*> houses, centres;
   switch (biome) {
@@ -628,7 +628,7 @@ bool skirmishMaps(Builder& b, const std::string& dir) {
     b.villages({{W * 17 / 100, W / 2, 11}, {W * 83 / 100, W / 2, 11}, {W / 2, W * 17 / 100, 11}, {W / 2, W * 83 / 100, 11},
                 {W * 15 / 100, W * 35 / 100, 10}, {W * 15 / 100, W * 65 / 100, 10}, {W * 85 / 100, W * 35 / 100, 10},
                 {W * 85 / 100, W * 65 / 100, 10}});
-    hamlets(b, m.biome, m.seed);
+    // (9.28b: no extra ring hamlets any more: the generator's own hamlets and villages stand along the roads.)
     b.file.players.clear();  // the skirmish setup chooses the sides
     ok = b.save(dir + m.file + ".lmap") && ok;
     list.push_back({{"file", std::string(m.file) + ".lmap"}, {"name", m.name}, {"description", m.description},

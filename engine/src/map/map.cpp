@@ -31,7 +31,7 @@ const char* propKindName(PropKind k) {
                                 "Grave cross", "Tomb", "Wayside shrine", "Goalposts", "Swing", "Flagpole", "Apple tree",
                                 "Poplar", "Willow", "Cypress", "Olive tree", "Row of vines", "Rose bush", "Petrol pump",
                                 "Oil drums", "Coal heap", "Timber stack", "Stack of bricks", "Well sweep", "Town sign",
-                                "Bollard", "Haycock", "Vegetable patch", "Farm cart"};
+                                "Bollard", "Haycock", "Vegetable patch", "Farm cart", "Fence post"};
   static_assert(sizeof names / sizeof names[0] == static_cast<size_t>(PropKind::Count));
   return names[static_cast<int>(k) % static_cast<int>(PropKind::Count)];
 }
@@ -49,7 +49,7 @@ const char* propKindId(PropKind k) {
                               "grave_cross", "tomb", "wayside", "goalposts", "swing", "flagpole", "apple_tree",
                               "poplar", "willow", "cypress", "olive_tree", "vine_row", "rose_bush", "petrol_pump",
                               "oil_drums", "coal_heap", "timber_stack", "brick_stack", "well_sweep", "town_sign",
-                              "bollard", "haycock", "veg_patch", "farm_cart"};
+                              "bollard", "haycock", "veg_patch", "farm_cart", "fence_post"};
   static_assert(sizeof ids / sizeof ids[0] == static_cast<size_t>(PropKind::Count));
   return ids[static_cast<int>(k) % static_cast<int>(PropKind::Count)];
 }
@@ -137,6 +137,7 @@ void Map::resize(int width, int height, uint16_t baseHeight) {
   floodMemory_.clear();
   props_.clear();
   marks.clear();
+  barriers.clear();
   ++marksRevision;
   waterLevel_ = 0;
   recomputeInfo();
@@ -457,7 +458,10 @@ void Map::addOilField(int cx, int cy, int radius, uint32_t seed) {
 // river with muddy banks, dirt roads that ford it, woods and patchy ground.
 // Heights use integer maths only, so every PC generates the same terrain.
 // ---------------------------------------------------------------------------
-void Map::generateCountryside(uint64_t seed) { generateTerrain(seed, Biome::Temperate, 0); }
+void Map::generateCountryside(uint64_t seed) {
+  generateTerrain(seed, Biome::Temperate, 0);
+  rebuildBarrierPieces();
+}
 
 const char* mapLayoutName(MapLayout l) {
   static const char* names[] = {"River valley", "Front line river", "Confluence", "Lakeland",   "Crossroads",
@@ -484,6 +488,7 @@ bool layoutHasSea(MapLayout l) { return l == MapLayout::Island || l == MapLayout
 void Map::generate(Biome b, uint64_t seed, int layout, bool settlements) {
   generateTerrain(seed, b, layout < 0 ? static_cast<int>(layoutForSeed(seed, b)) : layout, settlements);
   recomputeInfo();  // speeds read the finished ground layers and roads
+  rebuildBarrierPieces();
 }
 
 namespace {
@@ -577,6 +582,7 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
   layout = static_cast<MapLayout>(std::clamp(layoutIndex, 0, static_cast<int>(MapLayout::Count) - 1));
   lots.clear();
   marks.clear();
+  barriers.clear();
   ++marksRevision;
   const bool winter = b == Biome::Winter, desert = b == Biome::Desert, tropical = b == Biome::Tropical,
              urban = b == Biome::Urban;

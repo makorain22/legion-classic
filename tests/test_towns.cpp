@@ -254,7 +254,10 @@ TEST_CASE("towns have their places, streets and pavements; fields and hedges rou
       CHECK(ids.size() >= 25);
       CHECK(ids.count("neutral_town_hall") == 1);
       CHECK(marks[MarkKind::Flagstones] + marks[MarkKind::Cobbles] >= 4);  // pavements, the square
-      CHECK(marks[MarkKind::Kerb] >= 4);
+      // (Kerbs are drawn by the terrain wherever a pavement meets a carriageway, 9.28b: none are marked.)
+      int walks = 0;
+      for (const GroundMark& g : m.marks) walks += g.kind == MarkKind::Flagstones && !g.area && g.butt;
+      CHECK(walks >= 2);  // (as the two kerbs a street had before)
       CHECK(marks[MarkKind::Ploughed] + marks[MarkKind::Crop] + marks[MarkKind::Stubble] + marks[MarkKind::Pasture] >= 8);
       CHECK(props[PropKind::StreetLamp] >= 6);
       CHECK(props[PropKind::Gravestone] + props[PropKind::GraveCross] >= 10);  // a churchyard or a cemetery

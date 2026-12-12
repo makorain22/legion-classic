@@ -33,6 +33,7 @@ struct MeshInstance {
   float scale = 1.0f;      // on top of the model's own voxel size
   float pitch = 0, roll = 0;  // lean, radians (vehicles on slopes)
   float blend = 0;         // tiles: the ground creeps this far up the model's foot (buildings, wrecks)
+  float stretch = 1.0f;    // 9.28b: along the model's own X only (a fence piece fitted to its run)
   uint32_t silhouette = 0;  // RGBA8: where something hides it, its shape shows through in this colour (alpha 0: never; 9.22)
 };
 
@@ -113,6 +114,7 @@ class MeshRenderer {
     float pivotX, pivotY, scale, ao;
     float grain, pitch, roll, blend;
     uint32_t tint, team;
+    float stretch;
   };
   struct Queued {
     int mesh;

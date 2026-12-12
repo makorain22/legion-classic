@@ -441,6 +441,22 @@ VoxelModel railing(int v) {
   return m;
 }
 
+// 9.28b: the post at a fence's free end or a gate: wood (0), green or white picket (1, 2), a stone pier (3).
+VoxelModel fencePost(int v) {
+  if (v == 3) {
+    VoxelModel m(6, 6, 14);
+    m.box(0, 0, 0, 6, 6, 12, STONE_L);
+    m.box(0, 0, 12, 6, 6, 13, STONE);
+    m.box(1, 1, 13, 5, 5, 14, STONE_L);
+    return m;
+  }
+  VoxelModel m(4, 4, 12);
+  const uint8_t c = v == 1 ? PAINT_GREEN : v == 2 ? WHITEWASH : DEAD_WOOD;
+  m.box(1, 1, 0, 3, 3, v ? 9 : 11, c);
+  if (v) m.box(1, 1, 9, 3, 3, 10, c);
+  return m;
+}
+
 VoxelModel vineRow(int v) {
   VoxelModel m(P, 6, 12);
   for (int x = 0; x < P; x += 10) m.box(x, 2, 0, x + 1, 4, 11, DEAD_WOOD);
@@ -734,6 +750,7 @@ const std::vector<TownProp>& townProps() {
       {PropKind::WellSweep, &wellSweep, 1},    {PropKind::TownSign, &townSign, 2},
       {PropKind::Bollard, &bollard, 2},        {PropKind::Haycock, &haycock, 2},
       {PropKind::VegPatch, &vegPatch, 3},      {PropKind::FarmCart, &cartLoad, 3},
+      {PropKind::FencePost, &fencePost, 4},
   };
   return list;
 }

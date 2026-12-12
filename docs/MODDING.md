@@ -748,3 +748,18 @@ rules folder is two short files. Enable it in the Mods page to try it.
 - Testing: `PIONEER_DEBUG_TOWN=1` prints the generator's town statistics; `LEGION_WEAR_DEMO=1` wears the ground
   round every base as if it had stood three minutes; `--town-demo` shows every civilian building
   (`LEGION_GALLERY_ROW=n` moves the camera n rows down it).
+
+## Barriers and joined surfaces (0.9.18, Milestone 9.28b)
+
+- **Barriers**: a map file's `"barriers"` array holds fences, walls, hedges, railings and vine rows as lines:
+  `[prop kind, variant (255: mixed), closed (0/1), [x0, y0, x1, y1, ...]]` with an optional fifth element, the
+  gates `[[x, y, ...]]`, all in leptons (256 a tile). The props along them are not saved: the game lays them when
+  the map loads, each piece stretched to fit its run (a new prop field `len`), posts (`fence_post`, a new prop
+  kind) at free ends and gates. Fence-like props placed one by one in older maps still load as they were.
+- Joining (`Map::addBarrier`): an end within 0.55 tile of another barrier's corner moves onto it, else onto its
+  side (which gets a corner there); a corner within 0.3 of another's corner is that corner; parts lying within
+  0.3 of an existing, parallel barrier are dropped; runs of the same kind and look meeting end to end merge.
+- **Marks**: a line mark's second number 2 means square ends (`[kind, 2, half width, ...]`). Kerbs need no
+  marks: the terrain draws one wherever flagstones meet asphalt or cobbles. Worn and grown kinds (trodden, dirt,
+  pasture, lawns, gardens, fields) are drawn with soft, ragged edges. On a map with marks, the road ground layer
+  is not drawn where marks are; it only says where units move as on a road.

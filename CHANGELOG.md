@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.9.18 (Milestone 9.28b: everything joins up)
+
+- **Fences, walls and hedges link up by themselves.** They are laid as lines now, not as loose one-tile pieces:
+  every piece is stretched to fit, so a run has no gaps, corners meet and close, free ends and gates get a post
+  (stone piers for walls and railings). A new fence ending near another one joins it: onto its corner, or onto
+  its side; one laid along an existing fence is left out (two yards side by side share one fence), and runs of
+  the same kind meeting end to end become one. Gates sit in the run. In the editor (Terrain tab, Props), a fence,
+  wall, hedge, railing or vine row is **drawn by dragging** from one point to another and links up the same way;
+  the eraser cuts the line and leaves the rest whole. A building placed in a battle cuts the fence across its
+  plot.
+- **Streets, roads and squares join seamlessly.** Pavements lie under the carriageways, so where streets meet the
+  side street runs into the main one and cuts the pavement; a street running on as a country road ends square
+  and the road's tar widens to meet it; roads meet a town square instead of crossing it. **Kerbs are drawn
+  automatically** wherever a pavement meets a carriageway: along streets, round corners, across the mouths of
+  side streets. The old blurred grey road band no longer shows under or beside the drawn roads.
+- **Bridges are seamless.** The road runs onto each bridge along the bridge's own line and its surface meets the
+  deck's end edge to edge, widened to the deck; no ditches running into the embankments; no heap of rock beside
+  the abutments.
+- **Natural ground has natural edges**: yards, tracks, lawns, gardens and fields fade out raggedly instead of
+  ending in ruled lines. **Under snow**, yards, lawns and gardens lie white like the snow round them, ploughland
+  and crops show as ridges, trodden ground and tracks as packed snow with earth showing through.
+- Lanes no house was built on are left out. The ground units move on as road is now exactly the drawn roads.
+- **The 16 skirmish maps are made again** with all of this (and without the old ring-shaped hamlets).
+
 ## 0.9.17 (Milestone 9.28: towns, bases and placement)
 
 - **Towns rebuilt from the street up.** Settlements are now laid out the way real ones grow: a main street where

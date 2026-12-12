@@ -262,6 +262,11 @@ class Editor {
   pioneer::PropKind propKind_ = pioneer::PropKind::Tree;
   float propDensity_ = 20.0f;  // props per second while dragging
   float propAccum_ = 0;
+  // 9.28b: a fence, wall or hedge drawn by dragging: where the drag began, and the barriers as they were then
+  // (the line is laid again over them as the mouse moves, so it shows linked as it will be).
+  bool barrierDrag_ = false;
+  pioneer::Vec2f barrierFrom_;
+  std::vector<pioneer::Barrier> barriersBefore_;
   bool stroking_ = false;
   float flattenTarget_ = 0;
   std::vector<float> fineHeights_;  // float copy during a stroke, so small changes add up

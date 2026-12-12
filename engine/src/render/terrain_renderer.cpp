@@ -113,7 +113,13 @@ uniform sampler2D uMark3;  // chalk, garden, stubble, pasture
 uniform float uMarksOn;
 uniform float uWinter;     // the biome lies under snow: fields and streets show through it
 uniform vec3 uCrop;        // the colour of the standing crop in this biome
+uniform int uVerge;        // 9.28b: the ground layer beside a road (what shows where the road layer is hidden)
 out vec4 fragColor;
+// 9.28b: the carriageway at a point (asphalt and cobbles); a pavement beside it gets a kerb.
+float carriageAt(vec2 u) { vec4 m = texture(uMark0, u); return m.r + m.g; }
+// Worn and grown ground fades out over a band (the marks are drawn feathered); a noise threshold across the band
+// makes a ragged edge.
+float ragged(float cov, float n) { return clamp((cov - (0.15 + 0.7 * n)) * 5.0 + 0.5, 0.0, 1.0) * step(0.003, cov); }
 float mh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // Cobbles: rows of rounded setts, each its own shade, dark joints between.
 vec3 cobbleCol(vec2 t) {
@@ -147,6 +153,22 @@ void main() {
   vec4 s1 = texture(uSplat1, suv);
   float w[8] = float[8](s0.r, s0.g, s0.b, s0.a, s1.r, s1.g, s1.b, s1.a);
   vec2 uv = vTile * uTexScale;
+  // 9.28b: on a map with marks the streets and roads are drawn by them; the road layer under and beside them (a
+  // coarse, blurred band) is not shown there: its weight goes to the verge.
+  if (uMarksOn > 0.5 && w[7] > 0.004) {
+    float near = 0.0;
+    vec2 o = vec2(0.45) / uMapSize;
+    for (int i = 0; i < 5; ++i) {
+      vec2 q = suv + (i == 0 ? vec2(0.0) : vec2((i & 1) == 1 ? o.x : -o.x, i < 3 ? o.y : -o.y));
+      vec4 a = texture(uMark0, q), b = texture(uMark1, q);
+      near = max(near, a.r + a.g + a.b + a.a + b.r + b.g);
+    }
+    float hide = smoothstep(0.02, 0.3, near) * w[7];
+    w[7] -= hide;
+    float rest = 0.0;
+    for (int i = 0; i < 7; ++i) rest += w[i];
+    if (rest < 0.05) w[uVerge] += hide;
+  }
 
   // Height-based blending: where two layers meet, the "taller" texture wins,
   // giving ragged natural edges instead of soft smears.
@@ -187,7 +209,15 @@ void main() {
 
   if (uMarksOn > 0.5) {
     vec4 m0 = texture(uMark0, suv), m1 = texture(uMark1, suv), m2 = texture(uMark2, suv), m3 = texture(uMark3, suv);
-    vec3 snowy = vec3(0.80, 0.82, 0.86) * (0.92 + 0.12 * tone);
+    // Under snow the marks take the snow lying round them (the ground's own colour here), so a yard or a lawn
+    // shows no edge, only what is worn into it.
+    vec3 snowy = uWinter > 0.5 ? col : vec3(0.80, 0.82, 0.86) * (0.92 + 0.12 * tone);
+    float en = texture(uMacro, vTile / 2.3 + vec2(0.61, 0.27)).r * 0.6 + texture(uMacro, vTile / 0.8 + vec2(0.11, 0.83)).g * 0.4;
+    // Grown and worn ground: ragged edges.
+    m2.rgb = vec3(ragged(m2.r, en), ragged(m2.g, en), ragged(m2.b, en));
+    m3.gba = vec3(ragged(m3.g, en), ragged(m3.b, en), ragged(m3.a, en));
+    m1.r = ragged(m1.r, en);
+    m1.g = ragged(m1.g, en * 0.6 + 0.2);
     // Fields, lawns and gardens, the furrows and rows along their direction.
     float fw = m2.r + m2.g + m2.b + m3.g + m3.b + m3.a;
     if (fw > 0.004) {
@@ -202,8 +232,18 @@ void main() {
       vec3 garden = mix(soil * 0.8, vec3(0.28, 0.40, 0.18), step(0.55, fract(across * 3.0)));
       vec3 stubble = vec3(0.66, 0.58, 0.38) * (0.86 + 0.18 * furrow);
       vec3 pasture = grass * (0.82 + 0.2 * tone2);
+      if (uWinter > 0.5) {
+        // Under snow: the furrows of ploughland and the rows of a crop still show as ridges; lawns, gardens and
+        // grazing lie white.
+        vec3 ridged = snowy * (0.88 + 0.14 * furrow);
+        ploughed = mix(ridged, ploughed, 0.22);
+        crop = mix(ridged, crop, 0.18);
+        mown = snowy;
+        garden = mix(snowy * 0.97, garden, 0.08);
+        stubble = mix(snowy * (0.95 + 0.06 * furrow), stubble, 0.12);
+        pasture = snowy;
+      }
       vec3 fc = (ploughed * m2.r + crop * m2.g + mown * m2.b + garden * m3.g + stubble * m3.b + pasture * m3.a) / fw;
-      if (uWinter > 0.5) fc = mix(fc, snowy * (0.86 + 0.14 * furrow), 0.72);
       col = mix(col, fc, min(fw, 1.0));
     }
     // Worn ground: tracks, yards, trampled earth, wheel ruts.
@@ -215,12 +255,29 @@ void main() {
       vec3 dirt = texture(uLayers, vec3(uv, 2.0)).rgb * 0.92;
       vec3 gravel = mix(texture(uLayers, vec3(uv, 4.0)).rgb, texture(uLayers, vec3(uv, 5.0)).rgb, 0.5) * (1.02 + 0.1 * mh(floor(vTile * 12.0)));
       vec3 mud = texture(uLayers, vec3(uv, 3.0)).rgb;
-      if (uWinter > 0.5) mud = mix(mud, snowy * 0.82, 0.30 + 0.25 * patch);  // slush: trampled snow and mud
       vec3 ruts = mud * 0.66;
+      if (uWinter > 0.5) {
+        // Packed snow with the earth showing through where it is worn most.
+        dirt = mix(snowy * 0.93, dirt, 0.16 + 0.22 * patch);
+        gravel = mix(snowy * 0.97, gravel, 0.08 + 0.10 * patch);
+        mud = mix(snowy * 0.90, mud, 0.20 + 0.30 * patch);
+        ruts = mix(snowy * 0.76, ruts, 0.45);
+      }
       vec3 wc = (dirt * m1.r + gravel * m1.g + mud * m1.b + ruts * m1.a) / ww;
       col = mix(col, wc, min(ww, 1.0));
     }
-    // Paving.
+    // Paving. A pavement (flagstones) beside a carriageway gets a kerb along the edge, wherever they meet: along
+    // a street, round a corner, across the mouth of a side street (9.28b: kerbs are no longer drawn as lines).
+    if (m0.b > 0.02) {
+      vec2 o = vec2(0.08) / uMapSize;
+      float c = max(max(carriageAt(suv + vec2(o.x, 0.0)), carriageAt(suv - vec2(o.x, 0.0))),
+                    max(carriageAt(suv + vec2(0.0, o.y)), carriageAt(suv - vec2(0.0, o.y))));
+      c = max(c, max(max(carriageAt(suv + o * 0.7), carriageAt(suv - o * 0.7)),
+                     max(carriageAt(suv + vec2(o.x, -o.y) * 0.7), carriageAt(suv + vec2(-o.x, o.y) * 0.7))));
+      float kb = clamp(min(m0.b, c) * 2.0, 0.0, 1.0) * clamp(1.0 - (m0.r + m0.g) * 1.5, 0.0, 1.0) * m0.b;
+      m0.b -= kb;
+      m0.a += kb;
+    }
     float pw = m0.r + m0.g + m0.b + m0.a;
     if (pw > 0.004) {
       vec3 asphalt = vec3(0.29, 0.29, 0.30) * (0.86 + 0.22 * tone2) * (0.95 + 0.1 * mh(floor(vTile * 20.0)));
@@ -592,6 +649,7 @@ void TerrainRenderer::bindMarks(const gl::Shader& sh) const {
   glUniform1f(sh.uniform("uMarksOn"), marksAny_ ? 1.0f : 0.0f);
   const Biome b = map_ ? map_->biome : Biome::Temperate;
   glUniform1f(sh.uniform("uWinter"), b == Biome::Winter ? 1.0f : 0.0f);
+  glUniform1i(sh.uniform("uVerge"), b == Biome::Winter ? int(Layer::Snow) : b == Biome::Desert ? int(Layer::Sand) : b == Biome::Urban ? int(Layer::Dirt) : int(Layer::Grass));
   static const float kCrop[5][3] = {{0.70f, 0.60f, 0.32f}, {0.62f, 0.58f, 0.44f}, {0.70f, 0.62f, 0.38f},
                                     {0.40f, 0.50f, 0.22f}, {0.62f, 0.56f, 0.34f}};
   const float* c = kCrop[static_cast<int>(b) % 5];

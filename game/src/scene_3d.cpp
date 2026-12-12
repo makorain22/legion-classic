@@ -187,6 +187,7 @@ void GameScene::queueItems3D() {
     in.blend = d.blend;
     in.silhouette = d.silhouette;
     in.scale = d.scale;
+    in.stretch = d.stretch;
     meshes_.add(mesh, in);
   }
 }

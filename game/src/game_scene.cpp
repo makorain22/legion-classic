@@ -2165,8 +2165,17 @@ void GameScene::simTick() {
       const UnitTypeDef& d = types_.get(ev.unitType);
       const int32_t x0 = ev.at.x - d.footW * 128, y0 = ev.at.y - d.footH * 128;
       std::erase_if(map_.props(), [&](const Prop& p) {
-        return p.x >= x0 && p.y >= y0 && p.x < x0 + d.footW * 256 && p.y < y0 + d.footH * 256;
+        return !p.piece && p.x >= x0 && p.y >= y0 && p.x < x0 + d.footW * 256 && p.y < y0 + d.footH * 256;
       });
+      // Fences and walls across the plot go too (the rest of each run stays whole, its ends get posts).
+      bool cut = false;
+      const float fx0 = x0 / 256.0f, fy0 = y0 / 256.0f;
+      map_.cutBarriers([&](Vec2f q) {
+        const bool in = q.x >= fx0 && q.y >= fy0 && q.x < fx0 + d.footW && q.y < fy0 + d.footH;
+        cut = cut || in;
+        return in;
+      });
+      if (cut) map_.rebuildBarrierPieces();
     }
   }
 }
@@ -2705,6 +2714,7 @@ void GameScene::drawUnits(const RectF& view) {
     if (threeD && p.yaw >= 0) {  // 9.28: turned to its edge, its street, its yard
       drawList_.back().yaw = static_cast<float>(p.yaw) * (6.2831853f / ANGLE_FULL);
       drawList_.back().turned = true;
+      if (p.len) drawList_.back().stretch = p.len / 256.0f;  // a barrier's piece, fitted to its run
     }
     // Trees a size smaller (9.22): the woods read as woods without swallowing what stands among them.
     switch (p.kind) {

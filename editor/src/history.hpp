@@ -73,6 +73,7 @@ class History {
     std::vector<ChunkCopy> chunks;
     bool hasProps = false;
     std::vector<pioneer::Prop> props;
+    std::vector<pioneer::Barrier> barriers;  // 9.28b: fences, walls and hedges go with the props
     bool hasWater = false;
     uint16_t water = 0;
     bool hasOil = false;

@@ -663,8 +663,16 @@ road; nothing can be built on a road. The ground round it wears as the
 battle goes on: trodden mud (slush in winter) round the buildings,
 footpaths between them, tyre ruts to the factories and depots.
 
-The skirmish maps that come with the game keep their old towns until they
-are generated again; any new random map has the new ones.
+Fences, walls and hedges run unbroken, their corners closed, a post at
+each free end and a gate where there is a way through. Where streets meet,
+the side street runs into the main one and the kerb follows the corner;
+roads run onto the bridges in line with them (9.28b). The skirmish maps
+that come with the game have all of this.
+
+In the editor (Terrain tab, Props), pick a fence, wall, hedge, railing or
+row of vines and **drag** from one end to the other: it is laid as one run
+and joins any fence it meets (its end onto a corner or a side; a run along
+an existing one is not doubled). The eraser cuts a gap in it.
 
 ### What you can't see: chips
 

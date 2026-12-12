@@ -50,6 +50,7 @@ void History::touchProps(const Map& map) {
   if (!recording_ || current_.hasProps) return;
   current_.hasProps = true;
   current_.props = map.props();
+  current_.barriers = map.barriers;
 }
 
 void History::touchWater(const Map& map) {
@@ -124,6 +125,7 @@ History::Region History::swapStep(Map& map, Step& s, bool undo) {
   }
   if (s.hasProps) {
     std::swap(map.props(), s.props);
+    std::swap(map.barriers, s.barriers);
     r.props = true;
   }
   if (s.hasOil) std::swap(map.oilData(), s.oil);

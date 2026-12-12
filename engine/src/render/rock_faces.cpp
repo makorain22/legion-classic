@@ -69,6 +69,22 @@ RockMesh buildRockFaces(const Map& m, int tx0, int ty0, int tx1, int ty1) {
         by1 = std::max(by1, ty);
       }
   if (bx1 < 0) return out;
+  // 9.28b: no rock round a bridge's ends: the step from the abutment down to the water is the bridge's own masonry
+  // (rock there stood out as a heap of blocks beside the deck).
+  const int mw = tx1 - tx0 + 3, mh = ty1 - ty0 + 3;  // the chunk and a tile round it
+  std::vector<uint8_t> byBridge;
+  bool anyBridge = false;
+  for (const Map::Lot& l : m.lots) {
+    if (l.kind != Map::kBridgeLot && l.kind != Map::kWoodBridgeLot) continue;
+    if (l.tx < tx0 - 3 || l.ty < ty0 - 3 || l.tx > tx1 + 3 || l.ty > ty1 + 3) continue;
+    if (!anyBridge) byBridge.assign(static_cast<size_t>(mw) * mh, 0), anyBridge = true;
+    for (int y = l.ty - 2; y <= l.ty + 2; ++y)
+      for (int x = l.tx - 2; x <= l.tx + 2; ++x)
+        if (x >= tx0 - 1 && y >= ty0 - 1 && x <= tx1 + 1 && y <= ty1 + 1) byBridge[static_cast<size_t>(y - ty0 + 1) * mw + (x - tx0 + 1)] = 1;
+  }
+  auto nearBridge = [&](int x, int y) {
+    return anyBridge && x >= tx0 - 1 && y >= ty0 - 1 && x <= tx1 + 1 && y <= ty1 + 1 && byBridge[static_cast<size_t>(y - ty0 + 1) * mw + (x - tx0 + 1)];
+  };
 
   constexpr int V = kRockVoxelsPerTile;
   constexpr float kUnitsPerVoxel = static_cast<float>(HEIGHT_UNITS_PER_TILE) / V;
@@ -93,6 +109,7 @@ RockMesh buildRockFaces(const Map& m, int tx0, int ty0, int tx1, int ty1) {
       surf[static_cast<size_t>(y) * nx + x] = s;
       // Rock where the ground is steep here and a cliff tile is close.
       const int tx = static_cast<int>(wx), ty = static_cast<int>(wy);
+      if (nearBridge(tx, ty)) continue;
       bool near = false;
       for (int oy = -1; oy <= 1 && !near; ++oy)
         for (int ox = -1; ox <= 1 && !near; ++ox) near = isCliff(m, tx + ox, ty + oy);

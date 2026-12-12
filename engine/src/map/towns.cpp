@@ -157,12 +157,25 @@ class Towns {
     MarkKind surface = MarkKind::Cobbles;
     bool kerb = false;
     bool country = false;  // a stretch of the country road (already marked)
+    bool dropped = false;  // 9.28b: nobody built on it: left out
   };
   std::vector<Street> streets_;
   std::vector<Path> roads_;  // the layout's roads
+  // 9.28b: the bridges, end to end along their middle line (`a` to `b`, `hw` half their width), and the road
+  // each carries (-1: none found).
+  struct Span {
+    Vec2f a, b;
+    float hw = 1.0f;
+    int road = -1;
+  };
+  std::vector<Span> spans_;
+  void bridgeRoads();
+  bool onDeck(Vec2f p, Vec2f* end = nullptr) const;
+  void finishMarks();
+  void roadLayerFromMarks();
   std::vector<Vec2i> centres_;
   // Marks, by layer, put on the map in this order at the end.
-  std::vector<GroundMark> fieldMarks_, yardMarks_, roadMarks_, walkMarks_, streetMarks_, kerbMarks_, lineMarks_;
+  std::vector<GroundMark> fieldMarks_, yardMarks_, roadMarks_, walkMarks_, streetMarks_, squareMarks_, kerbMarks_, lineMarks_;
   std::vector<Prop> props_;
   int lotsMade_ = 0;
 
@@ -194,6 +207,8 @@ class Towns {
   void rectMark(std::vector<GroundMark>& to, MarkKind k, const Obb& b, float dirRad = 0.0f);
   void lineMark(std::vector<GroundMark>& to, MarkKind k, const std::vector<Vec2f>& pts, float hw);
   void fenceAround(const Obb& b, PropKind k, int gapSide = -1);
+  // 9.28b: a fence, wall or hedge as a line (linked to those already there; see Map::addBarrier).
+  void barrier(PropKind k, std::vector<Vec2f> pts, bool closed = false, std::vector<Vec2f> gates = {}, uint8_t variant = 255);
 
   int addStreet(const std::vector<Vec2f>& pts, float hw, float walk, MarkKind surface, bool kerb);
   void markStreet(const Street& s);
@@ -411,7 +426,21 @@ void Towns::prop(PropKind k, Vec2f p, float yaw, int variant) {
 }
 
 // One line prop per tile from a to b, each turned along the line.
+void Towns::barrier(PropKind k, std::vector<Vec2f> pts, bool closed, std::vector<Vec2f> gates, uint8_t variant) {
+  Barrier b;
+  b.kind = k;
+  b.variant = variant;
+  b.closed = closed;
+  b.pts = std::move(pts);
+  b.gates = std::move(gates);
+  m_.addBarrier(std::move(b));
+}
+
 void Towns::propLine(PropKind k, Vec2f a, Vec2f b, int skipEvery, int variants) {
+  if (propIsBarrier(k)) {  // 9.28b: laid as one run, its pieces fitted to it
+    barrier(k, {a, b});
+    return;
+  }
   const Vec2f d = b - a;
   const float len = d.length();
   if (len < 0.5f) return;
@@ -449,23 +478,17 @@ void Towns::lineMark(std::vector<GroundMark>& to, MarkKind k, const std::vector<
   to.push_back(std::move(g));
 }
 
-// A fence (or wall, or hedge) round a rectangle; `gapSide` (0 front, 1 back, 2 +x, 3 -x) gets a way in.
+// A fence (or wall, or hedge) round a rectangle; `gapSide` (0 front, 1 back, 2 +x, 3 -x) gets a way in: a gate
+// (a gap between piers in a wall). One closed run, so its corners meet.
 void Towns::fenceAround(const Obb& b, PropKind k, int gapSide) {
   const Vec2f c[4] = {b.c - b.ax * b.hw + b.ay * b.hh, b.c + b.ax * b.hw + b.ay * b.hh, b.c + b.ax * b.hw - b.ay * b.hh,
                       b.c - b.ax * b.hw - b.ay * b.hh};
   // front (+Y) c0-c1, +X side c1-c2, back c2-c3, -X side c3-c0
   const int sideOf[4] = {0, 2, 1, 3};
-  for (int e = 0; e < 4; ++e) {
-    const Vec2f a = c[e], z = c[(e + 1) % 4];
-    if (sideOf[e] == gapSide) {
-      const Vec2f mid = (a + z) * 0.5f, u = norm(z - a);
-      propLine(k, a, mid - u * 0.9f);
-      propLine(k, mid + u * 0.9f, z);
-      if (k == PropKind::Hedge || k == PropKind::WoodFence) prop(PropKind::FieldGate, mid, std::atan2(u.y, u.x), 0);
-    } else {
-      propLine(k, a, z);
-    }
-  }
+  std::vector<Vec2f> gates;
+  for (int e = 0; e < 4; ++e)
+    if (sideOf[e] == gapSide) gates.push_back((c[e] + c[(e + 1) % 4]) * 0.5f);
+  barrier(k, {c[0], c[1], c[2], c[3]}, true, gates);
 }
 
 // ---------------------------------------------------------------------------
@@ -487,18 +510,7 @@ int Towns::addStreet(const std::vector<Vec2f>& pts, float hw, float walk, MarkKi
 void Towns::markStreet(const Street& s) {
   // The carriageway on top of the pavement band, the kerbs along its edges; the road layer under the lot, so it
   // is a road to the men and machines on it too.
-  if (s.walk > 0) lineMark(walkMarks_, MarkKind::Flagstones, s.path.pts, s.hw + s.walk);
-  if (!s.country || s.walk > 0) lineMark(streetMarks_, s.surface, s.path.pts, s.hw);
-  if (s.kerb) {
-    for (int side = -1; side <= 1; side += 2) {
-      std::vector<Vec2f> k;
-      for (size_t i = 0; i < s.path.pts.size(); ++i) {
-        const float sv = s.path.cum[i];
-        k.push_back(s.path.pts[i] + perp(s.path.tangent(sv)) * (side * (s.hw + 0.04f)));
-      }
-      lineMark(kerbMarks_, MarkKind::Kerb, k, 0.07f);
-    }
-  }
+  // (Its marks are made at the end, when every street is known: see finishMarks.)
   const float reach = s.hw + s.walk;
   const float L = s.path.length();
   for (float a = 0; a <= L; a += 0.35f) {
@@ -627,11 +639,9 @@ void Towns::backYard(int lot, const Obb& b, Zone z) {
   else if (style_ & kStyleWest) edge = r % 3 == 0 ? PropKind::Hedge : r % 3 == 1 ? PropKind::PicketFence : PropKind::WoodFence;
   else edge = PropKind::WoodFence;
   const Vec2f back0 = y.c - y.ax * y.hw - y.ay * y.hh, back1 = y.c + y.ax * y.hw - y.ay * y.hh;
-  propLine(edge, back0, back1);
-  if (!town || chance(40)) {
-    propLine(edge, back0, back0 + y.ay * (2 * y.hh));
-    propLine(edge, back1, back1 + y.ay * (2 * y.hh));
-  }
+  // One run round the back and, mostly, the sides up to the house (shared with the neighbours' where they meet).
+  if (!town || chance(40)) barrier(edge, {back0 + y.ay * (2 * y.hh), back0, back1, back1 + y.ay * (2 * y.hh)});
+  else barrier(edge, {back0, back1});
   // Clutter.
   static const PropKind townStuff[] = {PropKind::LaundryLine, PropKind::Barrels, PropKind::Bicycle, PropKind::HandCart,
                                        PropKind::Logs, PropKind::Outhouse, PropKind::Kennel, PropKind::RoseBush};
@@ -1169,10 +1179,12 @@ void Towns::townCentre(Vec2f c, const std::vector<int>& roadIdx) {
   const float hw = rf(3.2f, 4.2f), hh = rf(3.0f, 4.0f);
   Obb sq{c, t, n, hw, hh};
   claim(sq, 2, true);
-  rectMark(walkMarks_, chance(50) ? MarkKind::Cobbles : MarkKind::Flagstones, sq, 0);
-  // Its kerb.
+  // 9.28b: a ring of flagstones (the pavement round it), the middle cobbled or paved over everything that runs
+  // into it: the streets and roads meet the square instead of crossing it, kerbs round its middle and the mouths.
+  rectMark(walkMarks_, MarkKind::Flagstones, sq, 0);
+  const Obb inner{c, t, n, hw - 0.55f, hh - 0.55f};
+  rectMark(squareMarks_, MarkKind::Cobbles, inner, 0);
   const Vec2f k[4] = {c - t * hw - n * hh, c + t * hw - n * hh, c + t * hw + n * hh, c - t * hw + n * hh};
-  lineMark(kerbMarks_, MarkKind::Kerb, {k[0], k[1], k[2], k[3], k[0]}, 0.07f);
   for (int y = static_cast<int>(c.y - hw - hh); y <= static_cast<int>(c.y + hw + hh); ++y)
     for (int x = static_cast<int>(c.x - hw - hh); x <= static_cast<int>(c.x + hw + hh); ++x) {
       if (!in(x, y)) continue;
@@ -1454,11 +1466,14 @@ void Towns::fields() {
                               f.c - f.ax * f.hw + f.ay * f.hh};
           // The road side (the -ay edge, nearest the road), with a gate in it.
           const Vec2f mid = (c[0] + c[1]) * 0.5f;
-          propLine(edge, c[0], mid - f.ax * 0.9f, 0, 4);
-          propLine(edge, mid + f.ax * 0.9f, c[1], 0, 4);
-          if (edge != PropKind::StoneWall) prop(PropKind::FieldGate, mid, std::atan2(f.ax.y, f.ax.x), static_cast<int>(rng_.below(2)));
-          if (chance(60)) propLine(edge, c[1], c[2], 0, 4);
-          if (chance(40)) propLine(edge, c[2], c[3], 0, 4);
+          // One run from the road side round as far as it goes (a gate in the road side), linked to the
+          // neighbouring fields' edges.
+          const bool side = chance(60), far = chance(40);
+          std::vector<Vec2f> run{c[0], c[1]};
+          if (side) run.push_back(c[2]);
+          if (side && far) run.push_back(c[3]);
+          barrier(edge, run, false, {mid});
+          if (!side && far) barrier(edge, {c[2], c[3]});
           if (edge == PropKind::Hedge && chance(50))  // hedgerow oaks
             for (int i = 0; i < 2; ++i) prop(PropKind::Tree, c[1] + (c[2] - c[1]) * rf(0.2f, 0.8f));
         }
@@ -1486,18 +1501,46 @@ void Towns::countryRoads() {
     struct Run {
       std::vector<Vec2f> pts;
       bool town = false;
+      std::vector<Vec2f> deckEnds;  // its ends at a bridge's deck (they end square there, widened to the deck)
     };
     std::vector<Run> runs(1);
-    for (float a = 0; a <= r.length(); a += 1.0f) {
+    bool onBridge = false;
+    Vec2f deckEnd;
+    for (float a = 0; a <= r.length(); a += 0.5f) {
       const Vec2f p = r.at(a);
       const int tx = static_cast<int>(p.x), ty = static_cast<int>(p.y);
+      // 9.28b: the surface stops exactly at a bridge's end and starts again at its other end.
+      Vec2f end;
+      if (onDeck(p, &end)) {
+        if (!onBridge && !runs.back().pts.empty()) {
+          runs.back().pts.push_back(end);
+          runs.back().deckEnds.push_back(end);
+          runs.emplace_back();
+        }
+        onBridge = true;
+        deckEnd = end;
+        continue;
+      }
       const bool dry = in(tx, ty) && m_.info(tx, ty).waterDepth < -6;
+      if (onBridge) {
+        onBridge = false;
+        if (dry) {
+          // (from the deck's far end, which `end` was not: the one nearer here)
+          Vec2f far = deckEnd;
+          for (const Span& sp : spans_)
+            if ((sp.a - deckEnd).length() < 0.01f || (sp.b - deckEnd).length() < 0.01f)
+              far = (p - sp.a).length() < (p - sp.b).length() ? sp.a : sp.b;
+          if (!runs.back().pts.empty()) runs.emplace_back();
+          runs.back().pts.push_back(far);
+          runs.back().deckEnds.push_back(far);
+        }
+      }
       if (!dry) {
         if (!runs.back().pts.empty()) runs.emplace_back();
         continue;
       }
       const bool town = built(p);
-      if (!runs.back().pts.empty() && runs.back().town != town) {
+      if (!runs.back().pts.empty() && runs.back().town != town && runs.back().pts.size() > 1) {
         const Vec2f last = runs.back().pts.back();
         runs.emplace_back();
         runs.back().pts.push_back(last);  // (overlapping a point, so the surface runs on unbroken)
@@ -1505,14 +1548,24 @@ void Towns::countryRoads() {
       runs.back().town = town;
       runs.back().pts.push_back(p);
     }
+    auto roadLine = [&](MarkKind k, const std::vector<Vec2f>& pts, float hw) {
+      lineMark(roadMarks_, k, pts, hw);
+      if (!roadMarks_.empty()) roadMarks_.back().butt = true;
+    };
+    auto nearDeckEnd = [&](Vec2f q, float reach) {
+      for (const Span& sp : spans_)
+        if ((q - sp.a).length() < reach || (q - sp.b).length() < reach) return true;
+      return false;
+    };
     for (const Run& rn : runs) {
       const auto& run = rn.pts;
       if (run.size() < 2) continue;
-      if ((main || rn.town) && !desert_) {
-        lineMark(roadMarks_, MarkKind::Gravel, run, 0.98f);
-        lineMark(roadMarks_, MarkKind::Asphalt, run, rn.town && !main ? 0.72f : 0.66f);
+      const bool paved = (main || rn.town) && !desert_;
+      if (paved) {
+        roadLine(MarkKind::Gravel, run, 0.98f);
+        roadLine(MarkKind::Asphalt, run, rn.town && !main ? 0.72f : 0.66f);
       } else {
-        lineMark(roadMarks_, MarkKind::Dirt, run, 0.98f);
+        roadLine(MarkKind::Dirt, run, 0.98f);
         if (!rn.town)
           for (int sd = -1; sd <= 1; sd += 2) {
             std::vector<Vec2f> rut;
@@ -1520,17 +1573,37 @@ void Towns::countryRoads() {
               const Vec2f t = norm(run[std::min(i + 1, run.size() - 1)] - run[i > 0 ? i - 1 : 0]);
               rut.push_back(run[i] + perp(t) * (sd * 0.3f));
             }
-            lineMark(roadMarks_, MarkKind::Ruts, rut, 0.07f);
+            roadLine(MarkKind::Ruts, rut, 0.07f);
           }
       }
+      // At a bridge the tar widens to the deck's width over the last few metres (an apron), so the road meets
+      // the deck's end edge to edge.
+      if (paved)
+        for (const Vec2f& e : rn.deckEnds) {
+          const bool atStart = (run.front() - e).length() < 0.01f;
+          const Vec2f in = atStart ? run[1] : run[run.size() - 2];
+          const Vec2f u = norm(e - in), n = perp(u);
+          const Vec2f f = e - u * 2.5f;
+          GroundMark g;
+          g.kind = MarkKind::Asphalt;
+          g.area = true;
+          g.pts = {f - n * 0.66f, f + n * 0.66f, e + n * 0.98f, e - n * 0.98f};
+          roadMarks_.push_back(std::move(g));
+        }
       if (!desert_ && !tropical_ && !rn.town)
-        for (int sd = -1; sd <= 1; sd += 2) {  // the ditches
+        for (int sd = -1; sd <= 1; sd += 2) {  // the ditches (not up to a bridge: its embankment is there)
           std::vector<Vec2f> ditch;
           for (size_t i = 0; i < run.size(); ++i) {
             const Vec2f t = norm(run[std::min(i + 1, run.size() - 1)] - run[i > 0 ? i - 1 : 0]);
-            ditch.push_back(run[i] + perp(t) * (sd * 1.35f));
+            const Vec2f q = run[i] + perp(t) * (sd * 1.35f);
+            if (nearDeckEnd(q, 4.0f)) {
+              if (ditch.size() >= 2) roadLine(MarkKind::Pasture, ditch, 0.22f);
+              ditch.clear();
+              continue;
+            }
+            ditch.push_back(q);
           }
-          lineMark(roadMarks_, MarkKind::Pasture, ditch, 0.22f);
+          if (ditch.size() >= 2) roadLine(MarkKind::Pasture, ditch, 0.22f);
         }
     }
     // Furniture along it, outside the settlements.
@@ -1542,11 +1615,20 @@ void Towns::countryRoads() {
     const bool poplars = main && (style_ & kStyleWest) && !winter_ && chance(60);
     float hedgeRun = 0;
     bool hedgeOn = false;
+    // The hedgerows on either side, gathered into runs (each laid as one barrier when it breaks off).
+    const PropKind hedgeKind = (style_ & kStyleSouth) ? PropKind::StoneWall : (style_ & kStyleWest) ? PropKind::Hedge : PropKind::WoodFence;
+    std::vector<Vec2f> hedge[2];
+    auto flush = [&](int side) {
+      if (hedge[side].size() >= 2) barrier(hedgeKind, hedge[side]);
+      hedge[side].clear();
+    };
     for (float a = 2.0f; a < r.length() - 2.0f; a += 1.0f) {
       const Vec2f p = r.at(a), t = r.tangent(a);
-      if (inTown(p)) continue;
       const int tx = static_cast<int>(p.x), ty = static_cast<int>(p.y);
-      if (!in(tx, ty) || m_.info(tx, ty).waterDepth > -10) continue;
+      if (inTown(p) || !in(tx, ty) || m_.info(tx, ty).waterDepth > -10) {
+        flush(0), flush(1);
+        continue;
+      }
       const float yaw = std::atan2(t.y, t.x);
       if (main && static_cast<int>(a) % 9 == 0 && !tropical_) prop(PropKind::TelegraphPole, p + perp(t) * 2.4f, yaw + kPi * 0.5f, 0);
       if (poplars && static_cast<int>(a) % 3 == 0)
@@ -1556,15 +1638,14 @@ void Towns::countryRoads() {
         hedgeRun = rf(8.0f, 30.0f);
       }
       hedgeRun -= 1.0f;
-      if (hedgeOn && !poplars) {
-        const PropKind k = (style_ & kStyleSouth) ? PropKind::StoneWall : (style_ & kStyleWest) ? PropKind::Hedge : PropKind::WoodFence;
-        for (int sd = -1; sd <= 1; sd += 2) {
-          const Vec2f q = p + perp(t) * (sd * 1.85f);
-          const int qx = static_cast<int>(q.x), qy = static_cast<int>(q.y);
-          if (in(qx, qy) && occ_[at(qx, qy)] != 1 && occ_[at(qx, qy)] != 2) prop(k, q, yaw, static_cast<int>(rng_.below(4)));
-        }
+      for (int side = 0; side < 2; ++side) {
+        const Vec2f q = p + perp(t) * ((side ? 1.0f : -1.0f) * 1.85f);
+        const int qx = static_cast<int>(q.x), qy = static_cast<int>(q.y);
+        if (hedgeOn && !poplars && in(qx, qy) && occ_[at(qx, qy)] != 1 && occ_[at(qx, qy)] != 2) hedge[side].push_back(q);
+        else flush(side);
       }
     }
+    flush(0), flush(1);
   }
   // Signposts where roads cross or meet, out in the country; a wayside shrine at some.
   for (size_t i = 0; i < roads_.size(); ++i)
@@ -1685,7 +1766,153 @@ void Towns::level() {
   }
 }
 
+// 9.28b: the streets' marks, now every street is known. A street nobody built on (a lane to nowhere) is left out.
+// The pavements first (all of them), the carriageways over them, narrow before wide, so where streets meet the
+// side street's surface runs into the main one's and cuts the pavement there; a carriageway ending at another
+// street is carried on into it, so the two join; one running on as the country road ends square, the road's tar
+// widening to meet it.
+void Towns::finishMarks() {
+  std::vector<uint8_t> used(streets_.size(), 0);
+  for (size_t i = 0; i < streets_.size(); ++i) {
+    const Street& st = streets_[i];
+    for (const Obb& b : obbs_)
+      if (st.path.dist(b.c) < st.hw + st.walk + std::max(b.hw, b.hh) + 2.5f) {
+        used[i] = 1;
+        break;
+      }
+  }
+  // Streets nobody built on: their road layer goes too (see roadLayerFromMarks), and the barriers may cross them.
+  for (size_t i = streets_.size(); i-- > 0;)
+    if (!used[i]) streets_[i].dropped = true;
+  std::vector<std::pair<float, GroundMark>> carriage;
+  for (size_t i = 0; i < streets_.size(); ++i) {
+    const Street& st = streets_[i];
+    if (st.dropped) continue;
+    if (st.walk > 0) {
+      lineMark(walkMarks_, MarkKind::Flagstones, st.path.pts, st.hw + st.walk);
+      walkMarks_.back().butt = true;
+    }
+    if (st.country && st.walk <= 0) continue;  // the country road's own surface is the street's
+    std::vector<Vec2f> pts = st.path.pts;
+    const float L = st.path.length();
+    for (int end = 0; end < 2; ++end) {
+      const Vec2f e = end == 0 ? pts.front() : pts.back();
+      const Vec2f out = end == 0 ? st.path.tangent(0) * -1.0f : st.path.tangent(L);
+      // Into another street it meets.
+      float into = 0;
+      for (size_t j = 0; j < streets_.size(); ++j) {
+        if (j == i || streets_[j].dropped) continue;
+        const Street& o = streets_[j];
+        const float d = o.path.dist(e);
+        if (d < o.hw + o.walk + 0.25f) into = std::max(into, std::min(2.0f, d + 0.15f));
+      }
+      if (into > 0) {
+        if (end == 0) pts.insert(pts.begin(), e + out * into);
+        else pts.push_back(e + out * into);
+        continue;
+      }
+      // Running on as a road: the road's tar widens to the street's width.
+      for (const Path& r : roads_) {
+        float a = 0;
+        if (r.dist(e, &a) > 0.4f) continue;
+        const Vec2f beyond = e + out * 2.5f;
+        if (r.dist(beyond) > 0.8f || st.path.dist(beyond) < 1.5f) continue;
+        const Vec2f n = perp(out);
+        GroundMark g;
+        g.kind = desert_ ? MarkKind::Dirt : MarkKind::Asphalt;
+        g.area = true;
+        g.pts = {e - n * st.hw, e + n * st.hw, beyond + n * 0.68f, beyond - n * 0.68f};
+        roadMarks_.push_back(std::move(g));
+        break;
+      }
+    }
+    GroundMark g;
+    g.kind = st.surface;
+    g.halfWidth = st.hw;
+    g.butt = true;
+    g.pts = std::move(pts);
+    carriage.push_back({st.hw, std::move(g)});
+  }
+  std::stable_sort(carriage.begin(), carriage.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
+  for (auto& [w, g] : carriage) streetMarks_.push_back(std::move(g));
+}
+
+// 9.28b: the road layer (what units move on as road) made to match the drawn streets and roads: road where their
+// surface covers most of a cell, the verge where it doesn't (the layout's old road line round a bridge, a lane
+// left out). Under water (fords) it stays as it was.
+void Towns::roadLayerFromMarks() {
+  constexpr int Q = 4;  // samples a tile (two a splat cell each way)
+  std::vector<float> cov(static_cast<size_t>(W * Q) * (H * Q), 0.0f);
+  auto stamp = [&](const GroundMark& g) {
+    if (g.kind == MarkKind::Ruts || g.kind == MarkKind::Pasture || g.kind == MarkKind::Kerb) return;
+    float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+    for (const Vec2f& q : g.pts) x0 = std::min(x0, q.x), y0 = std::min(y0, q.y), x1 = std::max(x1, q.x), y1 = std::max(y1, q.y);
+    const float m = g.area ? 0.0f : g.halfWidth;
+    const int sx0 = std::max(0, static_cast<int>((x0 - m) * Q)), sx1 = std::min(W * Q - 1, static_cast<int>((x1 + m) * Q));
+    const int sy0 = std::max(0, static_cast<int>((y0 - m) * Q)), sy1 = std::min(H * Q - 1, static_cast<int>((y1 + m) * Q));
+    for (int y = sy0; y <= sy1; ++y)
+      for (int x = sx0; x <= sx1; ++x) {
+        const Vec2f p{(x + 0.5f) / Q, (y + 0.5f) / Q};
+        bool inside = false;
+        if (g.area) {
+          for (size_t i = 0, j = g.pts.size() - 1; i < g.pts.size(); j = i++) {
+            const Vec2f a = g.pts[i], c = g.pts[j];
+            if ((a.y > p.y) != (c.y > p.y) && p.x < (c.x - a.x) * (p.y - a.y) / (c.y - a.y) + a.x) inside = !inside;
+          }
+        } else {
+          for (size_t i = 0; i + 1 < g.pts.size() && !inside; ++i) {
+            const Vec2f a = g.pts[i], d = g.pts[i + 1] - a;
+            const float l2 = std::max(1e-6f, dot(d, d));
+            const float t = dot(p - a, d) / l2;
+            if (g.butt && ((i == 0 && t < 0) || (i + 2 == g.pts.size() && t > 1))) continue;
+            inside = (a + d * std::clamp(t, 0.0f, 1.0f) - p).length() <= g.halfWidth;
+          }
+        }
+        if (inside) cov[static_cast<size_t>(y) * W * Q + x] = 1.0f;
+      }
+  };
+  for (const auto* v : {&roadMarks_, &streetMarks_, &squareMarks_})
+    for (const GroundMark& g : *v) stamp(g);
+  const Layer base = winter_ ? Layer::Snow : desert_ ? Layer::Sand : urban_ ? Layer::Dirt : Layer::Grass;
+  const std::vector<uint8_t> before(m_.splatData().begin(), m_.splatData().end());
+  const int SW = W * SPLAT_PER_TILE, SH = H * SPLAT_PER_TILE;
+  auto oldAt = [&](int x, int y) { return &before[(static_cast<size_t>(y) * SW + x) * LAYER_COUNT]; };
+  for (int y = 0; y < SH; ++y)
+    for (int x = 0; x < SW; ++x) {
+      const int tx = x / SPLAT_PER_TILE, ty = y / SPLAT_PER_TILE;
+      if (m_.info(tx, ty).waterDepth > -6) continue;
+      float c = 0;
+      for (int j = 0; j < 2; ++j)
+        for (int i = 0; i < 2; ++i) c += cov[static_cast<size_t>(y * 2 + j) * W * Q + x * 2 + i];
+      c *= 0.25f;
+      uint8_t* w = m_.splat(x, y);
+      const bool road = c >= 0.5f && occ_[at(tx, ty)] != 1;
+      if (!road && w[static_cast<int>(Layer::Road)] == 0) continue;
+      // The verge: what grows round about (the commonest other layer in the cells near by), else the biome's own.
+      int sum[LAYER_COUNT] = {};
+      for (int oy = -3; oy <= 3; ++oy)
+        for (int ox = -3; ox <= 3; ++ox) {
+          const int nx = x + ox, ny = y + oy;
+          if (nx < 0 || ny < 0 || nx >= SW || ny >= SH) continue;
+          const uint8_t* o = oldAt(nx, ny);
+          for (int l = 0; l < LAYER_COUNT; ++l)
+            if (l != static_cast<int>(Layer::Road)) sum[l] += o[l];
+        }
+      int verge = static_cast<int>(base);
+      for (int l = 0; l < LAYER_COUNT; ++l)
+        if (sum[l] > sum[verge]) verge = l;
+      for (int l = 0; l < LAYER_COUNT; ++l) w[l] = 0;
+      if (road) {
+        w[static_cast<int>(Layer::Road)] = 160;
+        w[verge] = 95;
+      } else {
+        w[verge] = 255;
+      }
+    }
+}
+
 void Towns::finish() {
+  finishMarks();
   // Trees, bushes and rocks off every road and street (9.28 generator fix: trees stood in the roads).
   std::erase_if(m_.props(), [&](const Prop& p) {
     const Vec2f q{p.x / 256.0f, p.y / 256.0f};
@@ -1712,12 +1939,139 @@ void Towns::finish() {
       if (r.dist(q) < 1.0f) return true;
     return false;
   });
-  for (auto* v : {&fieldMarks_, &yardMarks_, &roadMarks_, &walkMarks_, &streetMarks_, &kerbMarks_, &lineMarks_})
+  // Fences, walls and hedges: not across a road, a street, a house or water (the parts there go).
+  {
+    // Where the streets and roads run, on a grid of quarter tiles.
+    constexpr int Q = 4;
+    std::vector<uint8_t> paved(static_cast<size_t>(W * Q) * (H * Q), 0);
+    auto stamp = [&](const Path& path, float reach) {
+      for (size_t i = 0; i + 1 < path.pts.size(); ++i) {
+        const Vec2f a = path.pts[i], z = path.pts[i + 1];
+        const int x0 = std::max(0, static_cast<int>((std::min(a.x, z.x) - reach) * Q)), x1 = std::min(W * Q - 1, static_cast<int>((std::max(a.x, z.x) + reach) * Q));
+        const int y0 = std::max(0, static_cast<int>((std::min(a.y, z.y) - reach) * Q)), y1 = std::min(H * Q - 1, static_cast<int>((std::max(a.y, z.y) + reach) * Q));
+        const Vec2f d = z - a;
+        const float l2 = std::max(1e-6f, dot(d, d));
+        for (int y = y0; y <= y1; ++y)
+          for (int x = x0; x <= x1; ++x) {
+            const Vec2f q{(x + 0.5f) / Q, (y + 0.5f) / Q};
+            const float t = std::clamp(dot(q - a, d) / l2, 0.0f, 1.0f);
+            if ((a + d * t - q).length() < reach) paved[static_cast<size_t>(y) * W * Q + x] = 1;
+          }
+      }
+    };
+    for (const Street& s : streets_)
+      if (!s.dropped) stamp(s.path, s.hw + 0.12f);
+    for (const Path& r : roads_) stamp(r, 1.05f);
+    m_.cutBarriers([&](Vec2f q) {
+      const int tx = static_cast<int>(q.x), ty = static_cast<int>(q.y);
+      if (!in(tx, ty) || occ_[at(tx, ty)] == 1 || m_.info(tx, ty).waterDepth > -6) return true;
+      return paved[static_cast<size_t>(static_cast<int>(q.y * Q)) * W * Q + static_cast<int>(q.x * Q)] != 0;
+    });
+  }
+  roadLayerFromMarks();
+  // The marks in the order they are drawn (within each picture the later on top): fields, yards, pavements, the
+  // roads over them, the streets over those (narrow first), the squares, kerbs, chalk.
+  for (auto* v : {&fieldMarks_, &yardMarks_, &walkMarks_, &roadMarks_, &streetMarks_, &squareMarks_, &kerbMarks_, &lineMarks_})
     for (GroundMark& g : *v) m_.marks.push_back(std::move(g));
   ++m_.marksRevision;
   if (std::getenv("PIONEER_DEBUG_TOWN"))
     std::fprintf(stderr, "towns: %d lots, %zu props, %zu marks, %zu streets, %zu settlements\n", lotsMade_, m_.props().size(),
                  m_.marks.size(), streets_.size(), centres_.size());
+}
+
+// 9.28b: a road over a bridge runs onto it along the bridge's own line (bridges stand square to the map, the road
+// came at its own angle and off to one side): round each bridge the road is replaced by a curve onto the abutment,
+// straight across the deck and a curve back, so its surface meets the deck's end square and in line.
+void Towns::bridgeRoads() {
+  spans_.clear();
+  const auto isBridge = [](uint8_t k) { return k == Map::kBridgeLot || k == Map::kWoodBridgeLot; };
+  std::vector<uint8_t> seen(m_.lots.size(), 0);
+  for (size_t i = 0; i < m_.lots.size(); ++i) {
+    if (seen[i] || !isBridge(m_.lots[i].kind)) continue;
+    std::vector<size_t> todo{i};
+    seen[i] = 1;
+    int x0 = m_.lots[i].tx, x1 = x0, y0 = m_.lots[i].ty, y1 = y0;
+    while (!todo.empty()) {
+      const Map::Lot l = m_.lots[todo.back()];
+      todo.pop_back();
+      x0 = std::min(x0, l.tx), x1 = std::max(x1, l.tx), y0 = std::min(y0, l.ty), y1 = std::max(y1, l.ty);
+      for (size_t j = 0; j < m_.lots.size(); ++j)
+        if (!seen[j] && isBridge(m_.lots[j].kind) && std::abs(m_.lots[j].tx - l.tx) + std::abs(m_.lots[j].ty - l.ty) == 1) {
+          seen[j] = 1;
+          todo.push_back(j);
+        }
+    }
+    Span sp;
+    if (x1 - x0 >= y1 - y0) {
+      sp.a = {static_cast<float>(x0), (y0 + y1 + 1) * 0.5f};
+      sp.b = {static_cast<float>(x1 + 1), (y0 + y1 + 1) * 0.5f};
+      sp.hw = (y1 - y0 + 1) * 0.5f;
+    } else {
+      sp.a = {(x0 + x1 + 1) * 0.5f, static_cast<float>(y0)};
+      sp.b = {(x0 + x1 + 1) * 0.5f, static_cast<float>(y1 + 1)};
+      sp.hw = (x1 - x0 + 1) * 0.5f;
+    }
+    spans_.push_back(sp);
+  }
+  for (Span& sp : spans_) {
+    const Vec2f mid = (sp.a + sp.b) * 0.5f;
+    int best = -1;
+    float bd = 6.0f;
+    for (size_t r = 0; r < roads_.size(); ++r) {
+      const float d = roads_[r].dist(mid);
+      if (d < bd) bd = d, best = static_cast<int>(r);
+    }
+    if (best < 0) continue;
+    Path& r = roads_[static_cast<size_t>(best)];
+    float aA = 0, aB = 0;
+    r.dist(sp.a, &aA);
+    r.dist(sp.b, &aB);
+    Vec2f ea = sp.a, eb = sp.b;
+    if (aA > aB) std::swap(aA, aB), std::swap(ea, eb);
+    const Vec2f u = norm(eb - ea);
+    constexpr float kApproach = 6.0f, kStraight = 2.0f;
+    const float s0 = std::max(0.0f, aA - kApproach), s1 = std::min(r.length(), aB + kApproach);
+    std::vector<Vec2f> np;
+    auto add = [&](Vec2f q) {
+      if (np.empty() || (np.back() - q).length() > 0.05f) np.push_back(q);
+    };
+    for (size_t i = 0; i < r.pts.size() && r.cum[i] < s0; ++i) add(r.pts[i]);
+    auto curve = [&](Vec2f p0, Vec2f t0, Vec2f p3, Vec2f t3) {
+      const float d = (p3 - p0).length();
+      const Vec2f p1 = p0 + t0 * (d / 3), p2 = p3 - t3 * (d / 3);
+      for (int k = 0; k <= 10; ++k) {
+        const float t = k / 10.0f, w = 1 - t;
+        add(p0 * (w * w * w) + p1 * (3 * w * w * t) + p2 * (3 * w * t * t) + p3 * (t * t * t));
+      }
+    };
+    if (s0 > 0) curve(r.at(s0), r.tangent(s0), ea - u * kStraight, u);
+    else add(ea - u * kStraight);
+    add(ea);
+    add(eb);
+    if (s1 < r.length()) curve(eb + u * kStraight, u, r.at(s1), r.tangent(s1));
+    else add(eb + u * kStraight);
+    for (size_t i = 0; i < r.pts.size(); ++i)
+      if (r.cum[i] > s1) add(r.pts[i]);
+    r.pts = std::move(np);
+    r.finish();
+    sp.road = best;
+  }
+}
+
+// On a bridge's deck (between its ends, within its width); `end` gets the nearer end.
+bool Towns::onDeck(Vec2f p, Vec2f* end) const {
+  for (const Span& sp : spans_) {
+    const Vec2f d = sp.b - sp.a;
+    const float L = d.length();
+    if (L < 1e-3f) continue;
+    const Vec2f u = d / L;
+    const float along = dot(p - sp.a, u), off = std::abs(dot(p - sp.a, perp(u)));
+    if (along > 0.0f && along < L && off < sp.hw + 0.3f) {
+      if (end) *end = along < L * 0.5f ? sp.a : sp.b;
+      return true;
+    }
+  }
+  return false;
 }
 
 void Towns::run() {
@@ -1748,6 +2102,7 @@ void Towns::run() {
     p.finish();
     if (p.length() > 2) roads_.push_back(std::move(p));
   }
+  bridgeRoads();
   // The roads themselves are never built on (9.28 generator fix: buildings and compounds in the roads).
   for (const Path& r : roads_)
     for (float a = 0; a <= r.length(); a += 0.4f) {

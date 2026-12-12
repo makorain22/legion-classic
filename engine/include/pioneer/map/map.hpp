@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <string>
 #include <utility>
+#include <functional>
 #include <vector>
 
 #include "pioneer/math/vec.hpp"
@@ -47,6 +48,7 @@ enum class PropKind : uint8_t {
   GraveCross, Tomb, Wayside, Goalposts, Swing, Flagpole, AppleTree, Poplar, Willow, Cypress,
   OliveTree, VineRow, RoseBush, PetrolPump, OilDrums, CoalHeap, TimberStack, BrickStack, WellSweep, TownSign,
   Bollard, Haycock, VegPatch, FarmCart,
+  FencePost,  // 9.28b: the post at a fence's free end or by a gate (made from barriers, see Barrier)
   Count
 };
 const char* propKindName(PropKind k);
@@ -60,6 +62,11 @@ struct Prop {
   // 9.28: which way it is turned (an Angle, 0..4095), or -1 for the variant's own turn. Fences, walls and hedges
   // run along their edge, benches face the street, a tractor stands as it was left.
   int16_t yaw = -1;
+  // 9.28b: a piece of a barrier (fence, wall, hedge) is stretched along its X to this length (1/256 tile; 0: as
+  // made), so the pieces of a run meet exactly; `piece` marks props made from Map::barriers (never saved: they
+  // are made again from the barriers).
+  uint16_t len = 0;
+  uint8_t piece = 0;
 };
 // Trees, as the woods count them: a tile with one and at least three treed tiles round it is woodland.
 bool propIsTree(PropKind k);
@@ -83,8 +90,23 @@ struct GroundMark {
   float halfWidth = 0.5f; // tiles, for lines
   uint8_t dir = 0;        // the furrows' or rows' direction (0..255 = half a turn), for fields and gardens
   bool wear = false;      // ground worn by a battle's bases (made by the game as it goes; never saved with the map)
+  bool butt = false;      // 9.28b: a line ending square at its ends (a street running on as a road, a bridge's end)
   std::vector<Vec2f> pts; // tiles
 };
+
+// 9.28b: a fence, wall, hedge or row of vines as a line: the props along it are made from it (Map::rebuildBarrier-
+// Pieces), every piece stretched so the run is unbroken, corners meeting and posts at the free ends. Barriers
+// added with Map::addBarrier link up with those already there: an end near another barrier's corner or side is
+// pulled onto it, a run along an existing one is left out, runs of the same kind meeting end to end become one.
+struct Barrier {
+  PropKind kind = PropKind::WoodFence;
+  uint8_t variant = 255;         // the pieces' look; 255 = each piece its own (picked from its place)
+  bool closed = false;           // the last point joins the first
+  std::vector<Vec2f> pts;        // tiles
+  std::vector<Vec2f> gates;      // points on it where a gate (or a gap a gate wide) stands
+};
+// The props laid as barriers: fences, walls, hedges, railings, rows of vines.
+bool propIsBarrier(PropKind k);
 
 // Derived per-tile data, refreshed whenever the terrain changes.
 struct TileInfo {
@@ -312,6 +334,21 @@ class Map {
   // Bumped whenever `marks` changes, so the renderer draws them again.
   uint32_t marksRevision = 0;
 
+  // 9.28b: fences, walls and hedges as lines (saved with the map; their props are made from them).
+  std::vector<Barrier> barriers;
+  // Adds a barrier, linked to those already there (see Barrier; `link` false: as it is). Returns how many runs
+  // it became (0: all of it was already there). Call rebuildBarrierPieces() after a batch.
+  int addBarrier(Barrier b, bool link = true);
+  // Removes the parts of every barrier where `cut` is true (sampled every 0.1 tile), e.g. a road or an eraser.
+  template <class F>
+  void cutBarriers(F&& cut) {
+    std::vector<Barrier> out;
+    for (Barrier& b : barriers) splitBarrier(b, [&](Vec2f p) { return cut(p); }, out);
+    barriers = std::move(out);
+  }
+  // The props of every barrier, made again (the old pieces go).
+  void rebuildBarrierPieces();
+
  private:
   int width_ = 0, height_ = 0;
   std::vector<uint16_t> heights_;
@@ -323,6 +360,7 @@ class Map {
   std::vector<uint8_t> ice_;
   std::vector<std::pair<uint32_t, uint16_t>> floodMemory_;  // corner index -> height before the flood
   std::vector<Prop> props_;
+  static void splitBarrier(const Barrier& b, const std::function<bool(Vec2f)>& cut, std::vector<Barrier>& out);
   uint16_t waterLevel_ = 0;
   TerrainRules rules_;
   uint32_t revision_ = 0;
