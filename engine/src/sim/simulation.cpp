@@ -645,6 +645,9 @@ void Simulation::applyCommandBody(const Command& cmd) {
         if (!reg_.alive(e) || !reg_.has<CUnit>(e)) continue;
         if (name >= 0) setUnitName(e, name);
         setScriptFlags(e, static_cast<uint8_t>(cmd.count), static_cast<uint8_t>(cmd.amount));
+        // 9.29: `unitType` 1 + a colour wash for a building (0: leave it).
+        if (cmd.unitType > 0)
+          if (CStructure* st = reg_.pool<CStructure>().tryGet(e.index)) st->colour = static_cast<uint8_t>(std::min<int>(cmd.unitType - 1, 255));
         if (cmd.radius > 0) reg_.get<CUnit>(e).stance = static_cast<Stance>(std::min<int32_t>(cmd.radius - 1, static_cast<int32_t>(Stance::Count) - 1));
       }
       break;

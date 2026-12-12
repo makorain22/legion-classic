@@ -164,6 +164,11 @@ struct SceneOptions {
 
 class GameScene final : public pioneer::Scene {
  public:
+  // 9.29: a civilian building's colour wash (CStructure::colour): the tint it is drawn with. 0 picks one from its
+  // place; 1 as built; 2.. kColourWashes[k - 2] (names in kColourWashNames).
+  static constexpr int kColourWashCount = 6;
+  static const char* const kColourWashNames[kColourWashCount + 2];
+  static uint32_t colourWash(uint8_t colour, int tx, int ty);
   GameScene(pioneer::App& app, SceneOptions opt);
   ~GameScene() override;
   bool init(const std::string& contentDir, std::string& error);

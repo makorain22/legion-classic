@@ -88,6 +88,7 @@ bool UnitTypeRegistry::loadJson(const nlohmann::json& doc, std::string& error) {
       d.repair = u.value("repair", 0);
       d.garrison = u.value("garrison", 0);
       d.train = u.value("train", false);
+      d.bridgeLift = std::clamp(u.value("bridgeLift", 0), 0, 256);
       d.nato = u.value("nato", std::string());
       d.scout = d.nato == "recon";
       d.income = u.value("income", 0);

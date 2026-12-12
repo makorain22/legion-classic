@@ -713,7 +713,8 @@ void addStructure(AtlasBuilder& ab, SpriteCatalog& cat, const std::string& name,
     BakedSprite s = bakeVoxels(body, pal, o);
     ab.add(std::move(s.image), s.anchorX, s.anchorY, VoxelSourceCache().get(body, pal, o), 0.0f);
     if (hasDamageStates(name))
-      art.states = addDamageStates(ab, name, body, pal, o, name.rfind("bridge", 0) == 0 ? Wreckage::Bridge : Wreckage::Building);
+      art.states = addDamageStates(ab, name, body, pal, o,
+                                   name.rfind("bridge", 0) == 0 || name.rfind("viaduct", 0) == 0 ? Wreckage::Bridge : Wreckage::Building);
     if (turret) {
       const VoxelModel t = turret(look);
       art.hasTurret = true;
@@ -1106,8 +1107,11 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
     const VoxelPalette fpal = makePalette(firstLook());
     // Bridges also come as "<model>#x" and "<model>#y" (9.20): pieces of a
     // bridge running along that axis, widened toward a neighbour beside them.
-    for (const std::string model : {"sandbags", "wire", "fence", "bridge", "bridge_wood", "bridge#x", "bridge#y",
-                                    "bridge_wood#x", "bridge_wood#y", "trench_parapet"}) {
+    std::vector<std::string> joinedModels = {"sandbags", "wire", "fence", "bridge", "bridge_wood", "bridge#x", "bridge#y",
+                                             "bridge_wood#x", "bridge_wood#y", "trench_parapet"};
+    for (const char* b : {"bridge_steel", "bridge_pontoon", "bridge_bailey", "viaduct", "viaduct_steel"})  // 9.29
+      for (const char* suffix : {"", "#x", "#y"}) joinedModels.push_back(std::string(b) + suffix);
+    for (const std::string& model : joinedModels) {
       std::array<int, 16>& frames = cat.joined[model];
       const int axis = model.size() > 2 && model[model.size() - 2] == '#' ? (model.back() == 'x' ? 0 : 1) : -1;
       for (int mask = 0; mask < 16; ++mask) {
@@ -1115,6 +1119,11 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
                               : model == "trench_parapet" ? makeTrenchParapet(mask)  // 9.29: drawn over the trench in 3D
                               : model == "wire"   ? makeWireLine(mask)
                               : model == "fence"  ? makeFenceLine(mask)
+                              : model.rfind("bridge_steel", 0) == 0 ? makeBridgeDesign(mask, 2, axis)
+                              : model.rfind("bridge_pontoon", 0) == 0 ? makeBridgeDesign(mask, 3, axis)
+                              : model.rfind("bridge_bailey", 0) == 0 ? makeBridgeDesign(mask, 4, axis)
+                              : model.rfind("viaduct_steel", 0) == 0 ? makeBridgeDesign(mask, 6, axis)
+                              : model.rfind("viaduct", 0) == 0 ? makeBridgeDesign(mask, 5, axis)
                                                   : makeBridgeSpan(mask, model.rfind("bridge_wood", 0) == 0, axis);
         BakeOptions o = unitBake(kFineStructureVoxel);
         o.pivotX = 12;
@@ -1123,7 +1132,7 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
         BakedSprite b = bakeVoxels(vm, fpal, o);
         frames[static_cast<size_t>(mask)] =
             ab.add(std::move(b.image), b.anchorX, b.anchorY, VoxelSourceCache().get(vm, fpal, o), 0.0f);
-        if (model.rfind("bridge", 0) == 0) {
+        if (model.rfind("bridge", 0) == 0 || model.rfind("viaduct", 0) == 0) {
           const std::array<int, 3> st = addDamageStates(ab, model + std::to_string(mask), vm, fpal, o, Wreckage::Bridge);
           for (int k = 0; k < 3; ++k) cat.joinedStates[model][static_cast<size_t>(k)][static_cast<size_t>(mask)] = st[static_cast<size_t>(k)];
         }
@@ -1203,8 +1212,18 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
   }
   // The town set (9.28): every civilian building of every region (baked in the first look only, like the others).
   for (const TownModel& t : townModels()) addStructure(ab, cat, t.name, [&t](const FactionLook&) { return t.make(); });
+  {
+    static std::vector<TownModel> camp;  // 9.29: the prisoner camp
+    if (camp.empty()) addCampModels(camp);
+    for (const TownModel& t : camp) addStructure(ab, cat, t.name, [&t](const FactionLook&) { return t.make(); });
+  }
   addStructure(ab, cat, "bridge", &makeStoneBridgePiece, nullptr, kFineStructureVoxel);
   addStructure(ab, cat, "bridge_wood", &makeWoodBridgePiece, nullptr, kFineStructureVoxel);
+  addStructure(ab, cat, "bridge_steel", [](const FactionLook&) { return makeBridgeDesign(5, 2, -1); }, nullptr, kFineStructureVoxel);
+  addStructure(ab, cat, "bridge_pontoon", [](const FactionLook&) { return makeBridgeDesign(5, 3, -1); }, nullptr, kFineStructureVoxel);
+  addStructure(ab, cat, "bridge_bailey", [](const FactionLook&) { return makeBridgeDesign(5, 4, -1); }, nullptr, kFineStructureVoxel);
+  addStructure(ab, cat, "viaduct", [](const FactionLook&) { return makeBridgeDesign(5, 5, -1); }, nullptr, kFineStructureVoxel);
+  addStructure(ab, cat, "viaduct_steel", [](const FactionLook&) { return makeBridgeDesign(5, 6, -1); }, nullptr, kFineStructureVoxel);
   addEconomyDecals(ab, cat);
   {
     // Trenches are ground decals; their "unit art" is the lone foxhole piece.

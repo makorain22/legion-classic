@@ -18,6 +18,8 @@ using namespace pioneer;
 
 namespace legion {
 
+void drawColourSetting(GameScene& scene, const std::vector<pioneer::Entity>& units);  // 9.29 (below)
+
 namespace {
 uint64_t key(Entity e) { return (uint64_t{e.index} << 32) | e.generation; }
 
@@ -900,6 +902,7 @@ void Editor::drawMissionProperties() {
     }
   }
   drawVehicleSetting(units);  // 9.29
+  drawColourSetting(scene_, units);
   int stance = static_cast<int>(reg.get<CUnit>(units.front()).stance);
   ImGui::SetNextItemWidth(-1);
   if (ImGui::Combo("##stance", &stance, "Stance: aggressive\0Stance: hold ground\0Stance: hold fire (ambush)\0")) {
@@ -979,6 +982,41 @@ void Editor::drawVehicleSetting(const std::vector<Entity>& units) {
     scene_.selection().clear();
     return;
   }
+}
+
+// 9.29: a civilian building's colour wash.
+void drawColourSetting(GameScene& scene, const std::vector<Entity>& units) {
+  Simulation& sim = scene.sim();
+  Registry& reg = sim.registry();
+  std::vector<Entity> houses;
+  int current = -1;
+  for (Entity e : units) {
+    if (!reg.alive(e) || !reg.has<CStructure>(e)) continue;
+    const UnitTypeDef& d = scene.types().get(reg.get<CUnit>(e).type);
+    if (d.faction != "neutral" || d.bridge) continue;
+    const int c = reg.get<CStructure>(e).colour;
+    current = houses.empty() ? c : (current == c ? c : -2);
+    houses.push_back(e);
+  }
+  if (houses.empty()) return;
+  ImGui::SeparatorText("Colour");
+  ImGui::SetNextItemWidth(-1);
+  if (ImGui::BeginCombo("##wash", current >= 0 && current < GameScene::kColourWashCount + 2 ? GameScene::kColourWashNames[current] : "Mixed")) {
+    for (int k = 0; k < GameScene::kColourWashCount + 2; ++k)
+      if (ImGui::Selectable(GameScene::kColourWashNames[k], current == k)) {
+        Command c;
+        c.type = CommandType::TagUnits;
+        c.player = NEUTRAL_OWNER;
+        c.units = houses;
+        c.count = 0;  // no flags changed
+        c.unitType = static_cast<uint16_t>(k + 1);
+        sim.queue(std::move(c));
+      }
+    ImGui::EndCombo();
+  }
+  if (ImGui::IsItemHovered())
+    ImGui::SetTooltip("A light wash over the building: a street of the same house reads as many.\n"
+                      "Automatic picks one from where it stands (about half stay as built). Saved with the scenario.");
 }
 
 void Editor::drawInspector() {

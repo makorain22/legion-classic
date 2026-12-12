@@ -191,7 +191,9 @@ struct CStructure {
   // Map::rotatedFootprint gives (it owns only those of the rectangle above, the box round them).
   uint16_t yaw = 0;
   uint8_t turned = 0;
-  uint8_t spare = 0;
+  // 9.29: a civilian building's colour wash: 0 picked from its place, 1 as built, 2.. one of kColourWashes (the look
+  // only; set by the Mission Maker, saved with the scenario).
+  uint8_t colour = 0;
 };
 
 // Structures that turn out units: where new units head.

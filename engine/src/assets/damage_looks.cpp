@@ -546,7 +546,19 @@ VoxelModel damagedLook(const VoxelModel& intact, int state, uint32_t seed, Wreck
   Breaker b(intact, seed * 2654435761u + static_cast<uint32_t>(state) * 40503u, voxelsPerTile);
   b.survey();
   if (kind == Wreckage::Bridge) {
-    b.bridge(state, kBridgeDeckZ);
+    // The deck: the highest layer nearly as full as the fullest (a viaduct's stands higher than kBridgeDeckZ).
+    std::vector<int> layer(static_cast<size_t>(intact.sizeZ()), 0);
+    for (int z = 0; z < intact.sizeZ(); ++z)
+      for (int y = 0; y < intact.sizeY(); ++y)
+        for (int x = 0; x < intact.sizeX(); ++x) layer[static_cast<size_t>(z)] += intact.get(x, y, z) != 0;
+    const int most = *std::max_element(layer.begin(), layer.end());
+    int deckTop = kBridgeDeckZ;
+    for (int z = intact.sizeZ() - 1; z >= 0; --z)
+      if (layer[static_cast<size_t>(z)] * 10 >= most * 4) {
+        deckTop = z + 1;
+        break;
+      }
+    b.bridge(state, deckTop);
     return b.m;
   }
   b.gatherMix();

@@ -11,6 +11,21 @@ using namespace pioneer;
 
 namespace legion {
 
+const char* const GameScene::kColourWashNames[GameScene::kColourWashCount + 2] = {
+    "Automatic", "As built", "Cream", "Ochre", "Rose", "Blue-grey", "Sage", "Smoke grey"};
+
+uint32_t GameScene::colourWash(uint8_t colour, int tx, int ty) {
+  // Light washes over the whole building (walls and roof alike): a street of the same house reads as many.
+  static const uint32_t washes[kColourWashCount] = {rgba8(255, 243, 222), rgba8(252, 230, 190), rgba8(255, 226, 220),
+                                                    rgba8(224, 234, 250), rgba8(230, 244, 222), rgba8(226, 226, 228)};
+  if (colour == 1) return kWhite;
+  if (colour >= 2) return washes[(colour - 2) % kColourWashCount];
+  // Picked from its place: about half stay as built.
+  const uint32_t h = (static_cast<uint32_t>(tx) * 73856093u) ^ (static_cast<uint32_t>(ty) * 19349663u);
+  const uint32_t k = (h >> 7) % (kColourWashCount * 2);
+  return k < kColourWashCount ? washes[k] : kWhite;
+}
+
 namespace {
 constexpr float kUnitsPerFineVoxel = static_cast<float>(HEIGHT_UNITS_PER_TILE) / 24.0f;
 }
@@ -58,7 +73,7 @@ void GameScene::drawRuins(const RectF& view, uint32_t& order) {
       const uint8_t ax = ti < bridgeAxis_.size() ? bridgeAxis_[ti] : 0;
       if (ax) jkey += ax == 1 ? "#x" : "#y";
       const float level = ti < bridgeLevel_.size() && bridgeLevel_[ti] > 0 ? bridgeLevel_[ti] : static_cast<float>(map_.waterLevel());
-      h = level - kBridgePierDepth * kUnitsPerFineVoxel;
+      h = level - kBridgePierDepth * kUnitsPerFineVoxel - static_cast<float>(def.bridgeLift);
     }
     if (auto js = art_.joinedStates.find(jkey); js != art_.joinedStates.end()) {
       const bool row = def.model.rfind("rowhouse", 0) == 0;

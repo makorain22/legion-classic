@@ -1254,6 +1254,173 @@
       "description": "A plank bridge on timber trestles. Anything can cross it; it burns and breaks more easily than stone."
     },
     {
+      "id": "neutral_bridge_steel",
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Steel Girder Bridge",
+      "model": "bridge_steel",
+      "footprint": [
+        1,
+        1
+      ],
+      "health": 3500,
+      "bridge": true,
+      "autoTarget": false,
+      "description": "A concrete deck on steel plate girders and concrete piers. Anything can cross it; destroy it (force-fire) and whatever is on it goes into the river."
+    },
+    {
+      "id": "neutral_bridge_pontoon",
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Pontoon Bridge",
+      "model": "bridge_pontoon",
+      "footprint": [
+        1,
+        1
+      ],
+      "health": 1200,
+      "bridge": true,
+      "autoTarget": false,
+      "description": "Planks on boats moored side by side across the river: the engineers' bridge, laid in a night. Anything can cross it; it goes down quickly under fire."
+    },
+    {
+      "id": "neutral_bridge_bailey",
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Bailey Bridge",
+      "model": "bridge_bailey",
+      "footprint": [
+        1,
+        1
+      ],
+      "health": 2400,
+      "bridge": true,
+      "autoTarget": false,
+      "description": "Steel panel trusses bolted together on timber cribs: the engineers' bridge that takes a tank. Anything can cross it."
+    },
+    {
+      "id": "neutral_viaduct",
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Stone Viaduct",
+      "model": "viaduct",
+      "footprint": [
+        1,
+        1
+      ],
+      "health": 5000,
+      "bridge": true,
+      "autoTarget": false,
+      "bridgeLift": 48,
+      "description": "A tall bridge on stone arches, its deck high over the water. Anything can cross it."
+    },
+    {
+      "id": "neutral_viaduct_steel",
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Steel Viaduct",
+      "model": "viaduct_steel",
+      "footprint": [
+        1,
+        1
+      ],
+      "health": 4200,
+      "bridge": true,
+      "autoTarget": false,
+      "bridgeLift": 48,
+      "description": "Steel girders on tall concrete piers, high over the water. Anything can cross it."
+    },
+    {
+      "id": "neutral_camp_hut",
+      "sightHeight": 1.0,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Camp Hut",
+      "model": "camp_hut",
+      "footprint": [
+        2,
+        4
+      ],
+      "health": 700,
+      "coverAround": 25,
+      "autoTarget": false,
+      "garrison": 16,
+      "group": "Prisoner camp",
+      "description": "A long hut of boards in a prisoner camp: bunks, a stove, too many men to a room. (9.29)"
+    },
+    {
+      "id": "neutral_camp_hut_tarred",
+      "sightHeight": 1.0,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Camp Hut (tarred)",
+      "model": "camp_hut_tarred",
+      "footprint": [
+        2,
+        4
+      ],
+      "health": 700,
+      "coverAround": 25,
+      "autoTarget": false,
+      "garrison": 16,
+      "group": "Prisoner camp",
+      "description": "A prisoner camp's hut, its boards tarred black against the weather. (9.29)"
+    },
+    {
+      "id": "neutral_camp_tower",
+      "sightHeight": 2.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Guard Tower",
+      "model": "camp_tower",
+      "footprint": [
+        1,
+        1
+      ],
+      "health": 400,
+      "coverAround": 25,
+      "autoTarget": false,
+      "garrison": 3,
+      "group": "Prisoner camp",
+      "description": "A guard tower on stilts with a searchlight, over the camp's wire: men in it see far and shoot down over walls. (9.29)"
+    },
+    {
+      "id": "neutral_camp_gate",
+      "sightHeight": 1.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Camp Gate",
+      "model": "camp_gate",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 900,
+      "coverAround": 25,
+      "autoTarget": false,
+      "garrison": 4,
+      "group": "Prisoner camp",
+      "description": "The camp's gate between two log towers, a sign over it and the guardhouse beside. (9.29)"
+    },
+    {
+      "id": "neutral_camp_cookhouse",
+      "sightHeight": 1.0,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Cookhouse",
+      "model": "camp_cookhouse",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 800,
+      "coverAround": 25,
+      "autoTarget": false,
+      "garrison": 10,
+      "group": "Prisoner camp",
+      "description": "The camp's kitchen: brick, a tall chimney, a woodshed. (9.29)"
+    },
+    {
       "id": "gbr_yard",
       "faction": "gbr",
       "armor": "structure",

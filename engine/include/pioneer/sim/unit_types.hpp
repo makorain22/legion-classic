@@ -81,6 +81,7 @@ struct UnitTypeDef {
   int32_t buildRadius = 0;       // tiles around it where the owner may build
   uint8_t cover = 0;             // % less damage for infantry standing in it (trenches)
   bool bridge = false;           // a bridge piece: anything may cross its tile, water or not
+  int32_t bridgeLift = 0;        // 9.29: a viaduct's deck stands this many height units higher than its banks
   bool train = false;            // 9.29: a railway car: moved by its train along a railway (trains.cpp), never by orders
   uint8_t coverAround = 0;       // % less damage for infantry right next to it (sandbags)
   bool autoTarget = true;        // enemies attack it of their own accord

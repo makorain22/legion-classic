@@ -112,6 +112,7 @@ std::vector<uint8_t> encodeMap(const Map& map, const std::vector<UnitPlacement>&
     if (u.flags) uj["flags"] = u.flags;
     if (u.stance) uj["stance"] = u.stance;
     if (u.rotated) uj["rotated"] = true;
+    if (u.colour) uj["colour"] = u.colour;
     us.push_back(std::move(uj));
   }
   auto& ps = j["players"] = nlohmann::json::array();
@@ -293,6 +294,7 @@ bool decodeMap(const std::vector<uint8_t>& bytes, MapFile& out, std::string& err
       u.flags = uj.value("flags", uint8_t{0});
       u.stance = uj.value("stance", uint8_t{0});
       u.rotated = uj.value("rotated", false);
+      u.colour = static_cast<uint8_t>(std::clamp(uj.value("colour", 0), 0, 255));
       out.units.push_back(std::move(u));
     }
     out.players.clear();

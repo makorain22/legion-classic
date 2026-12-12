@@ -509,7 +509,7 @@ void GameScene::replaceWorld(MapFile&& file, bool keepCamera) {
         PNR_WARN("Map uses unknown unit type '%s' - skipped", u.type.c_str());
         continue;
       }
-      if (!u.name.empty() || u.flags || u.stance) {
+      if (!u.name.empty() || u.flags || u.stance || u.colour) {
         Command tag;
         tag.type = CommandType::TagUnits;
         tag.player = NEUTRAL_OWNER;
@@ -519,6 +519,7 @@ void GameScene::replaceWorld(MapFile&& file, bool keepCamera) {
         tag.count = 0xFF;
         tag.amount = u.flags;
         tag.radius = u.stance ? u.stance + 1 : 0;
+        tag.unitType = u.colour ? static_cast<uint16_t>(u.colour + 1) : 0;  // 9.29: a building's colour wash
         tags.push_back(std::move(tag));
       }
       c.spawns.push_back({static_cast<uint16_t>(t), u.owner, {u.x, u.y}, static_cast<Angle>(u.facing | (u.rotated ? kExactYaw : 0)), u.health});
@@ -660,6 +661,7 @@ std::vector<UnitPlacement> GameScene::exportUnits() {
       pl.facing = st->yaw;
       pl.rotated = true;
     }
+    if (const CStructure* st = reg.pool<CStructure>().tryGet(e)) pl.colour = st->colour;  // 9.29
     out.push_back(std::move(pl));
   }
   return out;
@@ -1170,11 +1172,13 @@ void GameScene::refreshBridges() {
       std::vector<Vec2i> comp, stack{{x, y}};
       seen[static_cast<size_t>(y) * map_.width() + x] = 1;
       float level = static_cast<float>(map_.waterLevel());
+      int32_t lift = 0;  // 9.29: a viaduct stands higher than its banks
       while (!stack.empty()) {
         const Vec2i t = stack.back();
         stack.pop_back();
         comp.push_back(t);
         level = std::max(level, map_.heightAt(t.x * 256.0f + 128, t.y * 256.0f + 128));
+        lift = std::max(lift, types_.get(reg.get<CUnit>(sim_->structureAt(t.x, t.y)).type).bridgeLift);
         for (const Vec2i d : {Vec2i{1, 0}, Vec2i{-1, 0}, Vec2i{0, 1}, Vec2i{0, -1}}) {
           const int nx = t.x + d.x, ny = t.y + d.y;
           if (!map_.inBounds(nx, ny) || seen[static_cast<size_t>(ny) * map_.width() + nx] || !isBridge(nx, ny)) continue;
@@ -1187,6 +1191,7 @@ void GameScene::refreshBridges() {
       int x0 = comp[0].x, x1 = x0, y0 = comp[0].y, y1 = y0;
       for (const Vec2i& t : comp) x0 = std::min(x0, t.x), x1 = std::max(x1, t.x), y0 = std::min(y0, t.y), y1 = std::max(y1, t.y);
       const uint8_t axis = x1 - x0 >= y1 - y0 ? 1 : 2;
+      level += static_cast<float>(lift);
       for (const Vec2i& t : comp) {
         bridgeLevel_[static_cast<size_t>(t.y) * map_.width() + t.x] = std::max(level, 1.0f);
         bridgeAxis_[static_cast<size_t>(t.y) * map_.width() + t.x] = axis;
@@ -2877,7 +2882,7 @@ void GameScene::drawUnits(const RectF& view) {
       const float level = ti < bridgeLevel_.size() && bridgeLevel_[ti] > 0 ? bridgeLevel_[ti] : static_cast<float>(map_.waterLevel());
       ulx = static_cast<float>(p.x);
       uly = static_cast<float>(p.y);
-      uh = level - kBridgePierDepth * kUnitsPerFineVoxel;
+      uh = level - kBridgePierDepth * kUnitsPerFineVoxel - static_cast<float>(def.bridgeLift);  // (a viaduct's piers are longer)
     } else if (def.isStructure()) {
       uh = map_.heightAt(ulx, uly);
     }
@@ -2962,6 +2967,13 @@ void GameScene::drawUnits(const RectF& view) {
       } else if (const int state = sim_->damageState(reg.handle(e)); state > 0 && threeD && art.states[static_cast<size_t>(state - 1)] >= 0) {
         bodyFrame = art.states[static_cast<size_t>(state - 1)];  // 9.29: damaged, then badly damaged
       }
+      // 9.29: a civilian building's colour wash.
+      if (def.faction == "neutral" && !bridge)
+        if (const CStructure* cs = reg.pool<CStructure>().tryGet(e)) {
+          const uint32_t w = colourWash(cs->colour, cs->tx, cs->ty);
+          auto ch = [&](int sh) { return static_cast<uint32_t>(((tint >> sh) & 0xFF) * ((w >> sh) & 0xFF) / 255) << sh; };
+          tint = ch(0) | ch(8) | ch(16) | (tint & 0xFF000000u);
+        }
       // The classic view has no knocked-about sprites: the building darkens instead.
       if (!threeD)
         if (const int state = sim_->damageState(reg.handle(e)); state > 0) {

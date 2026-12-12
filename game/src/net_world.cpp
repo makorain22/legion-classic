@@ -149,7 +149,7 @@ bool NetWorld::loadMapFile(const MapFile& file, std::string& error) {
   sim_->queue(spawns);
   for (size_t i = 0; i < file_.units.size(); ++i) {
     const UnitPlacement& u = file_.units[i];
-    if (u.name.empty() && !u.flags && !u.stance) continue;
+    if (u.name.empty() && !u.flags && !u.stance && !u.colour) continue;
     Command c;
     c.type = CommandType::TagUnits;
     c.player = NEUTRAL_OWNER;
@@ -159,6 +159,7 @@ bool NetWorld::loadMapFile(const MapFile& file, std::string& error) {
     c.count = 0xFF;
     c.amount = u.flags;
     c.radius = u.stance ? u.stance + 1 : 0;
+    c.unitType = u.colour ? static_cast<uint16_t>(u.colour + 1) : 0;
     sim_->queue(c);
   }
   for (uint8_t i = 0; i < file_.players.size() && i < MAX_PLAYERS; ++i) {

@@ -31,6 +31,8 @@ struct UnitPlacement {
   // 9.28: a building turned to any angle: `facing` is its exact turn and (x, y) its centre (else structures stand
   // square to the grid). Placements pass it on as facing | kExactYaw.
   bool rotated = false;
+  // 9.29: a civilian building's colour wash (CStructure::colour): 0 picked from its place, 1 as built, 2.. a wash.
+  uint8_t colour = 0;
 };
 
 // One side in a scenario. Up to 8; `active` sides appear in the game.
