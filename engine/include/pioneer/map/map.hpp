@@ -39,6 +39,14 @@ enum class PropKind : uint8_t {
   SnowPine, DeadTree, Palm, Scrub, JungleTree, Debris, SandRock,
   Stump, Logs, Haystack, Crates, Fence,
   Undergrowth,  // 9.18: ferns, bamboo and creepers under the jungle canopy - it hides men like a wood
+  // 9.28: the town set - street furniture, yards, farms, churchyards, parks and orchards.
+  StreetLamp, Bench, Fountain, Statue, MarketStall, Signpost, TelegraphPole, PostBox, AdColumn, Kiosk,
+  FlowerBed, HandPump, Barrels, Sacks, HandCart, Bicycle, CafeTable, Parasol, LaundryLine, Beehive,
+  Kennel, Wheelbarrow, ChickenCoop, Outhouse, Tractor, Plough, Harrow, HayWagon, Thresher, HayBales,
+  MilkChurns, Trough, Scarecrow, FieldGate, WoodFence, StoneWall, Hedge, PicketFence, Railing, Gravestone,
+  GraveCross, Tomb, Wayside, Goalposts, Swing, Flagpole, AppleTree, Poplar, Willow, Cypress,
+  OliveTree, VineRow, RoseBush, PetrolPump, OilDrums, CoalHeap, TimberStack, BrickStack, WellSweep, TownSign,
+  Bollard, Haycock, VegPatch, FarmCart,
   Count
 };
 const char* propKindName(PropKind k);
@@ -49,6 +57,33 @@ struct Prop {
   PropKind kind = PropKind::Tree;
   uint8_t variant = 0;
   int32_t x = 0, y = 0;
+  // 9.28: which way it is turned (an Angle, 0..4095), or -1 for the variant's own turn. Fences, walls and hedges
+  // run along their edge, benches face the street, a tractor stands as it was left.
+  int16_t yaw = -1;
+};
+// Trees, as the woods count them: a tile with one and at least three treed tiles round it is woodland.
+bool propIsTree(PropKind k);
+
+// 9.28: the ground's own markings, drawn over the ground layers: streets paved with asphalt or cobbles, flagstone
+// pavements and their kerbs, dirt tracks, yards, ploughed and sown fields, lawns and pitches, gardens. Shapes, not
+// tiles, so a street can run at any angle and curve. Only the look: movement still reads the ground layers (the
+// generator paints Layer::Road under streets as before). Kinds are stored by number in map files: new kinds go at
+// the end.
+enum class MarkKind : uint8_t {
+  Asphalt = 0, Cobbles, Flagstones, Kerb,  // paved (crisp edges)
+  Dirt, Gravel, Trodden, Ruts,             // worn ground
+  Ploughed, Crop, Mown,                    // fields and lawns (turned by `dir`)
+  Chalk, Garden, Stubble, Pasture,         // lines on pitches, vegetable plots, harvested fields, rough grazing
+  Count
+};
+const char* markKindId(MarkKind k);
+struct GroundMark {
+  MarkKind kind = MarkKind::Asphalt;
+  bool area = false;      // a closed outline (else a line of `halfWidth` either side)
+  float halfWidth = 0.5f; // tiles, for lines
+  uint8_t dir = 0;        // the furrows' or rows' direction (0..255 = half a turn), for fields and gardens
+  bool wear = false;      // ground worn by a battle's bases (made by the game as it goes; never saved with the map)
+  std::vector<Vec2f> pts; // tiles
 };
 
 // Derived per-tile data, refreshed whenever the terrain changes.
@@ -251,15 +286,31 @@ class Map {
                          // 12 railway station, 13 farmhouse, 14 school, then the variants
                          // in lotBuildingId; 30..34 row houses (one tile, built wall to wall);
                          // kBridgeLot / kWoodBridgeLot are bridge pieces
+    // 9.28: a building turned to its street: `yaw` (an Angle) and its exact centre in leptons. -1: on the grid.
+    int16_t yaw = -1;
+    int32_t x = 0, y = 0;
   };
   static constexpr uint8_t kRowLot = 30, kRowLots = 5;  // plaster, brick, half-timbered, mud brick, tall mud brick
   static constexpr uint8_t kBridgeLot = 40, kWoodBridgeLot = 41;
+  // 9.28: the town set, from kTownLot on: lot kind kTownLot + i is townPiece(i).
+  static constexpr uint8_t kTownLot = 50;
   // The neutral building type a lot of this kind becomes ("neutral_cottage"...).
   static const char* lotBuildingId(uint8_t kind);
   // Its footprint in tiles; the lot's tile is the footprint's middle (an even
   // side has it on the corner of that tile, as for any building).
   static Vec2i lotFootprint(uint8_t kind);
   std::vector<Lot> lots;
+
+  // 9.28: the tiles a building turned by `yaw` covers: the tiles whose middles lie inside its footprint
+  // (footW along its own x, footH along its own y) round `centre` (leptons), with `grow` leptons to spare on every
+  // side. Integer maths only (the simulation lays buildings out with it). `bbox` gets the tile rectangle round them.
+  static void rotatedFootprint(Vec2i centre, int footW, int footH, uint16_t yaw, std::vector<Vec2i>& tiles,
+                               TileRect* bbox = nullptr, int grow = 0);
+
+  // 9.28: the ground's markings (streets, pavements, fields...), drawn in this order. Saved with the map.
+  std::vector<GroundMark> marks;
+  // Bumped whenever `marks` changes, so the renderer draws them again.
+  uint32_t marksRevision = 0;
 
  private:
   int width_ = 0, height_ = 0;

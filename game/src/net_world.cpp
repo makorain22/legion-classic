@@ -144,7 +144,7 @@ bool NetWorld::loadMapFile(const MapFile& file, std::string& error) {
       error = "unknown unit " + u.type;
       return false;
     }
-    spawns.spawns.push_back({static_cast<uint16_t>(t), u.owner, {u.x, u.y}, u.facing, u.health});
+    spawns.spawns.push_back({static_cast<uint16_t>(t), u.owner, {u.x, u.y}, static_cast<Angle>(u.facing | (u.rotated ? kExactYaw : 0)), u.health});
   }
   sim_->queue(spawns);
   for (size_t i = 0; i < file_.units.size(); ++i) {

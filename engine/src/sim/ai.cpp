@@ -562,7 +562,7 @@ bool SkirmishAi::placeNear(Simulation& sim, uint8_t p, int type, Vec2i want, int
       for (int ox = -r; ox <= r; ++ox) {
         if (std::max(std::abs(ox), std::abs(oy)) != r) continue;
         const Vec2i o{cx + ox - d.footW / 2, cy + oy - d.footH / 2};
-        if (!sim.canPlace(type, o) || !sim.inBuildRange(p, type, o)) continue;
+        if (!sim.canPlace(type, o) || sim.blocksRoad(type, o) || !sim.inBuildRange(p, type, o)) continue;
         bool clear = true;
         for (int y = o.y - 1; y <= o.y + d.footH && clear; ++y)
           for (int x = o.x - 1; x <= o.x + d.footW && clear; ++x) {

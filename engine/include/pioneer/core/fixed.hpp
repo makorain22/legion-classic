@@ -29,6 +29,9 @@ constexpr int32_t FACINGS = 16;
 constexpr int32_t ANGLE_PER_FACING = ANGLE_FULL / FACINGS;  // 256
 
 inline constexpr Angle wrapAngle(int32_t a) { return static_cast<Angle>(a & ANGLE_MASK); }
+// A structure placed with this bit in its facing stands at that exact turn (9.28: a building along its street),
+// not at one of the 16 facings.
+constexpr uint16_t kExactYaw = 0x8000;
 
 // Nearest of the 16 facings (0..15) for an angle.
 inline constexpr int32_t facingOf(Angle a) {

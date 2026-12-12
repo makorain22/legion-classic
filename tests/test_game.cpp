@@ -382,7 +382,9 @@ TEST_CASE("computer players build up, train an army and attack") {
   };
   const int startStructures = structures(0);
   bool attacked = false;
-  for (int i = 0; i < 15 * 60 * 12 && !attacked; ++i) {  // up to 12 minutes
+  // (Since 9.28 a logistics point often lies between the bases: an office there can fall before the first wave
+  // goes, so the battle runs until both have happened.)
+  for (int i = 0; i < 15 * 60 * 12 && !(attacked && sim.ai().player(0).waves > 0); ++i) {  // up to 12 minutes
     sim.tick();
     for (const SimEvent& ev : sim.events())
       if (ev.type == EventType::UnitDied && sim.types().get(ev.unitType).isStructure()) attacked = true;

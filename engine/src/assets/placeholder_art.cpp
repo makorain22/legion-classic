@@ -2,6 +2,7 @@
 #include "pioneer/assets/placeholder_art.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <cmath>
 #include <filesystem>
 #include <atomic>
@@ -11,6 +12,7 @@
 #include <nlohmann/json.hpp>
 
 #include "art_common.hpp"
+#include "town_models.hpp"
 #include "pioneer/assets/voxel.hpp"
 #include "pioneer/core/log.hpp"
 #include "pioneer/core/rng.hpp"
@@ -734,7 +736,7 @@ VoxelModel makeStoneBridgePiece(const FactionLook&) { return makeBridgeSpan(5, f
 VoxelModel makeWoodBridgePiece(const FactionLook&) { return makeBridgeSpan(5, true); }
 
 // Bakes a structure: one view for the body, and 16 facings of its turret if any.
-void addStructure(AtlasBuilder& ab, SpriteCatalog& cat, const std::string& name, VoxelModel (*make)(const FactionLook&),
+void addStructure(AtlasBuilder& ab, SpriteCatalog& cat, const std::string& name, const std::function<VoxelModel(const FactionLook&)>& make,
                   VoxelModel (*turret)(const FactionLook&) = nullptr, float voxelTiles = kStructureVoxel) {
   // An art pack's German building that has no British version stands in for
   // the British too (artFor falls back to "@ger", winter and desert included),
@@ -1216,6 +1218,8 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
       }
     }
   }
+  // The town set (9.28): every civilian building of every region (baked in the first look only, like the others).
+  for (const TownModel& t : townModels()) addStructure(ab, cat, t.name, [&t](const FactionLook&) { return t.make(); });
   addStructure(ab, cat, "bridge", &makeStoneBridgePiece, nullptr, kFineStructureVoxel);
   addStructure(ab, cat, "bridge_wood", &makeWoodBridgePiece, nullptr, kFineStructureVoxel);
   addEconomyDecals(ab, cat);
@@ -1236,7 +1240,7 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
     int variants;
     float scale = 1.0f;  // 9.19: trees 40 % taller, nearer a tile of five metres (an oak 9 m, a jungle tree 13 m)
   };
-  for (const PropSpec& p : {PropSpec{PropKind::Tree, &makeTree, 5, 1.4f}, PropSpec{PropKind::Pine, &makePine, 3, 1.4f},
+  std::vector<PropSpec> propSpecs = {PropSpec{PropKind::Tree, &makeTree, 5, 1.4f}, PropSpec{PropKind::Pine, &makePine, 3, 1.4f},
                             PropSpec{PropKind::Bush, &makeBush, 4}, PropSpec{PropKind::Rock, &makeRock, 3},
                             PropSpec{PropKind::SnowPine, &makeSnowPine, 4, 1.4f}, PropSpec{PropKind::DeadTree, &makeDeadTree, 4, 1.4f},
                             PropSpec{PropKind::Palm, &makePalm, 4, 1.4f}, PropSpec{PropKind::Scrub, &makeScrub, 4},
@@ -1244,7 +1248,9 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
                             PropSpec{PropKind::SandRock, &makeSandRock, 3}, PropSpec{PropKind::Stump, &makeStump, 3},
                             PropSpec{PropKind::Logs, &makeLogs, 3}, PropSpec{PropKind::Haystack, &makeHaystack, 3},
                             PropSpec{PropKind::Crates, &makeCrates, 4}, PropSpec{PropKind::Fence, &makeFence, 3},
-                            PropSpec{PropKind::Undergrowth, &makeUndergrowth, 4}}) {
+                            PropSpec{PropKind::Undergrowth, &makeUndergrowth, 4}};
+  for (const TownProp& t : townProps()) propSpecs.push_back({t.kind, t.make, t.variants, t.scale});
+  for (const PropSpec& p : propSpecs) {
     for (int v = 0; v < p.variants; ++v) {
       const VoxelModel m = p.make(v);
       BakeOptions o;
@@ -1275,7 +1281,9 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
 
   for (int size : {1024, 2048, 4096, 8192}) {
     if (ab.build(size, cat.atlas, cat.frames)) {
-      PNR_INFO("Placeholder art: %zu sprites packed into a %dx%d atlas", ab.count(), size, size);
+      long long area = 0;
+      for (size_t i = 0; i < ab.count(); ++i) area += static_cast<long long>(ab.image(static_cast<int>(i)).w + 1) * (ab.image(static_cast<int>(i)).h + 1);
+      PNR_INFO("Placeholder art: %zu sprites (%.1f Mpx) packed into a %dx%d atlas", ab.count(), area / 1e6, size, size);
       return true;
     }
   }

@@ -48,7 +48,23 @@ enum : uint8_t {
   COVER_A = 94, COVER_B = 95, MARK_YELLOW = 96, FOLIAGE = 97,
   // Field camps (9.20): each army's tent canvas.
   TENT = 98, TENT_DARK = 99,
+  // The town set (9.28, town_models.cpp): plasters, bricks, stone, roofs, shutters and awnings, signs, flowers,
+  // gardens, farm machines, graves, trees of the south and the orchards.
+  PL_CREAM = 100, PL_CREAM_D, PL_OCHRE, PL_OCHRE_D, PL_PINK, PL_PINK_D, PL_BLUE, PL_BLUE_D, PL_GREY, PL_GREY_D,
+  PL_GREEN, PL_GREEN_D, WHITEWASH, WHITEWASH_D, BRICK_YELLOW, BRICK_YELLOW_D, BRICK_RED, BRICK_RED_D,
+  STONE, STONE_D, STONE_L, SLATE, SLATE_D, TILE_BROWN, TILE_BROWN_D, COPPER, COPPER_D, THATCH, THATCH_D,
+  TIN, TIN_D, TIMBER_RED, TIMBER_RED_D, LOG, LOG_D,
+  SHUTTER_GREEN, SHUTTER_BLUE, SHUTTER_RED, SHUTTER_BROWN,
+  AWNING_RED, AWNING_GREEN, AWNING_BLUE, AWNING_YELLOW, AWNING_WHITE,
+  SIGN_BOARD, SIGN_GOLD, GLASS_SHOP,
+  FLOWER_RED, FLOWER_YELLOW, FLOWER_WHITE, FLOWER_PURPLE,
+  GRASS_MOWN, GRASS_DARK, SOIL, SOIL_D,
+  PAINT_RED, PAINT_GREEN, PAINT_BLUE, PAINT_YELLOW,
+  IRON, IRON_L, GRAVE, GRAVE_D, WHEAT, WHEAT_D, APPLE, WATER_BLUE, BAMBOO, BAMBOO_D, NIPA, TERRACOTTA,
+  BRONZE, BRONZE_D, CHALK, POPLAR, OLIVE, CYPRESS,
+  kTownColourEnd
 };
+static_assert(kTownColourEnd <= 255, "palette entries run out at 255");
 
 // How each army looks (colours, kit, families of designs) comes from the
 // "look" of factions.json (pioneer/assets/faction_look.hpp). The looks of the

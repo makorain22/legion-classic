@@ -469,6 +469,21 @@ class GameScene final : public pioneer::Scene {
   void updateCursor();
   void spawnAt(const std::string& typeId, uint8_t player, pioneer::Vec2i at, int count);
   pioneer::Vec2i findLand(pioneer::Vec2i near) const;
+  // 9.28: where a starting base goes near `near`: open, dry ground clear of every road, beside one if it can be.
+  pioneer::Vec2i findBaseSite(pioneer::Vec2i near) const;
+  // 9.28: bases wear the ground round them as the battle goes on: trampled earth (or snow) round each building,
+  // footpaths between them, tyre tracks from the workshops (ground marks, redrawn every few seconds).
+  void updateGroundWear();
+  struct WearSpot {
+    pioneer::Vec2f at;
+    float radius = 1, grown = 0;  // tiles; how far worn (0..1)
+    uint8_t owner = 0;
+    bool wheels = false;           // vehicles come and go: tyre tracks
+    bool alive = true;
+  };
+  std::vector<WearSpot> wear_;
+  uint32_t wearTick_ = 0;
+  uint64_t wearHash_ = 0;
   void setupStartingArmies();
   void buildBase(uint8_t player, pioneer::Vec2i centre);
   void runEconomyDemo();

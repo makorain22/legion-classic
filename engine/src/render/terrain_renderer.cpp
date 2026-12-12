@@ -105,7 +105,35 @@ uniform vec3 uTint;
 uniform float uSat;
 uniform float uWet;   // rain on the ground (0..1)
 uniform float uSnow;  // snow on the ground (0..1)
+// 9.28: the ground's markings (streets, pavements, yards, fields), four images over the map.
+uniform sampler2D uMark0;  // asphalt, cobbles, flagstones, kerb
+uniform sampler2D uMark1;  // dirt, gravel, trodden, ruts
+uniform sampler2D uMark2;  // ploughed, crop, mown, direction
+uniform sampler2D uMark3;  // chalk, garden, stubble, pasture
+uniform float uMarksOn;
+uniform float uWinter;     // the biome lies under snow: fields and streets show through it
+uniform vec3 uCrop;        // the colour of the standing crop in this biome
 out vec4 fragColor;
+float mh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// Cobbles: rows of rounded setts, each its own shade, dark joints between.
+vec3 cobbleCol(vec2 t) {
+  vec2 g = t * vec2(6.0, 8.0);
+  g.x += mod(floor(g.y), 2.0) * 0.5;
+  vec2 f = fract(g) - 0.5;
+  float r = mh(floor(g));
+  float e = max(abs(f.x) * 1.05, abs(f.y));
+  float stone = 1.0 - smoothstep(0.33, 0.47, e);
+  vec3 c = mix(vec3(0.40, 0.38, 0.35), vec3(0.57, 0.54, 0.49), r) * (0.92 + 0.25 * (0.5 - length(f)));
+  return mix(vec3(0.22, 0.21, 0.20), c, stone);
+}
+// Flagstones: big square slabs with thin joints.
+vec3 flagCol(vec2 t) {
+  vec2 g = t * 3.0;
+  g.x += mod(floor(g.y), 2.0) * 0.5;
+  vec2 f = fract(g);
+  float j = smoothstep(0.02, 0.06, f.x) * smoothstep(0.02, 0.06, f.y);
+  return mix(vec3(0.34, 0.33, 0.31), vec3(0.60, 0.58, 0.54) * (0.9 + 0.18 * mh(floor(g))), j);
+}
 // Fog of war: unexplored ground is black, explored ground out of sight is
 // darkened and drained of colour, visible ground is untouched.
 vec3 applyFog(vec3 col, float v) {
@@ -156,6 +184,53 @@ void main() {
   // Patches drift between greener and browner, like trampled, uneven fields.
   col = mix(col, col * vec3(1.06, 1.01, 0.86), clamp((hue - 0.55) * 2.0, 0.0, 1.0) * 0.5);
   col = mix(col, col * vec3(0.90, 1.05, 0.92), clamp((0.45 - hue) * 2.0, 0.0, 1.0) * 0.5);
+
+  if (uMarksOn > 0.5) {
+    vec4 m0 = texture(uMark0, suv), m1 = texture(uMark1, suv), m2 = texture(uMark2, suv), m3 = texture(uMark3, suv);
+    vec3 snowy = vec3(0.80, 0.82, 0.86) * (0.92 + 0.12 * tone);
+    // Fields, lawns and gardens, the furrows and rows along their direction.
+    float fw = m2.r + m2.g + m2.b + m3.g + m3.b + m3.a;
+    if (fw > 0.004) {
+      float th = m2.a * 3.14159;
+      float across = dot(vTile, vec2(-sin(th), cos(th)));
+      float furrow = 0.5 + 0.5 * sin(across * 6.2832 * 4.0);
+      vec3 soil = texture(uLayers, vec3(uv, 2.0)).rgb;
+      vec3 grass = texture(uLayers, vec3(uv, 0.0)).rgb;
+      vec3 ploughed = soil * mix(0.62, 1.05, furrow);
+      vec3 crop = uCrop * (0.80 + 0.22 * (0.5 + 0.5 * sin(across * 6.2832 * 5.0))) * (0.9 + 0.2 * tone2);
+      vec3 mown = grass * (1.10 + 0.08 * step(0.5, fract(across * 0.5)));
+      vec3 garden = mix(soil * 0.8, vec3(0.28, 0.40, 0.18), step(0.55, fract(across * 3.0)));
+      vec3 stubble = vec3(0.66, 0.58, 0.38) * (0.86 + 0.18 * furrow);
+      vec3 pasture = grass * (0.82 + 0.2 * tone2);
+      vec3 fc = (ploughed * m2.r + crop * m2.g + mown * m2.b + garden * m3.g + stubble * m3.b + pasture * m3.a) / fw;
+      if (uWinter > 0.5) fc = mix(fc, snowy * (0.86 + 0.14 * furrow), 0.72);
+      col = mix(col, fc, min(fw, 1.0));
+    }
+    // Worn ground: tracks, yards, trampled earth, wheel ruts.
+    // Trodden ground comes and goes in patches at its edges (and thins out in the middle of a big yard).
+    float patch = tone2 + (texture(uMacro, vTile / 3.1 + vec2(0.13, 0.71)).r - 0.5) * 0.5;
+    m1.b *= smoothstep(0.05, 0.75, m1.b * 0.9 + (patch - 0.5) * 0.7) * (0.78 + 0.22 * tone);
+    float ww = m1.r + m1.g + m1.b + m1.a;
+    if (ww > 0.004) {
+      vec3 dirt = texture(uLayers, vec3(uv, 2.0)).rgb * 0.92;
+      vec3 gravel = mix(texture(uLayers, vec3(uv, 4.0)).rgb, texture(uLayers, vec3(uv, 5.0)).rgb, 0.5) * (1.02 + 0.1 * mh(floor(vTile * 12.0)));
+      vec3 mud = texture(uLayers, vec3(uv, 3.0)).rgb;
+      if (uWinter > 0.5) mud = mix(mud, snowy * 0.82, 0.30 + 0.25 * patch);  // slush: trampled snow and mud
+      vec3 ruts = mud * 0.66;
+      vec3 wc = (dirt * m1.r + gravel * m1.g + mud * m1.b + ruts * m1.a) / ww;
+      col = mix(col, wc, min(ww, 1.0));
+    }
+    // Paving.
+    float pw = m0.r + m0.g + m0.b + m0.a;
+    if (pw > 0.004) {
+      vec3 asphalt = vec3(0.29, 0.29, 0.30) * (0.86 + 0.22 * tone2) * (0.95 + 0.1 * mh(floor(vTile * 20.0)));
+      vec3 kerb = vec3(0.66, 0.64, 0.60);
+      vec3 pc = (asphalt * m0.r + cobbleCol(vTile) * m0.g + flagCol(vTile) * m0.b + kerb * m0.a) / pw;
+      if (uWinter > 0.5) pc = mix(pc, snowy * 0.9, 0.38 * (0.6 + 0.8 * tone2));
+      col = mix(col, pc, min(pw, 1.0));
+    }
+    col = mix(col, vec3(0.86, 0.86, 0.82), m3.r);  // chalk lines
+  }
 
   // The weather on the ground: snow settles where it is flat enough (in
   // ragged patches at the edge), rain darkens everything. Then the biome's
@@ -477,7 +552,50 @@ void TerrainRenderer::setMap(const Map& map) {
   fogRevision_ = UINT32_MAX;
   fogOn_ = false;
   fogAnimating_ = false;
+  marksRevision_ = UINT32_MAX;  // drawn on the next update
   update();
+}
+
+void TerrainRenderer::markMarksDirty(int tx0, int ty0, int tx1, int ty1) {
+  if (marksDirty_[0] > marksDirty_[2]) {
+    marksDirty_[0] = tx0, marksDirty_[1] = ty0, marksDirty_[2] = tx1, marksDirty_[3] = ty1;
+  } else {
+    marksDirty_[0] = std::min(marksDirty_[0], tx0), marksDirty_[1] = std::min(marksDirty_[1], ty0);
+    marksDirty_[2] = std::max(marksDirty_[2], tx1), marksDirty_[3] = std::max(marksDirty_[3], ty1);
+  }
+}
+
+void TerrainRenderer::uploadMarks(int tx0, int ty0, int tx1, int ty1) {
+  tx0 = std::max(0, tx0), ty0 = std::max(0, ty0);
+  tx1 = std::min(map_->width() - 1, tx1), ty1 = std::min(map_->height() - 1, ty1);
+  if (tx0 > tx1 || ty0 > ty1) return;
+  for (int k = 0; k < 4; ++k) {
+    const MarkRaster::Image& im = marks_.img[k];
+    const int x0 = tx0 * im.ppt, y0 = ty0 * im.ppt, w = (tx1 - tx0 + 1) * im.ppt, h = (ty1 - ty0 + 1) * im.ppt;
+    if (x0 == 0 && y0 == 0 && w == im.w && h == im.h) {
+      markTex_[k].update(0, 0, w, h, im.rgba.data());
+      continue;
+    }
+    std::vector<uint8_t> part(static_cast<size_t>(w) * h * 4);
+    for (int y = 0; y < h; ++y)
+      std::copy_n(im.rgba.begin() + (static_cast<size_t>(y0 + y) * im.w + x0) * 4, static_cast<size_t>(w) * 4, part.begin() + static_cast<size_t>(y) * w * 4);
+    markTex_[k].update(x0, y0, w, h, part.data());
+  }
+}
+
+void TerrainRenderer::bindMarks(const gl::Shader& sh) const {
+  for (int k = 0; k < 4; ++k) markTex_[k].bind(8 + k);
+  glUniform1i(sh.uniform("uMark0"), 8);
+  glUniform1i(sh.uniform("uMark1"), 9);
+  glUniform1i(sh.uniform("uMark2"), 10);
+  glUniform1i(sh.uniform("uMark3"), 11);
+  glUniform1f(sh.uniform("uMarksOn"), marksAny_ ? 1.0f : 0.0f);
+  const Biome b = map_ ? map_->biome : Biome::Temperate;
+  glUniform1f(sh.uniform("uWinter"), b == Biome::Winter ? 1.0f : 0.0f);
+  static const float kCrop[5][3] = {{0.70f, 0.60f, 0.32f}, {0.62f, 0.58f, 0.44f}, {0.70f, 0.62f, 0.38f},
+                                    {0.40f, 0.50f, 0.22f}, {0.62f, 0.56f, 0.34f}};
+  const float* c = kCrop[static_cast<int>(b) % 5];
+  glUniform3f(sh.uniform("uCrop"), c[0], c[1], c[2]);
 }
 
 void TerrainRenderer::setFog(const std::vector<uint8_t>* grid, uint32_t revision) {
@@ -570,6 +688,24 @@ void TerrainRenderer::uploadSplat(int sx0, int sy0, int sx1, int sy1) {
 
 void TerrainRenderer::update() {
   if (!map_) return;
+  if (map_->marksRevision != marksRevision_) {
+    // Every mark again (a new map, or marks loaded or made).
+    marksRevision_ = map_->marksRevision;
+    marks_.allocate(map_->width(), map_->height());
+    marks_.draw(*map_);
+    for (int k = 0; k < 4; ++k) {
+      const MarkRaster::Image& im = marks_.img[k];
+      markTex_[k].allocate(im.w, im.h, {true, false, false});
+      markTex_[k].update(0, 0, im.w, im.h, im.rgba.data());
+    }
+    marksAny_ = !map_->marks.empty();
+    marksDirty_[0] = 1, marksDirty_[2] = 0;
+  } else if (marksDirty_[0] <= marksDirty_[2]) {
+    marks_.drawRegion(*map_, marksDirty_[0], marksDirty_[1], marksDirty_[2], marksDirty_[3]);
+    uploadMarks(marksDirty_[0], marksDirty_[1], marksDirty_[2], marksDirty_[3]);
+    marksAny_ = marksAny_ || !map_->marks.empty();
+    marksDirty_[0] = 1, marksDirty_[2] = 0;
+  }
   if (splatDirty_[0] <= splatDirty_[2]) {
     uploadSplat(splatDirty_[0], splatDirty_[1], splatDirty_[2], splatDirty_[3]);
     splatDirty_[0] = 1;
@@ -862,6 +998,7 @@ void TerrainRenderer::draw(const Camera& cam, float timeSeconds) {
   splat1_.bind(2);
   macro_.bind(3);
   fog_.bind(4);
+  bindMarks(terrainShader_);
   for (const auto& c : chunks_) {
     if (!c->bounds.intersects(view)) continue;
     glBindVertexArray(c->vao);
@@ -960,6 +1097,7 @@ void TerrainRenderer::draw3D(const Camera& cam, float timeSeconds, const ShadowM
   splat1_.bind(2);
   macro_.bind(3);
   fog_.bind(4);
+  bindMarks(terrain3D_);
   for (const auto& c : chunks_) {
     if (!chunkVisible(*c, vp)) continue;
     glBindVertexArray(c->vao);

@@ -41,6 +41,14 @@ void GameScene::addTownBuildings(MapFile& f) const {
     UnitPlacement u;
     u.type = id;
     u.owner = NEUTRAL_OWNER;
+    if (l.yaw >= 0) {  // 9.28: turned to its street, exactly where the generator put it
+      u.x = l.x;
+      u.y = l.y;
+      u.facing = static_cast<uint16_t>(l.yaw);
+      u.rotated = true;
+      f.units.push_back(u);
+      continue;
+    }
     // Footprint centre: odd sizes sit on the tile centre, even ones on its corner.
     u.x = l.tx * LEPTONS_PER_TILE + (d.footW % 2 ? LEPTONS_PER_TILE / 2 : 0);
     u.y = l.ty * LEPTONS_PER_TILE + (d.footH % 2 ? LEPTONS_PER_TILE / 2 : 0);
@@ -224,7 +232,7 @@ void GameScene::startSkirmish(const SkirmishSetup& s) {
   for (uint8_t i = 0; i < 4; ++i) {
     if (!players_[i].active) continue;
     const Vec2i spot{starts[i].x * T, starts[i].y * T};
-    const Vec2i at = findLand(spot);
+    const Vec2i at = findBaseSite(spot);  // 9.28: open ground beside a road, never across one
     buildBase(i, at);
     players_[i].startX = at.x;
     players_[i].startY = at.y;

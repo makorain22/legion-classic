@@ -543,8 +543,10 @@ void Simulation::damage(uint32_t victim, int32_t amount, Entity shooter) {
   if (vd.isStructure() && vd.sightHeight >= 64 && vd.category != UnitCategory::Fortification)
     if (const CStructure* st = reg_.pool<CStructure>().tryGet(victim))
       for (int y = st->ty; y < st->ty + st->h; ++y)
-        for (int x = st->tx; x < st->tx + st->w; ++x)
+        for (int x = st->tx; x < st->tx + st->w; ++x) {
+          if (st->turned && (!map_.inBounds(x, y) || tileStructure_[static_cast<size_t>(y) * map_.width() + x] != victim)) continue;
           if (((x + y) & 1) == 0 || (st->w == 1 && st->h == 1)) pendingRubble_.push_back({x, y});
+        }
   // A knocked-out vehicle's hulk is cover while it stands (9.22).
   if (!vd.infantry() && !vd.isStructure() && vd.locomotor != Locomotor::Amphibious && vd.radius >= 64) {
     const int tx = p.x >> LEPTON_SHIFT, ty = p.y >> LEPTON_SHIFT;

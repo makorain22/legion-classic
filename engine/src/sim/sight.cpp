@@ -40,6 +40,7 @@ void Simulation::rebuildSight() {
     if (h <= 0 || u.health <= 0) return;
     mix(static_cast<uint64_t>(st.tx) | static_cast<uint64_t>(st.ty) << 16 | static_cast<uint64_t>(st.w) << 32 |
         static_cast<uint64_t>(st.h) << 40 | static_cast<uint64_t>(h) << 48);
+    mix(static_cast<uint64_t>(st.yaw) | static_cast<uint64_t>(st.turned) << 16);
   });
   for (const BattleMark& m : battleMarks_)
     if (m.cover == kWreckCover || m.cover == kRubbleCover) mix(static_cast<uint64_t>(m.tile) << 8 | m.cover);
@@ -58,18 +59,19 @@ void Simulation::rebuildSight() {
     const int32_t h = m.cover == kWreckCover ? kWreckHeight : m.cover == kRubbleCover ? kRubbleHeight : 0;
     if (h) sightHeights_[static_cast<size_t>(m.tile)] = std::max(sightHeights_[static_cast<size_t>(m.tile)], tileHeights_[static_cast<size_t>(m.tile)] + h);
   }
-  reg_.each<CStructure, CUnit>([&](uint32_t, CStructure& st, CUnit& u) {
+  reg_.each<CStructure, CUnit>([&](uint32_t se, CStructure& st, CUnit& u) {
     const int32_t h = types_.get(u.type).sightHeight;
     if (h <= 0 || u.health <= 0) return;
+    auto mine = [&](int x, int y) { return !st.turned || tileStructure_[static_cast<size_t>(y) * W + x] == se; };
     // The whole building stands as high as its roof above the lowest corner of its plot.
     int32_t base = INT32_MAX;
     for (int y = st.ty; y < st.ty + st.h; ++y)
       for (int x = st.tx; x < st.tx + st.w; ++x)
-        if (map_.inBounds(x, y)) base = std::min(base, tileHeights_[static_cast<size_t>(y) * W + x]);
+        if (map_.inBounds(x, y) && mine(x, y)) base = std::min(base, tileHeights_[static_cast<size_t>(y) * W + x]);
     if (base == INT32_MAX) return;
     for (int y = st.ty; y < st.ty + st.h; ++y)
       for (int x = st.tx; x < st.tx + st.w; ++x)
-        if (map_.inBounds(x, y)) {
+        if (map_.inBounds(x, y) && mine(x, y)) {
           int32_t& v = sightHeights_[static_cast<size_t>(y) * W + x];
           v = std::max(v, base + h);
         }

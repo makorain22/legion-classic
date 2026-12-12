@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.9.17 (Milestone 9.28: towns, bases and placement)
+
+- **Towns rebuilt from the street up.** Settlements are now laid out the way real ones grow: a main street where
+  the road runs through, side streets off it, back lanes behind. Houses face their street and follow it, whatever
+  its angle - **buildings now stand at any angle**, turned to diagonal and curving roads, not only square to the
+  map. Terraces stand wall to wall in the middle, detached houses with front gardens further out, farms on the
+  edge. Back yards and gardens have fences, hedges, washing lines, sheds, hen coops and vegetable patches.
+- **A town square** where the main roads cross (moved off the bridge when the crossing is at the river), with a
+  fountain or a statue, lamps, benches, market stalls, and the town hall and the church facing it.
+- **Places, not just houses**: a church with its graveyard and wall, a school with its playing field, a park, a
+  cemetery, allotments, a sports ground with a stand, a railway station with goods shed and signal box, a hospital
+  or orphanage in its grounds, a manor with its drive, avenue, stables and orchard, a works with its yard, a mill
+  on the river with its wheel, police station, post office, inn, cafés with tables out front, and shops: bakery,
+  butcher, chemist, barber, cobbler, garage with petrol pumps.
+- **Farmland**: ploughed fields and crops with their furrows, stubble, pasture, orchards, vineyards, olive groves
+  and plantations, behind hedges, stone walls or fences with gates; farmsteads with barns, silos, haystacks,
+  tractors, ploughs, carts and hay wagons.
+- **Roads**: cobbled or paved town streets with **pavements and kerbs**; gravel and asphalt main roads; dirt
+  tracks with wheel ruts; ditches, telegraph poles, poplars and hedgerows along the country roads; signposts and
+  wayside shrines at junctions.
+- **160 new town pieces**: 96 buildings (terraced, narrow and town houses, shops, cottages, farmhouses, public
+  buildings, churches and chapels, school, hospital, industry, farm buildings, park pavilions and ruins) and 64
+  props (lamps, benches, fountains, statues, stalls, fences, walls, hedges, gravestones, farm machinery, fruit trees,
+  poplars, cypresses and more). Every building can be held by infantry.
+- **Regional styles**: west European (plaster, brick, half-timber, slate), east European (wood, onion domes,
+  plank fences; also on the steppe), timber country in the snowy forests (log houses), the south on desert maps
+  (whitewash and mud brick, courtyard houses, souks, olive presses, no lawns) and the tropics (stilts and thatch,
+  plantations), and the city on urban maps.
+- **The ground is drawn**: cobbles, flagstones, asphalt, gravel, kerbs, chalk lines, furrowed fields, crops,
+  mown grass and gardens are painted onto the terrain, in both views.
+- **Bases beside the road.** Skirmish bases are set on open, level land next to a road, never on it, and nothing
+  can be built on a road. **The ground round a base wears** as it stands: trodden mud (slush in the snow)
+  spreading round the buildings, footpaths between them, tyre ruts to the vehicle buildings.
+- **Generator fixes**: no trees on roads; logistics compounds beside a road, never across one or at a river
+  crossing; no more river cliffs (banks are graded down to the water, and the ground levelled under a village
+  eases into the hillside instead of ending in a wall); the market town no longer goes missing when its roads
+  cross at the river.
+- The generator's town statistics switch is now `PIONEER_DEBUG_TOWN=1` (was `LEGION_DEBUG_TOWN`).
+- The shipped skirmish maps are unchanged; their towns are the old ones until they are generated again.
+
 ## 0.9.16 (Milestone 9.27: cards, unit panel and readability)
 
 - **Every unit has a card.** Cards used to float only over bound units (fireteams, platoons, battle groups), so

@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "pioneer/map/map.hpp"
+#include "pioneer/map/marks_raster.hpp"
 #include "pioneer/math/mat.hpp"
 #include "pioneer/render/camera.hpp"
 #include "pioneer/render/environment.hpp"
@@ -39,6 +40,9 @@ class TerrainRenderer {
   void markHeightsDirty(int tx0, int ty0, int tx1, int ty1);
   void markSplatDirty(int sx0, int sy0, int sx1, int sy1);
   void markWaterDirty();  // water level changed
+  // 9.28: the ground's markings in this tile rectangle changed (the map's marks are drawn again there). A change
+  // of Map::marksRevision redraws all of them by itself.
+  void markMarksDirty(int tx0, int ty0, int tx1, int ty1);
   void update();          // applies pending rebuilds (call once per frame)
   void draw(const Camera& cam, float timeSeconds);
   // The 3D view: the ground (opaque, writes depth), then the water on top
@@ -109,6 +113,14 @@ class TerrainRenderer {
   GLsizei cloudVerts_ = 0;
   float cloudHeight_ = 0;  // tiles: a little above the board's rim
   void uploadSplat(int sx0, int sy0, int sx1, int sy1);
+  // The ground's markings (9.28), drawn on the CPU and laid over the ground in the shader.
+  void uploadMarks(int tx0, int ty0, int tx1, int ty1);
+  void bindMarks(const gl::Shader& s) const;
+  MarkRaster marks_;
+  gl::Texture markTex_[4];
+  uint32_t marksRevision_ = UINT32_MAX;
+  int marksDirty_[4] = {1, 1, 0, 0};
+  bool marksAny_ = false;
 
   const Map* map_ = nullptr;
   gl::Shader terrainShader_, waterShader_;

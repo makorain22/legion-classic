@@ -728,3 +728,23 @@ rules folder is two short files. Enable it in the Mods page to try it.
   An army without one shows its men as they are, riding.
 - Roads: tiles that are mostly road get `TileInfo::road` and move wheels at 130 %, men and tracks at 110 %.
 - Portraits for the unit panel: `art/portraits/<unit id>.png` in `content/` or a mod (list: `docs/PORTRAITS.md`).
+
+## Towns, turned buildings and ground marks (0.9.17, Milestone 9.28)
+
+- **The town set**: 96 neutral buildings (`neutral_<piece>` in `rules/buildings.json`) and 64 new map props. The
+  generator's catalogue of pieces (footprint, regional styles, role, how often it is picked) is
+  `engine/src/map/town_catalog.cpp`; the buildings' entries are written by `tools/town/town_buildings.py`
+  (`python3 tools/town/town_buildings.py`), and `tests/test_content.cpp` checks that the entries, the catalogue and
+  the models agree. A mod may change the entries' numbers (health, garrison, sight height) freely; a footprint
+  must stay what the catalogue says.
+- **Buildings at any angle**: a map lot or a placed unit can carry a turn (`yaw`, 0-4095 a full turn). Map files
+  store it as a fifth number on a prop, `"rotated": true` on a unit (its `facing` is then its exact turn). A
+  turned building holds the tiles whose middles lie inside its turned footprint.
+- **Ground marks**: a map file's `"marks"` array paints the ground: `[kind, area, half width x 100, direction,
+  x0 x 100, y0 x 100, ...]` - a line (area 0) or a filled polygon (area 1) in tiles. Kinds: asphalt, cobbles,
+  flagstones, kerb, dirt, gravel, trodden, ruts, ploughed, crop, mown, chalk, garden, stubble, pasture.
+  Direction (0-255 a half turn) runs the furrows of fields.
+- **Roads**: no player may place a building (other than a fortification) on a road tile.
+- Testing: `PIONEER_DEBUG_TOWN=1` prints the generator's town statistics; `LEGION_WEAR_DEMO=1` wears the ground
+  round every base as if it had stood three minutes; `--town-demo` shows every civilian building
+  (`LEGION_GALLERY_ROW=n` moves the camera n rows down it).

@@ -633,6 +633,39 @@ them. Anything can cross a bridge; it is never shot at unless you order it
 (force-fire), and when a span falls whatever is on it goes into the river -
 the water under a bridge is deep, so a blown bridge closes that crossing.
 
+### Towns, farms and roads (9.28)
+
+Random maps grow towns the way real ones grow. The **main street** follows
+the road through the place, with side streets and lanes off it; every
+house faces its street and turns with it, so on a diagonal or curving road
+the houses stand at an angle too. Terraces stand **wall to wall** in the
+middle of a town, detached houses with front gardens further out, farms at
+the edge. Behind the houses are **yards and gardens** with fences, hedges,
+sheds and washing lines - low cover for men.
+
+Where the main roads cross is the **market town**: a square with a fountain
+or statue and market stalls, the town hall and the church facing it, and
+around it the places a town has - school and playing field, church and
+graveyard, park, cemetery, allotments, sports ground, station, hospital,
+manor and its grounds, works, a mill on the river, inn, cafés, shops and a
+garage. Outside the towns lie **farms and fields** behind hedges, walls and
+fences: ploughland, crops, pasture, orchards, vineyards, olive groves.
+
+Town streets are cobbled or paved, with **pavements and kerbs**; main roads
+are gravel and asphalt with ditches, telegraph poles and poplars; farm
+tracks are dirt with ruts. Each region builds in its own style: brick,
+plaster and half-timber in the west, wood and onion domes in the east, log
+houses in the snowy forests, whitewash, mud brick and courtyards in the
+desert, stilts and thatch in the tropics.
+
+**Your base** starts on open, level ground beside a road - never on the
+road; nothing can be built on a road. The ground round it wears as the
+battle goes on: trodden mud (slush in winter) round the buildings,
+footpaths between them, tyre ruts to the factories and depots.
+
+The skirmish maps that come with the game keep their old towns until they
+are generated again; any new random map has the new ones.
+
 ### What you can't see: chips
 
 Black ground has never been seen and dimmed ground isn't watched now. But

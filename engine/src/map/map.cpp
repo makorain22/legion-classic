@@ -7,6 +7,8 @@
 #include <functional>
 
 #include "pioneer/core/rng.hpp"
+#include "pioneer/map/town_catalog.hpp"
+#include "towns.hpp"
 
 namespace pioneer {
 
@@ -18,15 +20,76 @@ const char* layerName(Layer l) {
 const char* propKindName(PropKind k) {
   static const char* names[] = {"Oak tree", "Pine tree", "Bush", "Rock", "Snowy pine", "Dead tree",
                                 "Palm", "Scrub", "Jungle tree", "Debris", "Sandstone",
-                                "Tree stump", "Log pile", "Haystack", "Crates and barrels", "Fence", "Undergrowth"};
-  return names[static_cast<int>(k)];
+                                "Tree stump", "Log pile", "Haystack", "Crates and barrels", "Fence", "Undergrowth",
+                                // 9.28: the town set
+                                "Street lamp", "Bench", "Fountain", "Statue", "Market stall", "Signpost", "Telegraph pole",
+                                "Post box", "Advertising column", "Kiosk", "Flower bed", "Hand pump", "Barrels", "Sacks",
+                                "Hand cart", "Bicycle", "Cafe table", "Parasol", "Washing line", "Beehive", "Kennel",
+                                "Wheelbarrow", "Chicken coop", "Privy", "Tractor", "Plough", "Harrow", "Hay wagon",
+                                "Threshing machine", "Hay bales", "Milk churns", "Trough", "Scarecrow", "Field gate",
+                                "Wooden fence", "Stone wall", "Hedge", "Picket fence", "Railings", "Gravestone",
+                                "Grave cross", "Tomb", "Wayside shrine", "Goalposts", "Swing", "Flagpole", "Apple tree",
+                                "Poplar", "Willow", "Cypress", "Olive tree", "Row of vines", "Rose bush", "Petrol pump",
+                                "Oil drums", "Coal heap", "Timber stack", "Stack of bricks", "Well sweep", "Town sign",
+                                "Bollard", "Haycock", "Vegetable patch", "Farm cart"};
+  static_assert(sizeof names / sizeof names[0] == static_cast<size_t>(PropKind::Count));
+  return names[static_cast<int>(k) % static_cast<int>(PropKind::Count)];
 }
 
 const char* propKindId(PropKind k) {
   static const char* ids[] = {"tree", "pine", "bush", "rock", "snow_pine", "dead_tree",
                               "palm", "scrub", "jungle_tree", "debris", "sandstone",
-                              "stump", "logs", "haystack", "crates", "fence", "undergrowth"};
+                              "stump", "logs", "haystack", "crates", "fence", "undergrowth",
+                              "street_lamp", "bench", "fountain", "statue", "market_stall", "signpost", "telegraph_pole",
+                              "post_box", "ad_column", "kiosk", "flower_bed", "hand_pump", "barrels", "sacks",
+                              "hand_cart", "bicycle", "cafe_table", "parasol", "laundry_line", "beehive", "kennel",
+                              "wheelbarrow", "chicken_coop", "outhouse", "tractor", "plough", "harrow", "hay_wagon",
+                              "thresher", "hay_bales", "milk_churns", "trough", "scarecrow", "field_gate",
+                              "wood_fence", "stone_wall", "hedge", "picket_fence", "railing", "gravestone",
+                              "grave_cross", "tomb", "wayside", "goalposts", "swing", "flagpole", "apple_tree",
+                              "poplar", "willow", "cypress", "olive_tree", "vine_row", "rose_bush", "petrol_pump",
+                              "oil_drums", "coal_heap", "timber_stack", "brick_stack", "well_sweep", "town_sign",
+                              "bollard", "haycock", "veg_patch", "farm_cart"};
+  static_assert(sizeof ids / sizeof ids[0] == static_cast<size_t>(PropKind::Count));
   return ids[static_cast<int>(k) % static_cast<int>(PropKind::Count)];
+}
+
+bool propIsTree(PropKind k) {
+  switch (k) {
+    case PropKind::Tree: case PropKind::Pine: case PropKind::SnowPine: case PropKind::Palm: case PropKind::JungleTree:
+    case PropKind::Undergrowth: case PropKind::AppleTree: case PropKind::Poplar: case PropKind::Willow:
+    case PropKind::Cypress: case PropKind::OliveTree: return true;
+    default: return false;
+  }
+}
+
+const char* markKindId(MarkKind k) {
+  static const char* ids[] = {"asphalt", "cobbles", "flagstones", "kerb", "dirt", "gravel", "trodden", "ruts",
+                              "ploughed", "crop", "mown", "chalk", "garden", "stubble", "pasture"};
+  static_assert(sizeof ids / sizeof ids[0] == static_cast<size_t>(MarkKind::Count));
+  return ids[static_cast<int>(k) % static_cast<int>(MarkKind::Count)];
+}
+
+void Map::rotatedFootprint(Vec2i centre, int footW, int footH, uint16_t yaw, std::vector<Vec2i>& tiles, TileRect* bbox,
+                           int grow) {
+  tiles.clear();
+  const int64_t c = cosQ16(static_cast<Angle>(yaw & ANGLE_MASK)), s = sinQ16(static_cast<Angle>(yaw & ANGLE_MASK));
+  const int64_t hw = footW * (LEPTONS_PER_TILE / 2) + grow, hh = footH * (LEPTONS_PER_TILE / 2) + grow;
+  // The tiles round the turned rectangle (its half-diagonal, rounded up).
+  const int reach = static_cast<int>((std::max(hw, hh) * 3 / 2) / LEPTONS_PER_TILE) + 2;
+  const int cx = centre.x >> LEPTON_SHIFT, cy = centre.y >> LEPTON_SHIFT;
+  int x0 = INT32_MAX, y0 = INT32_MAX, x1 = INT32_MIN, y1 = INT32_MIN;
+  for (int ty = cy - reach; ty <= cy + reach; ++ty)
+    for (int tx = cx - reach; tx <= cx + reach; ++tx) {
+      const int64_t dx = tx * LEPTONS_PER_TILE + LEPTONS_PER_TILE / 2 - centre.x;
+      const int64_t dy = ty * LEPTONS_PER_TILE + LEPTONS_PER_TILE / 2 - centre.y;
+      // Into the building's own frame: turned back by yaw.
+      const int64_t lx = (dx * c + dy * s) >> 16, ly = (-dx * s + dy * c) >> 16;
+      if (lx < -hw || lx >= hw || ly < -hh || ly >= hh) continue;
+      tiles.push_back({tx, ty});
+      x0 = std::min(x0, tx), y0 = std::min(y0, ty), x1 = std::max(x1, tx), y1 = std::max(y1, ty);
+    }
+  if (bbox) *bbox = tiles.empty() ? TileRect{cx, cy, cx, cy} : TileRect{x0, y0, x1, y1};
 }
 
 namespace {
@@ -73,6 +136,8 @@ void Map::resize(int width, int height, uint16_t baseHeight) {
   ice_.assign(static_cast<size_t>(width_) * height_, 0);
   floodMemory_.clear();
   props_.clear();
+  marks.clear();
+  ++marksRevision;
   waterLevel_ = 0;
   recomputeInfo();
 }
@@ -336,6 +401,10 @@ bool parseBiome(const std::string& s, Biome& out) {
 
 Vec2i Map::lotFootprint(uint8_t kind) {
   // (tests/test_content.cpp checks this against the rules.)
+  if (kind >= kTownLot && kind - kTownLot < static_cast<int>(townPieces().size())) {
+    const TownPiece& t = townPieces()[kind - kTownLot];
+    return {t.w, t.h};
+  }
   switch (kind) {
     case 3: case 23: case 24: case 28: return {3, 3};                               // churches, town hall, villa
     case 9: case 13: case 14: case 19: case 20: case 21: case 22: return {3, 2};    // warehouse, farm, school and their like
@@ -356,6 +425,7 @@ const char* Map::lotBuildingId(uint8_t kind) {
       "neutral_grain_silo",  "neutral_windmill",      "neutral_market",    "neutral_villa",     "neutral_stilt_hut",
       // 30.. row houses, one tile each, built wall to wall (9.8)
       "neutral_row", "neutral_row_brick", "neutral_row_timber", "neutral_row_adobe", "neutral_row_adobe_tall"};
+  if (kind >= kTownLot && kind - kTownLot < static_cast<int>(townPieces().size())) return townPieces()[kind - kTownLot].id;
   if (kind == kBridgeLot) return "neutral_bridge";
   if (kind == kWoodBridgeLot) return "neutral_bridge_wood";
   return kinds[kind % (sizeof kinds / sizeof kinds[0])];
@@ -506,6 +576,8 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
   biome = b;
   layout = static_cast<MapLayout>(std::clamp(layoutIndex, 0, static_cast<int>(MapLayout::Count) - 1));
   lots.clear();
+  marks.clear();
+  ++marksRevision;
   const bool winter = b == Biome::Winter, desert = b == Biome::Desert, tropical = b == Biome::Tropical,
              urban = b == Biome::Urban;
   Rng rng(seed);
@@ -946,6 +1018,51 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
         }
     }
   }
+  // 9.28 generator fix: river and lake banks graded. Where the land stood high over the water the bank came
+  // down in one step, a rock face men and machines could not climb (the front-line river had cliffs along 7 %
+  // of its banks). No corner may stand more than 16 above the lowest of its neighbours where that slope leads
+  // down to the water: the bank is cut back into a slope from the water outwards (far from it the limit is
+  // above any hill and nothing changes); it never sinks under the water.
+  if (wl > 0) {
+    // How far each corner is from the water (in corners, up to 12): the bank's slope is held to 16 a corner by
+    // the water and eases off to nothing a dozen corners away, so hills and escarpments further off stay.
+    const int CXg = W + 1, CYg = H + 1;
+    std::vector<uint8_t> dist(static_cast<size_t>(CXg) * CYg, 255);
+    std::vector<int> q;
+    for (int i = 0; i < CXg * CYg; ++i)
+      if (heights_[static_cast<size_t>(i)] < wl) dist[static_cast<size_t>(i)] = 0, q.push_back(i);
+    for (size_t k = 0; k < q.size(); ++k) {
+      const int i = q[k], cx = i % CXg, cy = i / CXg, d = dist[static_cast<size_t>(i)];
+      if (d >= 12) continue;
+      for (int nb = 0; nb < 4; ++nb) {
+        const int x = cx + (nb == 0) - (nb == 1), y = cy + (nb == 2) - (nb == 3);
+        if (x < 0 || y < 0 || x >= CXg || y >= CYg || dist[static_cast<size_t>(y) * CXg + x] != 255) continue;
+        dist[static_cast<size_t>(y) * CXg + x] = static_cast<uint8_t>(d + 1);
+        q.push_back(y * CXg + x);
+      }
+    }
+    for (int pass = 0; pass < 12; ++pass) {
+      bool changed = false;
+      for (int dir = 0; dir < 2; ++dir)
+        for (int k = 0; k < CXg * CYg; ++k) {
+          const int idx = dir == 0 ? k : CXg * CYg - 1 - k;
+          const int cx = idx % CXg, cy = idx / CXg;
+          const int d = dist[static_cast<size_t>(idx)];
+          if (cx == 0 || cy == 0 || cx == CXg - 1 || cy == CYg - 1 || d == 0 || d > 12) continue;
+          const int h = corner(cx, cy);
+          if (h <= static_cast<int>(wl) + 2) continue;
+          int lo = h;
+          for (int nb = 0; nb < 4; ++nb) lo = std::min<int>(lo, corner(cx + (nb == 0) - (nb == 1), cy + (nb == 2) - (nb == 3)));
+          const int step = 16 + std::max(0, d - 5) * 7;
+          const int want = std::max(static_cast<int>(wl) + 2, std::max(lo, static_cast<int>(wl) - 20) + step);
+          if (want < h) {
+            setCorner(cx, cy, static_cast<uint16_t>(want));
+            changed = true;
+          }
+        }
+      if (!changed) break;
+    }
+  }
   recomputeInfo();
 
   // --- Ground layers --------------------------------------------------------
@@ -1119,6 +1236,15 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
   // whatever happens here.
   std::fill(oil_.begin(), oil_.end(), uint8_t{0});
   supplyPoints.clear();
+  // Where the roads meet the rivers (fords now, some of them bridges soon).
+  std::vector<Vec2f> crossingPts;
+  for (const Curve& road : plan.roads)
+    for (int i = 0; i <= 600; ++i) {
+      const Vec2f p = curvePoint(road, i / 600.0f);
+      bool wet = false;
+      for (const Curve& r : plan.rivers) wet = wet || curveDistance(r, p) < r.halfWidth + 1.0f;
+      if (wet && (crossingPts.empty() || std::hypot(crossingPts.back().x - p.x, crossingPts.back().y - p.y) > 2.0f)) crossingPts.push_back(p);
+    }
   {
     Rng prng(seed ^ 0x9E3779B97F4A7C15ULL);
     const int S = std::min(W, H);
@@ -1130,10 +1256,18 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
           if (!inBounds(x, y) || info(x, y).waterDepth >= -16 || info(x, y).slope >= 20) return false;
       return cx >= 6 && cy >= 6 && cx < W - 6 && cy < H - 6;
     };
+    bool centreFound = false, centrePass = false;  // (the odd point near the middle need not be by a road)
     for (int relax = 0; relax < 3 && static_cast<int>(supplyPoints.size()) < count; ++relax) {
       const int fromHome = S * (30 - relax * 6) / 100, apart = S * (22 - relax * 5) / 100;
       auto good = [&](int cx, int cy) {
         if (!flat(cx, cy)) return false;
+        // 9.28 generator fix: the compound (7 x 7) stands beside a road, never across one; at first close to one.
+        // Not by a river crossing either (a bridge's works would tip it onto an embankment).
+        const float rd = roadAt(cx + 0.5f, cy + 0.5f);
+        if (rd < 5.2f || (relax == 0 && !centrePass && !plan.roads.empty() && rd > 16.0f)) return false;
+        if (relax < 2)
+          for (const Vec2f& f : crossingPts)
+            if (std::abs(cx + 0.5f - f.x) < 18.0f && std::abs(cy + 0.5f - f.y) < 18.0f) return false;
         for (const auto& h : homeAt)
           if ((cx - h[0]) * (cx - h[0]) + (cy - h[1]) * (cy - h[1]) < fromHome * fromHome) return false;
         for (const Vec2i& sp : supplyPoints)
@@ -1151,12 +1285,16 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
             }
         return false;
       };
-      if (count % 2 == 1 && supplyPoints.empty()) {
+      if (count % 2 == 1 && !centreFound) {
         Vec2i c;
-        if (near({W / 2 + static_cast<int>(prng.range(-S / 12, S / 12)), H / 2 + static_cast<int>(prng.range(-S / 12, S / 12))}, S / 8, c))
-          supplyPoints.push_back(c);
+        centrePass = true;
+        if (near({W / 2 + static_cast<int>(prng.range(-S / 12, S / 12)), H / 2 + static_cast<int>(prng.range(-S / 12, S / 12))}, S / 5, c))
+          supplyPoints.push_back(c), centreFound = true;
+        centrePass = false;
       }
-      for (int tries = 0; tries < 600 && static_cast<int>(supplyPoints.size()) + 1 < count + (count % 2 == 1 && supplyPoints.empty() ? 1 : 0); ++tries) {
+      // (Pairs while two more fit, keeping the odd point's place for it until the last round.)
+      const int pairRoom = count - (count % 2 == 1 && !centreFound && relax < 2 ? 1 : 0);
+      for (int tries = 0; tries < 600 && static_cast<int>(supplyPoints.size()) + 2 <= pairRoom; ++tries) {
         const Vec2i a{static_cast<int>(prng.range(W * 8 / 100, W * 92 / 100)), static_cast<int>(prng.range(H * 8 / 100, H * 92 / 100))};
         if (!good(a.x, a.y)) continue;
         supplyPoints.push_back(a);
@@ -1183,11 +1321,11 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
   // On the way out, whichever way the plots were laid: dress the plain house
   // kinds as their local variants (by place, not by the random stream, so
   // the rest of the map is unchanged), and bridge some of the rivers' road crossings.
-  struct AtEnd {
-    std::function<void()> f;
-    ~AtEnd() { f(); }
-  } atEnd{[&] {
+  // 9.28: the bridges go in first (the towns are laid round them); the dressing of the old plain kinds and a last
+  // sweep of trees off the roads on the way out.
+  auto dressLots = [&] {
     for (Lot& l : lots) {
+      if (l.yaw >= 0) continue;  // 9.28: a turned lot is the building its town chose
       const uint32_t hv = hash32(static_cast<uint32_t>(l.tx) * 92821u ^ static_cast<uint32_t>(l.ty) * 68917u ^ static_cast<uint32_t>(s));
       const uint32_t k4 = hv % 4, k3 = (hv >> 8) % 3;
       switch (l.kind) {
@@ -1202,6 +1340,27 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
         default: break;
       }
     }
+    // 9.28 generator fix: no tree, bush or rock left standing on a road (the bridges' approaches, the streets).
+    std::erase_if(props_, [&](const Prop& p) {
+      if (!propIsTree(p.kind) && p.kind != PropKind::Bush && p.kind != PropKind::Rock && p.kind != PropKind::DeadTree &&
+          p.kind != PropKind::Stump && p.kind != PropKind::Scrub && p.kind != PropKind::SandRock && p.kind != PropKind::Haystack)
+        return false;
+      const int tx = p.x >> LEPTON_SHIFT, ty = p.y >> LEPTON_SHIFT;
+      if (!inBounds(tx, ty)) return false;
+      int road = 0, total = 0;
+      for (int q = 0; q < 4; ++q) {
+        const uint8_t* w = splat(tx * SPLAT_PER_TILE + (q & 1), ty * SPLAT_PER_TILE + (q >> 1));
+        road += w[int(Layer::Road)];
+        for (int l = 0; l < LAYER_COUNT; ++l) total += w[l];
+      }
+      return road * 2 >= total;
+    });
+  };
+  struct AtEnd {
+    std::function<void()> f;
+    ~AtEnd() { f(); }
+  } atEnd{dressLots};
+  auto buildBridges = [&] {
     // Bridges (9.2, reworked in 9.20). Where a road meets a river it crosses
     // either on a bridge or at a ford, never both side by side. A bridge
     // takes the road's own line, square to the map's grid and two tiles
@@ -1563,71 +1722,21 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
           }
         }
     }
-  }};
-  const int homes[4][2] = {{W * 17 / 100, H / 2}, {W * 83 / 100, H / 2}, {W / 2, H * 17 / 100}, {W / 2, H * 83 / 100}};
-  auto plotFree = [&](int cx, int cy, int half) {
-    for (const auto& sp : homes)
-      if (std::abs(cx - sp[0]) < 15 && std::abs(cy - sp[1]) < 15) return false;
-    for (int y = cy - half; y <= cy + half; ++y)
-      for (int x = cx - half; x <= cx + half; ++x) {
-        if (!inBounds(x, y) || x < 2 || y < 2 || x >= W - 2 || y >= H - 2) return false;
-        const TileInfo& t = info(x, y);
-        if (t.slope > 18 || t.waterDepth > -12 || oil(x, y) > 0) return false;
-      }
-    for (const Lot& l : lots)
-      if (std::abs(l.tx - cx) < half + 3 && std::abs(l.ty - cy) < half + 3) return false;
-    for (const Vec2i& sp : supplyPoints)
-      if (std::abs(sp.x - cx) < half + 4 && std::abs(sp.y - cy) < half + 4) return false;
-    return true;
   };
-  auto clearProps = [&](int cx, int cy, int half) {
-    std::erase_if(props_, [&](const Prop& p) {
-      const int tx = p.x >> LEPTON_SHIFT, ty = p.y >> LEPTON_SHIFT;
-      return std::abs(tx - cx) <= half + 1 && std::abs(ty - cy) <= half + 1;
-    });
-  };
+  buildBridges();
   if (!settlements) return;
-  if (urban) {
-    for (int by = 0; by + 12 <= H; by += 12)
-      for (int bx = 0; bx + 12 <= W; bx += 12) {
-        // Each street block holds up to four buildings.
-        for (int k = 0; k < 4; ++k) {
-          const int cx = bx + 3 + (k % 2) * 6, cy = by + 3 + (k / 2) * 6;
-          if (rng.below(100) < 22 || !plotFree(cx, cy, 1)) continue;
-          const uint32_t pick = rng.below(100);
-          uint8_t kind = pick < 30 ? 2 : pick < 50 ? 4 : pick < 68 ? 1 : pick < 78 ? 0 : pick < 84 ? 9 : pick < 87 ? 11
-                         : pick < 93 ? 14 : pick < 96 ? 12 : 3;
-          if ((kind == 9 || kind == 12 || kind == 14) && !plotFree(cx, cy, 2)) kind = 2;  // the big ones need more room
-          lots.push_back({cx, cy, kind});
-          clearProps(cx, cy, (kind == 9 || kind == 12 || kind == 14) ? 2 : 1);
-        }
-      }
-    return;
-  }
-  // --- Compact settlements (9.8) -------------------------------------------------
-  // Villages and towns the way they stand in Europe: narrow houses built wall
-  // to wall in rows along the street, lanes leading off it between them,
-  // blocks closed round a courtyard, the church and the inn on a small
-  // square, a farm at the end of the street. A settlement takes a fraction
-  // of the ground the scattered houses did and has several times as many
-  // buildings. Row houses are one tile each and join up with their
-  // neighbours (kRowLot + style); the landmarks are the free-standing
-  // buildings. Laid with their own random stream. Where the winter and the
-  // jungle build in timber the houses stand apart, but as close together.
-  Rng trng(seed ^ 0x51ED270B9F3A6C15ULL);
-  auto tr = [&](int lo, int hi) { return static_cast<int>(trng.range(lo, hi)); };
-  const size_t tiles = static_cast<size_t>(W) * H;
-  auto at = [&](int x, int y) { return static_cast<size_t>(y) * W + x; };
-  // What stands on each tile: 0 nothing, 1 a building, 2 a lane or square (paved), 3 a yard (bare earth).
-  std::vector<uint8_t> occ(tiles, 0);
-  std::vector<int32_t> piece(tiles, -1);  // which row, block or building a built tile belongs to
-  std::vector<uint8_t> rowPiece;          // per piece: row houses (which join) or a building standing alone
-  std::vector<Prop> decor;                // trees on the green, ricks, crates: added once the streets are cleared
-  int pieces = 0;
-  // Never built on: the map's rim, steep or wet ground, the starting areas,
-  // logistics points, and the approaches to fords and bridges.
-  std::vector<uint8_t> bad(tiles, 0);
+  // --- Towns, villages and farmland (9.28) ----------------------------------------
+  // Laid along their streets at any angle (towns.cpp): never on the map's rim, steep or wet ground, the starting
+  // areas, logistics points, or the approaches to fords and bridges.
   {
+    const int homes[4][2] = {{W * 17 / 100, H / 2}, {W * 83 / 100, H / 2}, {W / 2, H * 17 / 100}, {W / 2, H * 83 / 100}};
+    gen::TownInput in;
+    in.seed = seed;
+    for (const Curve& r : plan.roads) in.roads.push_back({r.pts, r.halfWidth});
+    for (const Curve& r : plan.rivers) in.rivers.push_back({r.pts, r.halfWidth});
+    for (const auto& h : homes) in.homes.push_back({h[0], h[1]});
+    in.centralTown = plan.centralTown && !tropical;
+    in.hamletScale = plan.hamletScale;
     std::vector<Vec2f> fords;
     for (const Curve& road : plan.roads)
       for (int i = 0; i <= 600; ++i) {
@@ -1636,630 +1745,19 @@ void Map::generateTerrain(uint64_t seed, Biome b, int layoutIndex, bool settleme
         for (const Curve& r : plan.rivers) wet = wet || curveDistance(r, p) < r.halfWidth + 1.0f;
         if (wet && (fords.empty() || std::hypot(fords.back().x - p.x, fords.back().y - p.y) > 2.0f)) fords.push_back(p);
       }
+    in.bad.assign(static_cast<size_t>(W) * H, 0);
     for (int y = 0; y < H; ++y)
       for (int x = 0; x < W; ++x) {
         const TileInfo& t = info(x, y);
-        bool b = x < 3 || y < 3 || x >= W - 3 || y >= H - 3 || t.slope > 18 || t.waterDepth > -12 || oil(x, y) > 0;
-        for (int oy = -2; oy <= 2 && !b; ++oy)  // not on the water's edge either
-          for (int ox = -2; ox <= 2 && !b; ++ox) b = inBounds(x + ox, y + oy) && info(x + ox, y + oy).waterDepth > -4;
-        for (const auto& sp : homes) b = b || (std::abs(x - sp[0]) < 15 && std::abs(y - sp[1]) < 15);
-        for (const Vec2i& sp : supplyPoints) b = b || (std::abs(x - sp.x) < 5 && std::abs(y - sp.y) < 5);
-        for (const Vec2f& f : fords) b = b || (std::abs(x + 0.5f - f.x) < 8.0f && std::abs(y + 0.5f - f.y) < 8.0f);
-        bad[at(x, y)] = b;
+        bool bad = x < 3 || y < 3 || x >= W - 3 || y >= H - 3 || t.slope > 18 || t.waterDepth > -12 || oil(x, y) > 0;
+        for (int oy = -2; oy <= 2 && !bad; ++oy)  // not on the water's edge either
+          for (int ox = -2; ox <= 2 && !bad; ++ox) bad = inBounds(x + ox, y + oy) && info(x + ox, y + oy).waterDepth > -4;
+        for (const auto& sp : homes) bad = bad || (std::abs(x - sp[0]) < 15 && std::abs(y - sp[1]) < 15);
+        for (const Vec2i& sp : supplyPoints) bad = bad || (std::abs(x - sp.x) < 5 && std::abs(y - sp.y) < 5);
+        for (const Vec2f& f : fords) bad = bad || (std::abs(x + 0.5f - f.x) < 8.0f && std::abs(y + 0.5f - f.y) < 8.0f);
+        in.bad[static_cast<size_t>(y) * W + x] = bad;
       }
-  }
-  // Houses come up to the road's verge and no nearer.
-  auto roadClear = [&](int x, int y) { return roadAt(x + 0.5f, y + 0.5f) >= 1.9f; };
-  auto freeTile = [&](int x, int y) { return inBounds(x, y) && !bad[at(x, y)] && !occ[at(x, y)] && roadClear(x, y); };
-  auto built = [&](int x, int y) { return inBounds(x, y) && occ[at(x, y)] == 1; };
-  auto isRow = [&](int x, int y) { return built(x, y) && rowPiece[static_cast<size_t>(piece[at(x, y)])]; };
-  // A row house may go on a free tile beside other row houses (they join),
-  // but not hard against a free-standing building.
-  auto canRow = [&](int x, int y) {
-    if (!freeTile(x, y)) return false;
-    for (int oy = -1; oy <= 1; ++oy)
-      for (int ox = -1; ox <= 1; ++ox)
-        if ((ox || oy) && built(x + ox, y + oy) && !isRow(x + ox, y + oy)) return false;
-    return true;
-  };
-  auto newPiece = [&](bool row) {
-    rowPiece.push_back(row);
-    return pieces++;
-  };
-  auto putRow = [&](int x, int y, int p, uint8_t style) {
-    lots.push_back({x, y, static_cast<uint8_t>(kRowLot + style)});
-    occ[at(x, y)] = 1;
-    piece[at(x, y)] = p;
-  };
-  // Keep a tile open: 2 paved, 3 a yard.
-  auto keepOpen = [&](int x, int y, uint8_t what) {
-    if (inBounds(x, y) && !bad[at(x, y)] && occ[at(x, y)] != 1 && (occ[at(x, y)] == 0 || what == 2)) occ[at(x, y)] = what;
-  };
-  // A free-standing building on the tiles from (x0, y0), a clear tile all round.
-  auto canStand = [&](int x0, int y0, int w, int h) {
-    for (int y = y0; y < y0 + h; ++y)
-      for (int x = x0; x < x0 + w; ++x)
-        if (!freeTile(x, y)) return false;
-    for (int y = y0 - 1; y <= y0 + h; ++y)
-      for (int x = x0 - 1; x <= x0 + w; ++x)
-        if (built(x, y)) return false;
-    return true;
-  };
-  auto stand = [&](int x0, int y0, uint8_t kind) {
-    const Vec2i sz = lotFootprint(kind);
-    if (!canStand(x0, y0, sz.x, sz.y)) return false;
-    lots.push_back({x0 + sz.x / 2, y0 + sz.y / 2, kind});
-    const int p = newPiece(false);
-    for (int y = y0; y < y0 + sz.y; ++y)
-      for (int x = x0; x < x0 + sz.x; ++x) occ[at(x, y)] = 1, piece[at(x, y)] = p;
-    return true;
-  };
-  // A well or a shed may stand on a square or in a yard, a step clear of the houses.
-  auto standSmall = [&](int x, int y, uint8_t kind) {
-    if (!inBounds(x, y) || bad[at(x, y)] || occ[at(x, y)] == 1 || !roadClear(x, y)) return false;
-    for (int oy = -1; oy <= 1; ++oy)
-      for (int ox = -1; ox <= 1; ++ox)
-        if (built(x + ox, y + oy)) return false;
-    lots.push_back({x, y, kind});
-    occ[at(x, y)] = 1;
-    piece[at(x, y)] = newPiece(false);
-    return true;
-  };
-  // The first place round (x, y) where the building can stand, nearest first.
-  auto standNear = [&](int x, int y, int reach, uint8_t kind) {
-    const Vec2i sz = lotFootprint(kind);
-    for (int r = 0; r <= reach; ++r)
-      for (int dy = -r; dy <= r; ++dy)
-        for (int dx = -r; dx <= r; ++dx)
-          if (std::max(std::abs(dx), std::abs(dy)) == r && stand(x + dx - sz.x / 2, y + dy - sz.y / 2, kind)) return true;
-    return false;
-  };
-  auto rowStyle = [&](bool town) -> uint8_t {
-    const int p = tr(0, 99);
-    if (desert) return p < 68 ? 3 : 4;                        // mud brick, low and tall
-    if (winter) return p < 50 ? 2 : p < 82 ? 0 : 1;           // timber, plaster, the odd brick front
-    if (town) return p < 42 ? 0 : p < 74 ? 1 : 2;             // plaster, brick shops, timber
-    return p < 52 ? 0 : p < 86 ? 2 : 1;
-  };
-  // Timber country: log houses and stilt huts stand apart.
-  const bool apart = tropical || (winter && !plan.centralTown);
-  auto apartKind = [&]() -> uint8_t {
-    if (tropical) return 29;
-    const int p = tr(0, 99);
-    return p < 72 ? 8 : p < 82 ? 6 : p < 90 ? 1 : 4;  // log houses, a barn, a burnt-out one, a ruin
-  };
-
-  // The road a settlement is being laid along.
-  const Curve* street = nullptr;
-  auto streetDist = [&](int x, int y) { return curveDistance(*street, {x + 0.5f, y + 0.5f}); };
-  // Where that road runs at `a` tiles along from (cx, cy): the tile across the
-  // axis nearest its middle (false when the road has gone elsewhere).
-  auto roadAcross = [&](int cx, int cy, bool alongX, int a, int& kc) {
-    float best = 1e9f;
-    for (int k = -8; k <= 8; ++k) {
-      const int x = alongX ? cx + a : cx + k, y = alongX ? cy + k : cy + a;
-      if (!inBounds(x, y)) continue;
-      const float d = streetDist(x, y);
-      if (d < best) best = d, kc = k;
-    }
-    return best < 1.5f;
-  };
-  // Houses along one or both sides of the road (`sides`: 1 the low side, 2
-  // the high side, 3 both) for `reach` tiles each way from (cx, cy), leaving
-  // the first `skip` clear. Rows of two to five, an alley between rows. A row
-  // is straight: where the road bends away from it or into it the row ends
-  // and the next one starts on a new line.
-  auto frontage = [&](int cx, int cy, bool alongX, int reach, int skip, int sides, bool town) {
-    int count = 0;
-    auto tile = [&](int a, int k) { return alongX ? Vec2i{cx + a, cy + k} : Vec2i{cx + k, cy + a}; };
-    for (int side = -1; side <= 1; side += 2) {
-      if (!(sides & (side < 0 ? 1 : 2))) continue;
-      int run = 0, runMax = tr(2, 5), p = newPiece(true), line = 0;
-      for (int a = -reach; a <= reach; ++a) {
-        int kc = 0;
-        const bool here = std::abs(a) >= skip && roadAcross(cx, cy, alongX, a, kc);
-        if (!here || run >= runMax) {  // the square, no road, or time for an alley
-          if (run) p = newPiece(true), runMax = tr(2, 5);
-          run = 0;
-          continue;
-        }
-        if (run == 0) {
-          // The row's line: far enough out to clear the verge for its first three houses.
-          line = kc + side * 2;
-          for (int j = 0; j < 3; ++j) {
-            int kj = 0;
-            if (std::abs(a + j) < skip || !roadAcross(cx, cy, alongX, a + j, kj)) break;
-            int k = kj + side * 2;
-            while (std::abs(k - kj) < 4 && inBounds(tile(a + j, k).x, tile(a + j, k).y) && !roadClear(tile(a + j, k).x, tile(a + j, k).y)) k += side;
-            if ((k - line) * side > 0) line = k;
-          }
-        }
-        const Vec2i t = tile(a, line);
-        bool put = false;
-        if (inBounds(t.x, t.y) && roadClear(t.x, t.y) && streetDist(t.x, t.y) < 4.4f) {
-          if (apart) {
-            // A log house or hut on this tile and the one behind, the next one a tile on.
-            const int x0 = alongX ? t.x : std::min(t.x, t.x + side), y0 = alongX ? std::min(t.y, t.y + side) : t.y;
-            if (stand(x0, y0, apartKind())) put = true, a += 2;
-          } else if (canRow(t.x, t.y)) {
-            putRow(t.x, t.y, p, rowStyle(town));
-            put = true;
-          }
-        }
-        if (put) {
-          ++count;
-          ++run;
-        } else if (run) {
-          run = 0;
-          p = newPiece(true);
-        }
-      }
-    }
-    return count;
-  };
-  // A lane leading off the road at `a0` along, `len` tiles out to `side`,
-  // houses down both sides of it. Returns the tile at its far end.
-  auto lane = [&](int cx, int cy, bool alongX, int a0, int side, int len, Vec2i& end, int& k0) {
-    int kc = 0;
-    if (!roadAcross(cx, cy, alongX, a0, kc)) return false;
-    auto tile = [&](int a, int k) { return alongX ? Vec2i{cx + a, cy + k} : Vec2i{cx + k, cy + a}; };
-    // From the road out: every lane tile must be buildable ground.
-    for (int i = 1; i <= len + 2; ++i) {
-      const Vec2i t = tile(a0, kc + side * i);
-      if (!inBounds(t.x, t.y) || bad[at(t.x, t.y)] || occ[at(t.x, t.y)] == 1) return false;
-    }
-    k0 = kc + side * 2;
-    while (std::abs(k0 - kc) < 4 && !roadClear(tile(a0, k0).x, tile(a0, k0).y)) k0 += side;
-    for (int i = -2; i < len; ++i) keepOpen(tile(a0, k0 + side * i).x, tile(a0, k0 + side * i).y, 2);
-    end = tile(a0, k0 + side * len);
-    return true;
-  };
-  auto laneHouses = [&](int cx, int cy, bool alongX, int a0, int side, int len, int k0, bool town) {
-    auto tile = [&](int a, int k) { return alongX ? Vec2i{cx + a, cy + k} : Vec2i{cx + k, cy + a}; };
-    int count = 0;
-    for (int da = -1; da <= 1; da += 2) {
-      int run = 0, runMax = tr(3, 5), p = newPiece(true);
-      for (int i = 0; i < len; ++i) {
-        const Vec2i t = tile(a0 + da, k0 + side * i);
-        if (run >= runMax) {
-          run = 0, runMax = tr(2, 4), p = newPiece(true);
-          continue;
-        }
-        if (apart) {
-          const int x0 = alongX ? std::min(t.x, t.x + da) : std::min(t.x, t.x + side), y0 = alongX ? std::min(t.y, t.y + side) : std::min(t.y, t.y + da);
-          if (stand(x0, y0, apartKind())) ++count, i += 2;
-        } else if (canRow(t.x, t.y)) {
-          putRow(t.x, t.y, p, rowStyle(town));
-          ++count;
-          ++run;
-        } else if (run) {
-          run = 0, p = newPiece(true);
-        }
-      }
-    }
-    return count;
-  };
-  // A block: houses all round a yard, one left out for the way in.
-  auto block = [&](int x0, int y0, int w, int h, bool town) {
-    for (int y = y0 - 1; y <= y0 + h; ++y)
-      for (int x = x0 - 1; x <= x0 + w; ++x) {
-        const bool inside = x >= x0 && x < x0 + w && y >= y0 && y < y0 + h;
-        if (inside ? !freeTile(x, y) : built(x, y)) return false;
-      }
-    const int p = newPiece(true);
-    // The way in: not a corner house.
-    int gap = -1;
-    if (w >= 3 && h >= 3) {
-      const int n = 2 * (w - 2) + 2 * (h - 2);
-      gap = tr(0, n - 1);
-    }
-    int edge = 0;
-    for (int y = y0; y < y0 + h; ++y)
-      for (int x = x0; x < x0 + w; ++x) {
-        const bool onX = x == x0 || x == x0 + w - 1, onY = y == y0 || y == y0 + h - 1;
-        if (!onX && !onY) {
-          occ[at(x, y)] = 3;
-          continue;
-        }
-        if (onX != onY && edge++ == gap) {
-          occ[at(x, y)] = 3;
-          continue;
-        }
-        putRow(x, y, p, rowStyle(town));
-      }
-    // The lane round it.
-    for (int y = y0 - 1; y <= y0 + h; ++y)
-      for (int x = x0 - 1; x <= x0 + w; ++x) keepOpen(x, y, 2);
-    return true;
-  };
-  auto prop = [&](PropKind kind, int tx, int ty, uint32_t variants) {
-    decor.push_back({kind, static_cast<uint8_t>(trng.below(variants)), tx * 256 + tr(70, 186), ty * 256 + tr(70, 186)});
-    keepOpen(tx, ty, 3);
-  };
-  // A landmark in the street front: on `side` of the road, from `from` tiles
-  // along onwards in steps of `dir`, the first place it fits.
-  auto standOnStreet = [&](int cx, int cy, bool alongX, int from, int dir, int side, uint8_t kind) {
-    const Vec2i sz = lotFootprint(kind);
-    const int w = alongX ? sz.x : sz.y, d = alongX ? sz.y : sz.x;  // along the street, and back from it
-    for (int step = 0; step < 6; ++step) {
-      const int a = from + dir * step, a0 = dir > 0 ? a : a - w + 1;
-      int k0 = 0, k1 = 0;
-      if (!roadAcross(cx, cy, alongX, a0, k0) || !roadAcross(cx, cy, alongX, a0 + w - 1, k1)) continue;
-      const int kc = side > 0 ? std::max(k0, k1) : std::min(k0, k1);
-      for (int out = 2; out <= 4; ++out) {
-        const int k = side > 0 ? kc + out : kc - out - d + 1;
-        if (stand(alongX ? cx + a0 : cx + k, alongX ? cy + k : cy + a0, kind)) return true;
-      }
-    }
-    return false;
-  };
-
-  // --- The market town at the crossroads ---
-  std::vector<Vec2i> centres;  // of every settlement, to keep them apart
-  if (plan.centralTown && !tropical && plan.roads.size() >= 2) {
-    // Where the two roads really cross.
-    Vec2f cross{Wf * 0.5f, Hf * 0.5f};
-    float bestD = 1e9f;
-    for (int i = 0; i <= 400; ++i) {
-      const Vec2f p = curvePoint(plan.roads[0], 0.3f + 0.4f * i / 400.0f);
-      const float d = curveDistance(plan.roads[1], p);
-      if (d < bestD) bestD = d, cross = p;
-    }
-    const int tx0 = static_cast<int>(cross.x), ty0 = static_cast<int>(cross.y);
-    const int R = std::clamp(std::min(W, H) / 9, 9, 16);
-    centres.push_back({tx0, ty0});
-    // The market square, and what stands on it.
-    for (int y = ty0 - 3; y <= ty0 + 3; ++y)
-      for (int x = tx0 - 3; x <= tx0 + 3; ++x) keepOpen(x, y, 2);
-    // Which way each road runs through the town.
-    bool runsX[2] = {true, false};
-    for (int r = 0; r < 2; ++r) {
-      const Curve& road = plan.roads[static_cast<size_t>(r)];
-      float bestU = 0.5f, bd = 1e9f;
-      for (int i = 0; i <= 400; ++i) {
-        const Vec2f p = curvePoint(road, i / 400.0f);
-        const float d = std::hypot(p.x - cross.x, p.y - cross.y);
-        if (d < bd) bd = d, bestU = i / 400.0f;
-      }
-      const Vec2f a = curvePoint(road, bestU - 0.08f), b = curvePoint(road, bestU + 0.08f);
-      runsX[r] = std::abs(b.x - a.x) >= std::abs(b.y - a.y);
-    }
-    // In the street fronts on the square: the church and the town hall on
-    // one road, facing each other across the square; the inn and the market
-    // stalls on the other.
-    const int d0 = tr(0, 1) ? 1 : -1, s0 = tr(0, 1) ? 1 : -1, d1 = tr(0, 1) ? 1 : -1, s1 = tr(0, 1) ? 1 : -1;
-    street = &plan.roads[0];
-    standOnStreet(tx0, ty0, runsX[0], 4 * d0, d0, s0, desert ? 28 : 3);
-    standOnStreet(tx0, ty0, runsX[0], -4 * d0, -d0, -s0, desert ? 28 : winter ? 14 : 23);
-    street = &plan.roads[1];
-    standOnStreet(tx0, ty0, runsX[1], 4 * d1, d1, s1, desert ? 5 : 20);
-    standOnStreet(tx0, ty0, runsX[1], -4 * d1, -d1, -s1, 27);
-    // Houses along both roads through the town, then blocks packed in behind
-    // them from the middle outwards.
-    for (int r = 0; r < 2; ++r) {
-      street = &plan.roads[static_cast<size_t>(r)];
-      frontage(tx0, ty0, runsX[r], R + 3, 4, 3, true);
-    }
-    // Public buildings among the blocks: a school, a station by the road, a warehouse.
-    if (!desert) {
-      const uint8_t pub[3] = {14, 12, 9};
-      for (int i = 0; i < 3; ++i)
-        for (int tries = 0; tries < 12; ++tries) {
-          const int x = tx0 + tr(-R, R), y = ty0 + tr(-R, R);
-          if (std::max(std::abs(x - tx0), std::abs(y - ty0)) < 6) continue;
-          const Vec2i sz = lotFootprint(pub[i]);
-          if (!stand(x, y, pub[i])) continue;
-          for (int yy = y - 1; yy <= y + sz.y; ++yy)
-            for (int xx = x - 1; xx <= x + sz.x; ++xx) keepOpen(xx, yy, 3);
-          break;
-        }
-    }
-    std::vector<Vec2i> spots2;
-    for (int y = ty0 - R; y <= ty0 + R; ++y)
-      for (int x = tx0 - R; x <= tx0 + R; ++x) spots2.push_back({x, y});
-    std::stable_sort(spots2.begin(), spots2.end(), [&](Vec2i p, Vec2i q) {
-      return std::max(std::abs(p.x - tx0), std::abs(p.y - ty0)) < std::max(std::abs(q.x - tx0), std::abs(q.y - ty0));
-    });
-    static const int sizes[6][2] = {{5, 4}, {4, 5}, {4, 4}, {4, 3}, {3, 4}, {3, 3}};
-    for (const Vec2i& sp : spots2) {
-      if (!freeTile(sp.x, sp.y)) continue;
-      const int first = tr(0, 5);
-      for (int i = 0; i < 6; ++i) {
-        const int w = sizes[(first + i) % 6][0], h = sizes[(first + i) % 6][1];
-        // Anchored on the corner nearest the middle, growing outwards.
-        const int x0 = sp.x >= tx0 ? sp.x : sp.x - w + 1, y0 = sp.y >= ty0 ? sp.y : sp.y - h + 1;
-        const int far = std::max({std::abs(x0 - tx0), std::abs(x0 + w - 1 - tx0), std::abs(y0 - ty0), std::abs(y0 + h - 1 - ty0)});
-        if (far > R) continue;
-        if (block(x0, y0, w, h, true)) break;
-      }
-    }
-    // Short rows fill what is left along the lanes.
-    for (const Vec2i& sp : spots2) {
-      if (!inBounds(sp.x, sp.y) || occ[at(sp.x, sp.y)] != 0 || std::max(std::abs(sp.x - tx0), std::abs(sp.y - ty0)) > R - 2) continue;
-      for (int dir = 0; dir < 2; ++dir) {
-        const int n = tr(3, 5);
-        bool ok = true;
-        for (int i = -1; i <= n && ok; ++i)
-          for (int j = -1; j <= 1 && ok; ++j) {
-            const int x = sp.x + (dir ? j : i), y = sp.y + (dir ? i : j);
-            const bool inside = i >= 0 && i < n && j == 0;
-            ok = inside ? freeTile(x, y) : !built(x, y);
-          }
-        if (!ok) continue;
-        const int p = newPiece(true);
-        for (int i = 0; i < n; ++i) putRow(sp.x + (dir ? 0 : i), sp.y + (dir ? i : 0), p, rowStyle(true));
-        for (int i = -1; i <= n; ++i)
-          for (int j = -1; j <= 1; ++j) keepOpen(sp.x + (dir ? j : i), sp.y + (dir ? i : j), 2);
-        break;
-      }
-    }
-  }
-
-  // --- Villages along the roads ---
-  if (!plan.roads.empty()) {
-    const int villages = std::max(1, W * H / (128 * 128)) * (desert ? 2 : plan.hamletScale);
-    for (int v = 0; v < villages; ++v) {
-      const Curve& road = plan.roads[static_cast<size_t>(v) % plan.roads.size()];
-      // A stretch of road with room beside it, away from the other settlements.
-      Vec2i c{-1, -1};
-      bool alongX = true;
-      for (int tries = 0; tries < 24 && c.x < 0; ++tries) {
-        const float u = static_cast<float>(tr(80, 920)) / 1000.0f;
-        const Vec2f p = curvePoint(road, u), p0 = curvePoint(road, u - 0.02f), p1 = curvePoint(road, u + 0.02f);
-        const int x = static_cast<int>(p.x), y = static_cast<int>(p.y);
-        if (!inBounds(x, y) || x < 12 || y < 12 || x >= W - 12 || y >= H - 12) continue;
-        bool room = true;
-        for (const Vec2i& o : centres) room = room && std::max(std::abs(o.x - x), std::abs(o.y - y)) >= (tries < 16 ? 26 : 18);
-        int good = 0;
-        for (int dy = -4; dy <= 4; ++dy)
-          for (int dx = -4; dx <= 4; ++dx) good += !bad[at(x + dx, y + dy)];
-        if (!room || good < 70) continue;
-        c = {x, y};
-        alongX = std::abs(p1.x - p0.x) >= std::abs(p1.y - p0.y);
-      }
-      if (c.x < 0) continue;
-      centres.push_back(c);
-      street = &road;
-      const int size = tr(0, 99) < 30 ? 0 : tr(0, 99) < 70 ? 1 : 2;  // hamlet, village, big village
-      const int reach = size == 0 ? tr(3, 4) : size == 1 ? tr(5, 7) : tr(7, 9);
-      const int sideA = tr(0, 1) ? 1 : -1;
-      const uint8_t church = tropical ? 29 : desert ? 28 : 3;
-      Vec2i wellAt{-1, -1};
-      if (size >= 1) {
-        // The church lane: off the street to one side, the church on a green at its end.
-        const int a0 = tr(-1, 1), len = size == 1 ? tr(3, 4) : tr(4, 6);
-        Vec2i end;
-        int k0 = 0;
-        if (lane(c.x, c.y, alongX, a0, sideA, len, end, k0)) {
-          const Vec2i sz = lotFootprint(church);
-          // The church across the end of the lane, the green in front of it.
-          const int ex = alongX ? end.x - sz.x / 2 : (sideA > 0 ? end.x + 1 : end.x - sz.x);
-          const int ey = alongX ? (sideA > 0 ? end.y + 1 : end.y - sz.y) : end.y - sz.y / 2;
-          for (int j = -1; j <= 1; ++j) keepOpen(alongX ? end.x + j : end.x, alongX ? end.y : end.y + j, 2);
-          if (stand(ex, ey, church) && !tropical && !desert) {
-            prop(winter ? PropKind::SnowPine : PropKind::Tree, alongX ? end.x - 2 : end.x, alongX ? end.y : end.y - 2, 3);
-            prop(winter ? PropKind::SnowPine : PropKind::Tree, alongX ? end.x + 2 : end.x, alongX ? end.y : end.y + 2, 3);
-          }
-          laneHouses(c.x, c.y, alongX, a0, sideA, len, k0, false);
-          wellAt = alongX ? Vec2i{end.x + (tr(0, 1) ? 1 : -1), end.y} : Vec2i{end.x, end.y + (tr(0, 1) ? 1 : -1)};
-        }
-      }
-      if (size >= 2) {
-        // A second lane on the other side, to the inn (or the market, or a villa).
-        const int a0 = tr(0, 1) ? tr(3, 4) : tr(-4, -3), len = tr(3, 4);
-        Vec2i end;
-        int k0 = 0;
-        if (lane(c.x, c.y, alongX, a0, -sideA, len, end, k0)) {
-          const uint8_t inn = tropical ? 29 : desert ? 27 : winter ? 14 : 20;
-          const Vec2i sz = lotFootprint(inn);
-          const int ex = alongX ? end.x - sz.x / 2 : (-sideA > 0 ? end.x + 1 : end.x - sz.x);
-          const int ey = alongX ? (-sideA > 0 ? end.y + 1 : end.y - sz.y) : end.y - sz.y / 2;
-          stand(ex, ey, inn);
-          laneHouses(c.x, c.y, alongX, a0, -sideA, len, k0, false);
-        }
-      }
-      frontage(c.x, c.y, alongX, reach, 0, size == 0 && tr(0, 99) < 40 ? (sideA > 0 ? 2 : 1) : 3, false);
-      if (size == 2 && !apart) {
-        // A big village has a block or two behind the street, round a yard.
-        std::vector<Vec2i> behind;
-        for (int k = 4; k <= 8; ++k)
-          for (int a = -reach; a <= reach; ++a)
-            for (int sgn = -1; sgn <= 1; sgn += 2) behind.push_back(alongX ? Vec2i{c.x + a, c.y + k * sgn} : Vec2i{c.x + k * sgn, c.y + a});
-        int blocks = 0;
-        for (size_t i = 0; i < behind.size() && blocks < 2; ++i) {
-          const Vec2i sp = behind[(i * 7 + static_cast<size_t>(v) * 3) % behind.size()];
-          const int w = tr(3, 4), h = tr(3, 4);
-          blocks += block(sp.x, sp.y, w, h, false);
-        }
-      }
-      if (tropical) continue;
-      // The well by the street, and a farm at one end: barn, shed, ricks.
-      if (wellAt.x < 0 || !standSmall(wellAt.x, wellAt.y, 10)) {
-        int kc = 0;
-        const int a = (tr(0, 1) ? 1 : -1) * (reach + 1);
-        if (roadAcross(c.x, c.y, alongX, a, kc)) standSmall(alongX ? c.x + a : c.x + kc + sideA * 3, alongX ? c.y + kc + sideA * 3 : c.y + a, 10);
-      }
-      if (!desert) {
-        const int end = (tr(0, 1) ? 1 : -1) * (reach + 3), out = (tr(0, 1) ? 1 : -1) * 4;
-        const int fx = c.x + (alongX ? end : out), fy = c.y + (alongX ? out : end);
-        if (standNear(fx, fy, 3, size == 0 ? 6 : 13)) {
-          standNear(fx + (alongX ? 3 : 0), fy + (alongX ? 0 : 3), 2, winter ? 7 : 6);
-          standNear(fx - (alongX ? 2 : 0), fy - (alongX ? 0 : 2), 2, 7);
-          for (int i = 0; i < 3; ++i) {
-            const int hx = fx + tr(-3, 3), hy = fy + tr(-3, 3);
-            if (freeTile(hx, hy)) prop(winter ? PropKind::Logs : PropKind::Haystack, hx, hy, 3);
-          }
-        }
-      }
-    }
-  }
-
-  // A house standing by itself is a small one: the tall fronts belong in a row.
-  for (Lot& l : lots) {
-    if (l.kind < kRowLot || l.kind >= kRowLot + kRowLots) continue;
-    if (isRow(l.tx + 1, l.ty) || isRow(l.tx - 1, l.ty) || isRow(l.tx, l.ty + 1) || isRow(l.tx, l.ty - 1)) continue;
-    if (l.kind == kRowLot + 1) l.kind = kRowLot;
-    if (l.kind == kRowLot + 4) l.kind = kRowLot + 3;
-  }
-  if (std::getenv("LEGION_DEBUG_TOWN")) {
-    for (const Vec2i& c : centres) {
-      std::fprintf(stderr, "settlement at %d,%d\n", c.x, c.y);
-      for (int y = c.y - 18; y <= c.y + 18; ++y) {
-        for (int x = c.x - 22; x <= c.x + 22; ++x) {
-          char ch = ' ';
-          if (!inBounds(x, y)) ch = '?';
-          else if (occ[at(x, y)] == 1) ch = isRow(x, y) ? '#' : 'B';
-          else if (roadAt(x + 0.5f, y + 0.5f) < 1.0f) ch = '=';
-          else if (occ[at(x, y)] == 2) ch = ':';
-          else if (occ[at(x, y)] == 3) ch = '.';
-          else if (bad[at(x, y)]) ch = 'x';
-          else if (!roadClear(x, y)) ch = '-';
-          std::fputc(ch, stderr);
-        }
-        std::fputc('\n', stderr);
-      }
-    }
-  }
-  // --- The ground under them ---
-  // Every row, block and building stands level (a row on a slope is a row
-  // of broken roofs): each group of touching buildings is set at the mean
-  // height of its ground, neighbours across a lane are brought within a
-  // step of each other, and the land round about is eased in.
-  {
-    std::vector<int32_t> comp(tiles, -1);
-    std::vector<int64_t> sum;
-    std::vector<int32_t> count;
-    std::vector<Vec2i> stack;
-    for (int y = 0; y < H; ++y)
-      for (int x = 0; x < W; ++x) {
-        if (occ[at(x, y)] != 1 || comp[at(x, y)] >= 0) continue;
-        const int32_t id = static_cast<int32_t>(sum.size());
-        sum.push_back(0);
-        count.push_back(0);
-        comp[at(x, y)] = id;
-        stack.push_back({x, y});
-        while (!stack.empty()) {
-          const Vec2i t = stack.back();
-          stack.pop_back();
-          sum[static_cast<size_t>(id)] += corner(t.x, t.y) + corner(t.x + 1, t.y) + corner(t.x, t.y + 1) + corner(t.x + 1, t.y + 1);
-          count[static_cast<size_t>(id)] += 4;
-          for (int oy = -1; oy <= 1; ++oy)
-            for (int ox = -1; ox <= 1; ++ox) {
-              const int nx = t.x + ox, ny = t.y + oy;
-              if (!inBounds(nx, ny) || occ[at(nx, ny)] != 1 || comp[at(nx, ny)] >= 0) continue;
-              comp[at(nx, ny)] = id;
-              stack.push_back({nx, ny});
-            }
-        }
-      }
-    const size_t n = sum.size();
-    if (n) {
-      std::vector<float> level(n);
-      for (size_t i = 0; i < n; ++i)
-        level[i] = std::max(static_cast<float>(sum[i]) / static_cast<float>(count[i]), static_cast<float>(wl) + 14.0f);
-      // Neighbours: groups with tiles within three of each other.
-      std::vector<std::pair<int32_t, int32_t>> pairs;
-      for (int y = 0; y < H; ++y)
-        for (int x = 0; x < W; ++x) {
-          const int32_t a = comp[at(x, y)];
-          if (a < 0) continue;
-          for (int oy = 0; oy <= 3; ++oy)
-            for (int ox = -3; ox <= 3; ++ox) {
-              if (!inBounds(x + ox, y + oy)) continue;
-              const int32_t b = comp[at(x + ox, y + oy)];
-              if (b >= 0 && b != a) pairs.push_back({std::min(a, b), std::max(a, b)});
-            }
-        }
-      std::sort(pairs.begin(), pairs.end());
-      pairs.erase(std::unique(pairs.begin(), pairs.end()), pairs.end());
-      constexpr float kStep = 8.0f;
-      for (int pass = 0; pass < 12; ++pass)
-        for (const auto& [a, b] : pairs) {
-          const float d = level[static_cast<size_t>(b)] - level[static_cast<size_t>(a)];
-          if (std::abs(d) <= kStep) continue;
-          const float move = (std::abs(d) - kStep) * (d > 0 ? 1.0f : -1.0f);
-          const float wa = static_cast<float>(count[static_cast<size_t>(b)]) / static_cast<float>(count[static_cast<size_t>(a)] + count[static_cast<size_t>(b)]);
-          level[static_cast<size_t>(a)] += move * wa;
-          level[static_cast<size_t>(b)] -= move * (1.0f - wa);
-        }
-      // Set the corners under the buildings; bound the corners round them.
-      constexpr int kReach = 6, kEase = 9;
-      std::vector<int32_t> fixed(static_cast<size_t>(CX) * CY, -1), lo(static_cast<size_t>(CX) * CY, -1000000), hi(static_cast<size_t>(CX) * CY, 1000000);
-      for (int y = 0; y < H; ++y)
-        for (int x = 0; x < W; ++x) {
-          const int32_t c = comp[at(x, y)];
-          if (c < 0) continue;
-          const int32_t l = static_cast<int32_t>(level[static_cast<size_t>(c)] + 0.5f);
-          for (int q = 0; q < 4; ++q) fixed[static_cast<size_t>(y + (q >> 1)) * CX + x + (q & 1)] = l;
-        }
-      for (int cy = 0; cy < CY; ++cy)
-        for (int cx = 0; cx < CX; ++cx) {
-          const int32_t l = fixed[static_cast<size_t>(cy) * CX + cx];
-          if (l < 0) continue;
-          for (int oy = -kReach; oy <= kReach; ++oy)
-            for (int ox = -kReach; ox <= kReach; ++ox) {
-              const int nx = cx + ox, ny = cy + oy;
-              if (nx < 0 || ny < 0 || nx >= CX || ny >= CY) continue;
-              const int d = std::max(std::abs(ox), std::abs(oy));
-              const size_t i = static_cast<size_t>(ny) * CX + nx;
-              lo[i] = std::max(lo[i], l - kEase * d);
-              hi[i] = std::min(hi[i], l + kEase * d);
-            }
-        }
-      for (int cy = 0; cy < CY; ++cy)
-        for (int cx = 0; cx < CX; ++cx) {
-          const size_t i = static_cast<size_t>(cy) * CX + cx;
-          if (hi[i] == 1000000) continue;
-          const int32_t h = corner(cx, cy);
-          if (fixed[i] < 0 && h < static_cast<int32_t>(wl) + 8) continue;  // banks and beds stay as they are
-          int32_t v = fixed[i] >= 0 ? fixed[i] : lo[i] > hi[i] ? (lo[i] + hi[i]) / 2 : std::clamp(h, lo[i], hi[i]);
-          if (fixed[i] < 0) v = std::max(v, static_cast<int32_t>(wl) + 8);
-          if (v != h) setCorner(cx, cy, static_cast<uint16_t>(std::clamp(v, 0, 65535)));
-        }
-    }
-  }
-  // Paving: lanes and squares, and the strip between a house front and the
-  // road; bare earth in the yards and under the houses.
-  {
-    auto paint = [&](int tx, int ty, Layer layer, int strength) {
-      for (int q = 0; q < 4; ++q) {
-        uint8_t* w = splat(tx * SPLAT_PER_TILE + (q & 1), ty * SPLAT_PER_TILE + (q >> 1));
-        int total = 0;
-        for (int l = 0; l < LAYER_COUNT; ++l) {
-          w[l] = static_cast<uint8_t>(w[l] * (255 - strength) / 255);
-          total += w[l];
-        }
-        w[int(layer)] = static_cast<uint8_t>(w[int(layer)] + 255 - total);
-      }
-    };
-    const Layer yard = desert ? Layer::Sand : Layer::Dirt;
-    for (int y = 0; y < H; ++y)
-      for (int x = 0; x < W; ++x) {
-        const uint8_t o = occ[at(x, y)];
-        if (o == 2) paint(x, y, Layer::Road, 255);
-        else if (o == 3) paint(x, y, yard, winter ? 150 : 230);
-        else if (o == 1 && isRow(x, y)) paint(x, y, yard, winter ? 120 : 200);
-        else if (o == 0 && roadAt(x + 0.5f, y + 0.5f) < 2.6f &&
-                 (isRow(x + 1, y) || isRow(x - 1, y) || isRow(x, y + 1) || isRow(x, y - 1)))
-          paint(x, y, Layer::Road, 255);
-      }
-    // No trees in the streets or through the roofs.
-    std::erase_if(props_, [&](const Prop& p) {
-      const int tx = p.x >> LEPTON_SHIFT, ty = p.y >> LEPTON_SHIFT;
-      if (!inBounds(tx, ty)) return false;
-      if (occ[at(tx, ty)] == 1 || occ[at(tx, ty)] == 2) return true;
-      for (int oy = -1; oy <= 1; ++oy)
-        for (int ox = -1; ox <= 1; ++ox)
-          if (built(tx + ox, ty + oy)) return true;
-      return false;
-    });
-    props_.insert(props_.end(), decor.begin(), decor.end());
-    // Something in the bigger yards: a tree, a stack of crates.
-    for (int y = 1; y < H - 1; ++y)
-      for (int x = 1; x < W - 1; ++x)
-        if (occ[at(x, y)] == 3 && occ[at(x + 1, y)] == 3 && hash32(static_cast<uint32_t>(x * 7919 + y * 104729) ^ s) % 3 == 0)
-          props_.push_back({desert ? PropKind::Palm : winter ? PropKind::Logs : hash32(static_cast<uint32_t>(x + y * 977) ^ s) % 2 ? PropKind::Tree : PropKind::Crates,
-                            static_cast<uint8_t>(trng.below(3)), x * 256 + tr(70, 186), y * 256 + tr(70, 186)});
+    gen::buildTowns(*this, in);
   }
 }
 

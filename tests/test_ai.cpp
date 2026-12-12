@@ -333,7 +333,8 @@ Vec2i crossingOf(const Map& map, const AiFront& f) {
 TEST_CASE("the computer finds a front through each crossing of a river and sorts them left to right") {
   Rules R;
   Map map(128, 128);
-  map.generate(Biome::Temperate, 4242, static_cast<int>(MapLayout::FrontLine));  // a river between the sides, fords across it
+  // (9.28: seed 4242 until the banks were graded; on it both fronts now cross at one wide ford.)
+  map.generate(Biome::Temperate, 4244, static_cast<int>(MapLayout::FrontLine));  // a river between the sides, fords across it
   Simulation sim(map, R.types, R.weapons, 7);
   base(sim, R, 0, "ger", {22 * T, 64 * T});
   base(sim, R, 1, "rus", {106 * T, 64 * T});

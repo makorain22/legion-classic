@@ -6,6 +6,7 @@
 // and the simulation continues identically (the tests check the state hash).
 // Padding inside plain structs is blanked, so equal states give equal bytes.
 #include <algorithm>
+#include <cstddef>
 #include <cstring>
 
 #include <nlohmann/json.hpp>
@@ -34,10 +35,28 @@ void savePool(ByteWriter& w, Registry& reg) {
   w.podVector(p.entities());
   w.podVector(p.data());
 }
+// The size each item had in the old stream (before state version 9 the pools were saved without it): a
+// component that has grown since reads only that much, the new fields at its end keep their defaults.
+template <class T>
+constexpr size_t legacyItemSize() {
+  if constexpr (std::is_same_v<T, CStructure>)
+    return (offsetof(CStructure, yaw) + alignof(CStructure) - 1) / alignof(CStructure) * alignof(CStructure);
+  else
+    return sizeof(T);
+}
 template <class T>
 void loadPool(ByteReader& r, Registry& reg) {
   std::vector<uint32_t> ents = r.podVector<uint32_t>();
-  std::vector<T> data = r.podVector<T>();
+  constexpr size_t itemSize = legacyItemSize<T>();
+  const uint32_t n = r.u32();
+  std::vector<T> data;
+  if (!r.ok() || static_cast<uint64_t>(n) * itemSize > r.remaining()) {
+    r.fail();
+    return;
+  }
+  data.resize(n);
+  for (uint32_t i = 0; i < n; ++i) std::memcpy(static_cast<void*>(&data[i]), r.cursor() + static_cast<size_t>(i) * itemSize, itemSize);
+  r.skip(static_cast<size_t>(n) * itemSize);
   if (ents.size() != data.size()) r.fail();
   reg.pool<T>().restore(std::move(ents), std::move(data));
 }

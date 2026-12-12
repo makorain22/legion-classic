@@ -138,6 +138,19 @@ struct Builder {
       bool clear = true;
       for (const auto& [x, y, r] : keepClear) clear = clear && (std::abs(l.tx - x) > r || std::abs(l.ty - y) > r);
       if (!clear && l.kind != Map::kBridgeLot && l.kind != Map::kWoodBridgeLot) continue;  // bridges stay whole
+      if (l.yaw >= 0) {  // 9.28: a building turned to its street goes exactly where the generator put it
+        const int type = t(Map::lotBuildingId(l.kind));
+        if (type < 0) continue;
+        Command c;
+        c.type = CommandType::SpawnList;
+        c.spawns = {{static_cast<uint16_t>(type), NEUTRAL_OWNER, {l.x, l.y}, static_cast<Angle>(l.yaw | kExactYaw), -1}};
+        sim->queue(c);
+        sim->tick();
+        UnitPlacement u{Map::lotBuildingId(l.kind), NEUTRAL_OWNER, l.x, l.y, static_cast<uint16_t>(l.yaw), -1};
+        u.rotated = true;
+        file.units.push_back(u);
+        continue;
+      }
       place(Map::lotBuildingId(l.kind), NEUTRAL_OWNER, l.tx, l.ty, static_cast<int>((l.tx * 7 + l.ty * 3) % 4) * 4, true);
     }
     if (std::getenv("LEGION_DEBUG_LOTS")) std::fprintf(stderr, "lots %zu\n", file.map.lots.size());

@@ -151,7 +151,9 @@ std::vector<SpawnSpec> Editor::specsOf(const std::vector<Entity>& units) const {
     if (!reg.alive(e) || !reg.has<CUnit>(e)) continue;
     const CUnit& u = reg.get<CUnit>(e);
     const CPosition& p = reg.get<CPosition>(e);
-    out.push_back({u.type, u.owner, {p.x, p.y}, reg.get<CFacing>(e).angle, u.health});
+    Angle facing = reg.get<CFacing>(e).angle;
+    if (const CStructure* st = reg.tryGet<CStructure>(e); st && st->turned) facing = static_cast<Angle>(st->yaw | kExactYaw);  // 9.28
+    out.push_back({u.type, u.owner, {p.x, p.y}, facing, u.health});
   }
   return out;
 }

@@ -293,6 +293,30 @@ void GameScene::drawSelection3D() {
     if (d.isStructure()) {
       // Structures: brackets at the corners of the footprint.
       const CStructure& st = reg.get<CStructure>(e);
+      if (st.turned) {
+        // A turned building (9.28): brackets on the corners of its own turned footprint.
+        const CPosition& cp = reg.get<CPosition>(e);
+        const float yaw = static_cast<float>(st.yaw) * (6.2831853f / ANGLE_FULL);
+        const float ca = std::cos(yaw), sa = std::sin(yaw);
+        const float hw = d.footW * 0.5f, hh = d.footH * 0.5f;
+        const float cxw = cp.x / 256.0f, cyw = cp.y / 256.0f;
+        auto world = [&](float lx, float ly) { return Vec2f{cxw + lx * ca - ly * sa, cyw + lx * sa + ly * ca}; };
+        for (float sy : {-1.0f, 1.0f})
+          for (float sx : {-1.0f, 1.0f}) {
+            const Vec2f c0 = world(sx * hw, sy * hh), ca1 = world(sx * (hw - 0.45f), sy * hh), cb1 = world(sx * hw, sy * (hh - 0.45f));
+            const float z = ground(c0.x * 256.0f, c0.y * 256.0f) + 0.02f;
+            auto bar = [&](Vec2f a, Vec2f b) {
+              const Vec2f dir{b.x - a.x, b.y - a.y};
+              const float len = std::max(1e-4f, std::sqrt(dir.x * dir.x + dir.y * dir.y));
+              const Vec2f n{-dir.y / len * 0.07f, dir.x / len * 0.07f};
+              const Vec3f q[4] = {{a.x, a.y, z}, {b.x, b.y, z}, {b.x + n.x, b.y + n.y, z}, {a.x + n.x, a.y + n.y, z}};
+              renderer_.solidQuad(q, ui::uiGood());
+            };
+            bar(c0, ca1);
+            bar(c0, cb1);
+          }
+        continue;
+      }
       for (int cy : {st.ty, st.ty + st.h})
         for (int cx : {st.tx, st.tx + st.w}) {
           const float x = static_cast<float>(cx), y = static_cast<float>(cy);

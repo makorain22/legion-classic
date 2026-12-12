@@ -445,6 +445,9 @@ void GameScene::replaceWorld(MapFile&& file, bool keepCamera) {
   for (auto& g : groups_) g.clear();
   markers_.clear();
   fx_.clear();
+  wear_.clear();
+  wearTick_ = 0;
+  wearHash_ = 0;
   map_ = std::move(file.map);
   map_.recomputeInfo();
   {
@@ -518,7 +521,7 @@ void GameScene::replaceWorld(MapFile&& file, bool keepCamera) {
         tag.radius = u.stance ? u.stance + 1 : 0;
         tags.push_back(std::move(tag));
       }
-      c.spawns.push_back({static_cast<uint16_t>(t), u.owner, {u.x, u.y}, u.facing, u.health});
+      c.spawns.push_back({static_cast<uint16_t>(t), u.owner, {u.x, u.y}, static_cast<Angle>(u.facing | (u.rotated ? kExactYaw : 0)), u.health});
     }
     if (!c.spawns.empty()) sim_->queue(std::move(c));
     for (Command& t : tags) sim_->queue(std::move(t));
@@ -653,6 +656,10 @@ std::vector<UnitPlacement> GameScene::exportUnits() {
     pl.name = sim_->unitName(h);
     pl.flags = sim_->scriptFlags(h);
     pl.stance = static_cast<uint8_t>(u.stance);
+    if (const CStructure* st = reg.pool<CStructure>().tryGet(e); st && st->turned) {  // 9.28: turned to its street
+      pl.facing = st->yaw;
+      pl.rotated = true;
+    }
     out.push_back(std::move(pl));
   }
   return out;
@@ -2426,6 +2433,7 @@ void GameScene::onUpdate(float dt, float alpha) {
   if (bannerTime_ > 0) bannerTime_ -= dt;
   // Ground the battle reshaped (levelled building plots).
   for (const Map::TileRect& r : map_.takeHeightEdits()) terrain_.markHeightsDirty(r.x0, r.y0, r.x1, r.y1);
+  updateGroundWear();
   terrain_.update();
   updateRockFaces();
   // Intel instead of fog (9.3): the ground is never darkened - except outside
@@ -2694,6 +2702,10 @@ void GameScene::drawUnits(const RectF& view) {
     drawList_.push_back({iso::depthKey(p.x, p.y), order++, variants[p.variant % variants.size()], s.x, s.y, kWhite, tint,
                          static_cast<float>(p.x), static_cast<float>(p.y), ph});
     drawList_.back().blend = 0.06f;  // grass round the trunk or stone
+    if (threeD && p.yaw >= 0) {  // 9.28: turned to its edge, its street, its yard
+      drawList_.back().yaw = static_cast<float>(p.yaw) * (6.2831853f / ANGLE_FULL);
+      drawList_.back().turned = true;
+    }
     // Trees a size smaller (9.22): the woods read as woods without swallowing what stands among them.
     switch (p.kind) {
       case PropKind::Tree:
@@ -2898,6 +2910,13 @@ void GameScene::drawUnits(const RectF& view) {
     }
     DrawItem body{depth, order++, bodyFrame, s.x, s.y, teamColor(u.owner), tint, ulx, uly, uh};
     if (def.isStructure() && !bridge) body.blend = def.footW * def.footH >= 2 ? 0.14f : 0.07f;  // set into the ground
+    if (threeD && def.isStructure()) {
+      // A building turned to its street (9.28) stands at its own angle.
+      if (const CStructure* st = reg.pool<CStructure>().tryGet(e); st && st->turned) {
+        body.yaw = static_cast<float>(st->yaw) * (6.2831853f / ANGLE_FULL);
+        body.turned = true;
+      }
+    }
     const float hullYaw = static_cast<float>(f.angle) * (6.2831853f / ANGLE_FULL);
     if (threeD && !def.isStructure() && art.body.facings > 1) {
       // Units turn smoothly; vehicles lean with the slope they stand on.
@@ -2940,6 +2959,7 @@ void GameScene::drawUnits(const RectF& view) {
     const Entity bh = reg.handle(b);
     const int level = sim_->garrisonLevel(bh);
     if (level == 0 || !reg.has<CStructure>(bh) || sim_->isTrench(bh)) continue;
+    if (reg.get<CStructure>(bh).turned) continue;  // (bags go along grid edges; a turned house has none)
     const CGarrison& g = reg.get<CGarrison>(bh);
     if (g.occupants.empty() || !reg.alive(g.occupants.front())) continue;
     const uint8_t owner = reg.get<CUnit>(g.occupants.front()).owner;

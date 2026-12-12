@@ -187,6 +187,11 @@ struct CStructure {
   int32_t tx = 0, ty = 0;  // top-left tile of the footprint
   int32_t w = 1, h = 1;
   uint32_t builtTick = 0;  // for the build-up animation
+  // 9.28: a building turned to any angle (a street's): its turn, and 1 in `turned`. Its tiles are those
+  // Map::rotatedFootprint gives (it owns only those of the rectangle above, the box round them).
+  uint16_t yaw = 0;
+  uint8_t turned = 0;
+  uint8_t spare = 0;
 };
 
 // Structures that turn out units: where new units head.

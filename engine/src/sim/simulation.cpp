@@ -71,8 +71,55 @@ bool Simulation::holdsGround(const UnitTypeDef& def) const {
   return false;
 }
 
+// A building turned to any angle (9.28): it covers the tiles whose middles lie inside its turned footprint
+// (Map::rotatedFootprint; the town generator lays its lots out with the same, so a row of houses wall to wall
+// along a slanting street leaves no tile between them unclaimed). All of them must be free.
+Entity Simulation::spawnTurned(uint16_t type, uint8_t player, Vec2i centre, Angle yaw) {
+  const UnitTypeDef& def = types_.get(type);
+  std::vector<Vec2i> tiles;
+  Map::rotatedFootprint(centre, def.footW, def.footH, yaw, tiles);
+  if (tiles.empty()) return kNullEntity;
+  const bool neutral = def.faction == "neutral";
+  for (const Vec2i& t : tiles) {
+    if (!map_.inBounds(t.x, t.y) || (map_.block(t.x, t.y) & Map::kOccupied)) return kNullEntity;
+    const TileInfo& ti = map_.info(t.x, t.y);
+    if ((ti.slope > 30 && !neutral) || ti.waterDepth > -4) return kNullEntity;
+  }
+  int x0 = INT32_MAX, y0 = INT32_MAX, x1 = INT32_MIN, y1 = INT32_MIN;
+  for (const Vec2i& t : tiles) x0 = std::min(x0, t.x), y0 = std::min(y0, t.y), x1 = std::max(x1, t.x), y1 = std::max(y1, t.y);
+  const Entity e = reg_.create();
+  reg_.add<CPosition>(e, {centre.x, centre.y});
+  reg_.add<CPrevPosition>(e, {centre.x, centre.y});
+  reg_.add<CFacing>(e, {yaw, 0});
+  reg_.add<CUnit>(e, {type, player, def.maxHealth});
+  reg_.add<CMover>(e, {});
+  reg_.add<COrder>(e, {});
+  reg_.add<CAnim>(e, {});
+  CStructure st{x0, y0, x1 - x0 + 1, y1 - y0 + 1, tick_};
+  st.yaw = yaw;
+  st.turned = 1;
+  reg_.add<CStructure>(e, st);
+  if (def.role == "barracks" || def.role == "factory" || def.role == "post" || def.role == "warehouse") reg_.add<CProducer>(e, {});
+  if (!def.weapons.empty()) reg_.add<CCombat>(e, {});
+  if (def.turret) reg_.add<CTurret>(e, {angleOfFacing(4), 0});
+  for (const Vec2i& t : tiles) {
+    map_.setBlock(t.x, t.y, static_cast<uint8_t>(Map::kOccupied | def.blocks));
+    tileStructure_[static_cast<size_t>(t.y) * map_.width() + t.x] = e.index;
+  }
+  if (def.cover || def.coverAround) coverDirty_ = true;
+  levelTiles(e.index, tiles);
+  SimEvent ev;
+  ev.type = EventType::StructurePlaced;
+  ev.owner = player;
+  ev.unitType = type;
+  ev.at = centre;
+  events_.push_back(ev);
+  return e;
+}
+
 Entity Simulation::spawnUnit(uint16_t type, uint8_t player, Vec2i pos, Angle facing) {
   const UnitTypeDef& def = types_.get(type);
+  if (def.isStructure() && (facing & kExactYaw) && !def.bridge) return spawnTurned(type, player, pos, static_cast<Angle>(facing & ANGLE_MASK));
   if (def.isStructure()) {
     // Structures go exactly where asked, on the grid, or not at all.
     const Vec2i o = footprintOrigin(type, pos);

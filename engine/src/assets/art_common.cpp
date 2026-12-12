@@ -1,4 +1,5 @@
 #include "art_common.hpp"
+#include "town_models.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -170,6 +171,7 @@ VoxelPalette makePalette(const FactionLook& f) {
   p.set(TENT, f.tent);
   p.set(TENT_DARK, scale(f.tent, 0.78f));
   p.set(SOOT, {48, 46, 44, 255});
+  addTownColours(p);  // 9.28: the town set's colours, entries 100..
   return p;
 }
 

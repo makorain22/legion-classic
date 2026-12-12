@@ -429,8 +429,7 @@ void Simulation::rebuildGround() {
       // A tile with a tree on it, with trees on at least three of the tiles round it, is woodland.
       std::vector<uint8_t> trees(g.size(), 0);
       for (const Prop& p : map_.props()) {
-        const bool tree = p.kind == PropKind::Tree || p.kind == PropKind::Pine || p.kind == PropKind::SnowPine ||
-                          p.kind == PropKind::Palm || p.kind == PropKind::JungleTree || p.kind == PropKind::Undergrowth;
+        const bool tree = propIsTree(p.kind);
         const int tx = p.x >> LEPTON_SHIFT, ty = p.y >> LEPTON_SHIFT;
         if (tree && map_.inBounds(tx, ty)) trees[static_cast<size_t>(ty) * W + tx] = 1;
       }
@@ -459,13 +458,44 @@ void Simulation::rebuildGround() {
       uint8_t c = 0;
       switch (p.kind) {
         case PropKind::Rock:
-        case PropKind::SandRock: c = 35; break;
+        case PropKind::SandRock:
+        case PropKind::StoneWall: c = 35; break;  // 9.28: a dry-stone wall is as good as a rock
         case PropKind::Logs:
-        case PropKind::Crates: c = 30; break;
-        case PropKind::Debris: c = 25; break;
+        case PropKind::Crates:
+        case PropKind::Barrels:
+        case PropKind::OilDrums:
+        case PropKind::TimberStack:
+        case PropKind::BrickStack:
+        case PropKind::Tractor:
+        case PropKind::HayWagon:
+        case PropKind::Thresher:
+        case PropKind::FarmCart:
+        case PropKind::Tomb:
+        case PropKind::Fountain:
+        case PropKind::Statue: c = 30; break;
+        case PropKind::Debris:
+        case PropKind::Hedge:
+        case PropKind::Railing:
+        case PropKind::Sacks:
+        case PropKind::CoalHeap: c = 25; break;
         case PropKind::Undergrowth:
-        case PropKind::Fence: c = 20; break;
-        case PropKind::Haystack: c = 15; break;
+        case PropKind::Fence:
+        case PropKind::WoodFence:
+        case PropKind::HayBales:
+        case PropKind::Gravestone:
+        case PropKind::Trough:
+        case PropKind::Kiosk:
+        case PropKind::ChickenCoop:
+        case PropKind::Outhouse: c = 20; break;
+        case PropKind::Haystack:
+        case PropKind::Haycock:
+        case PropKind::HandCart:
+        case PropKind::MarketStall:
+        case PropKind::VineRow: c = 15; break;
+        case PropKind::PicketFence:
+        case PropKind::FieldGate:
+        case PropKind::RoseBush:
+        case PropKind::GraveCross: c = 10; break;
         case PropKind::Bush:
         case PropKind::Stump:
         case PropKind::DeadTree:

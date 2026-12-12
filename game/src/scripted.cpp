@@ -1192,7 +1192,9 @@ void GameScene::runTownDemo() {
   }
   sim_->queue(std::move(sp));
   selection_.clear();
-  centerOn(c);
+  // (LEGION_GALLERY_ROW=n: the camera n x 12 tiles further down the gallery, for screenshots of all of it.)
+  const char* row = std::getenv("LEGION_GALLERY_ROW");
+  centerOn({c.x, c.y + (row ? std::atoi(row) : 0) * 12 * T});
 }
 
 // --bench N: the skirmish that --ai-battle set up, played for N game minutes

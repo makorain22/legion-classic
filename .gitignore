@@ -18,3 +18,4 @@ Thumbs.db
 
 # Art packs made from other games: personal use only, never committed
 content/art/blitzkrieg/
+__pycache__/

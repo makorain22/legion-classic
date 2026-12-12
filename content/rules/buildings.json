@@ -2163,6 +2163,1634 @@
       "description": "A lighthouse on the shore, banded red and white. A fine observation post."
     },
     {
+      "id": "neutral_narrow_plaster",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Narrow House",
+      "model": "narrow_plaster",
+      "footprint": [
+        1,
+        2
+      ],
+      "health": 700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 8,
+      "description": "A tall, narrow plastered house of three storeys, its gable to the street and shutters at the windows. Built wall to wall with its neighbours."
+    },
+    {
+      "id": "neutral_narrow_brick",
+      "sightHeight": 3.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Flemish Town House",
+      "model": "narrow_brick",
+      "footprint": [
+        1,
+        2
+      ],
+      "health": 800,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 8,
+      "description": "A brick house with a stepped gable, three storeys on a frontage of five metres."
+    },
+    {
+      "id": "neutral_narrow_timber",
+      "sightHeight": 3.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Half-Timbered Town House",
+      "model": "narrow_timber",
+      "footprint": [
+        1,
+        2
+      ],
+      "health": 650,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 8,
+      "description": "An old timber-framed town house, its upper floors jutting out over the street."
+    },
+    {
+      "id": "neutral_narrow_pink",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Narrow House (pink)",
+      "model": "narrow_pink",
+      "footprint": [
+        1,
+        2
+      ],
+      "health": 700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 8,
+      "description": "A narrow pink-washed house with blue shutters, one of a terrace."
+    },
+    {
+      "id": "neutral_shop_bakery",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Bakery",
+      "model": "shop_bakery",
+      "footprint": [
+        1,
+        2
+      ],
+      "health": 700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 7,
+      "description": "The baker's, with a yellow awning and a gilded sign hanging over the pavement."
+    },
+    {
+      "id": "neutral_shop_butcher",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Butcher's",
+      "model": "shop_butcher",
+      "footprint": [
+        1,
+        2
+      ],
+      "health": 700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 7,
+      "description": "The butcher's shop under its red and white awning."
+    },
+    {
+      "id": "neutral_shop_tailor",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Tailor's",
+      "model": "shop_tailor",
+      "footprint": [
+        1,
+        2
+      ],
+      "health": 700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 7,
+      "description": "A tailor's shop front with the family's rooms above."
+    },
+    {
+      "id": "neutral_shop_pharmacy",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Chemist's",
+      "model": "shop_pharmacy",
+      "footprint": [
+        1,
+        2
+      ],
+      "health": 700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 7,
+      "description": "The chemist's, its green cross on a bracket over the door."
+    },
+    {
+      "id": "neutral_shop_books",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Bookshop",
+      "model": "shop_books",
+      "footprint": [
+        1,
+        2
+      ],
+      "health": 700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 7,
+      "description": "A narrow brick bookshop with a green awning."
+    },
+    {
+      "id": "neutral_shop_barber",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Barber's",
+      "model": "shop_barber",
+      "footprint": [
+        1,
+        2
+      ],
+      "health": 700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 7,
+      "description": "The barber's, with its striped pole by the door."
+    },
+    {
+      "id": "neutral_shop_cobbler",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Cobbler's",
+      "model": "shop_cobbler",
+      "footprint": [
+        1,
+        2
+      ],
+      "health": 700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 7,
+      "description": "The cobbler's workshop, a gilded boot hanging over the street."
+    },
+    {
+      "id": "neutral_townhouse_ochre",
+      "sightHeight": 3.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Town House (ochre)",
+      "model": "townhouse_ochre",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1300,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 16,
+      "description": "Three storeys of ochre plaster under a slate mansard, green shutters at every window."
+    },
+    {
+      "id": "neutral_townhouse_brick",
+      "sightHeight": 3.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Brick Town House",
+      "model": "townhouse_brick",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1500,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 16,
+      "description": "A solid brick town house with a hipped slate roof and a dormer."
+    },
+    {
+      "id": "neutral_townhouse_pink",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Town House (pink)",
+      "model": "townhouse_pink",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1300,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 16,
+      "description": "A pink-washed town house with window boxes of geraniums."
+    },
+    {
+      "id": "neutral_townhouse_shop",
+      "sightHeight": 3.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Shop and Flats",
+      "model": "townhouse_shop",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1300,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 14,
+      "description": "A shop on the ground floor under a green awning, two floors of flats above."
+    },
+    {
+      "id": "neutral_townhouse_stone",
+      "sightHeight": 2.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Stone Town House",
+      "model": "townhouse_stone",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 14,
+      "description": "Two storeys of dressed stone with blue shutters and dormers in the slate roof."
+    },
+    {
+      "id": "neutral_corner_house",
+      "sightHeight": 4.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Corner House",
+      "model": "corner_house",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 20,
+      "description": "A corner block of four storeys with a round turret and a cone on the corner: a fine lookout."
+    },
+    {
+      "id": "neutral_flats",
+      "sightHeight": 3.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Block of Flats",
+      "model": "flats",
+      "footprint": [
+        3,
+        2
+      ],
+      "health": 2400,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 30,
+      "description": "A 1930s block of flats: four storeys, balconies on the front, a flat roof."
+    },
+    {
+      "id": "neutral_suburban_villa",
+      "sightHeight": 2.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Villa",
+      "model": "suburban_villa",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1100,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 12,
+      "description": "A detached villa behind its railings: a bay window, a porch, a hipped roof."
+    },
+    {
+      "id": "neutral_cottage_brick",
+      "sightHeight": 1.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Brick Cottage",
+      "model": "cottage_brick",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 950,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 10,
+      "description": "A low brick cottage with a dormer in the tiled roof."
+    },
+    {
+      "id": "neutral_cottage_thatch",
+      "sightHeight": 1.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Thatched Cottage",
+      "model": "cottage_thatch",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 850,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 10,
+      "description": "A whitewashed cottage under a deep thatch, a hedge in front."
+    },
+    {
+      "id": "neutral_cottage_timber",
+      "sightHeight": 2.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Timber-Framed Cottage",
+      "model": "cottage_timber",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 800,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 10,
+      "description": "A one-storey half-timbered cottage under a steep roof."
+    },
+    {
+      "id": "neutral_farmhouse_brick",
+      "sightHeight": 2.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Brick Farmhouse",
+      "model": "farmhouse_brick",
+      "footprint": [
+        3,
+        2
+      ],
+      "health": 1400,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 14,
+      "description": "A two-storey brick farmhouse with a wing at one end."
+    },
+    {
+      "id": "neutral_farmhouse_timber",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Half-Timbered Farmhouse",
+      "model": "farmhouse_timber",
+      "footprint": [
+        3,
+        2
+      ],
+      "health": 1200,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 14,
+      "description": "House, stable and barn under one vast roof, the barn doors at one end."
+    },
+    {
+      "id": "neutral_grocer",
+      "sightHeight": 2.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Grocer's",
+      "model": "grocer",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1100,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 12,
+      "description": "The grocer's: a green awning and crates of greens and apples on the pavement."
+    },
+    {
+      "id": "neutral_cafe",
+      "sightHeight": 2.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Caf\u00e9",
+      "model": "cafe",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1100,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 12,
+      "description": "A caf\u00e9 with its striped awning and tables on the terrace."
+    },
+    {
+      "id": "neutral_ironmonger",
+      "sightHeight": 2.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Ironmonger's",
+      "model": "ironmonger",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1200,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 12,
+      "description": "The ironmonger's: buckets, ladders and tools at the door."
+    },
+    {
+      "id": "neutral_village_store",
+      "sightHeight": 2.4,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Village Store",
+      "model": "village_store",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 900,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 10,
+      "description": "The village store and post office, a porch on posts along its front."
+    },
+    {
+      "id": "neutral_hotel",
+      "sightHeight": 3.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Hotel",
+      "model": "hotel",
+      "footprint": [
+        3,
+        2
+      ],
+      "health": 2400,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 30,
+      "description": "A four-storey hotel with its name across the front and a porch over the door."
+    },
+    {
+      "id": "neutral_bank",
+      "sightHeight": 2.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Bank",
+      "model": "bank",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 2200,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 16,
+      "description": "A bank of pale stone behind a row of columns: thick walls and a strong room."
+    },
+    {
+      "id": "neutral_cinema",
+      "sightHeight": 2.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Cinema",
+      "model": "cinema",
+      "footprint": [
+        3,
+        2
+      ],
+      "health": 1600,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 20,
+      "description": "The picture house: a canopy and marquee over the doors, a tower above them."
+    },
+    {
+      "id": "neutral_police_station",
+      "sightHeight": 2.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Police Station",
+      "model": "police_station",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1600,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 14,
+      "description": "The police station, with its lamp over the door."
+    },
+    {
+      "id": "neutral_post_office_civil",
+      "sightHeight": 2.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Post Office",
+      "model": "post_office_civil",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1400,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 14,
+      "description": "The town post office, its letter box by the door."
+    },
+    {
+      "id": "neutral_school_big",
+      "sightHeight": 3.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "School",
+      "model": "school_big",
+      "footprint": [
+        4,
+        2
+      ],
+      "health": 2200,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 28,
+      "description": "A two-storey brick school with a bell turret; its playing field lies behind it."
+    },
+    {
+      "id": "neutral_orphanage",
+      "sightHeight": 3.4,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Orphanage",
+      "model": "orphanage",
+      "footprint": [
+        3,
+        3
+      ],
+      "health": 2600,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 32,
+      "description": "Three storeys round a little court, a clock over the door."
+    },
+    {
+      "id": "neutral_hospital",
+      "sightHeight": 3.4,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Hospital",
+      "model": "hospital",
+      "footprint": [
+        4,
+        3
+      ],
+      "health": 3200,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 40,
+      "description": "A whitewashed hospital of three storeys in its grounds."
+    },
+    {
+      "id": "neutral_fire_station",
+      "sightHeight": 4.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Fire Station",
+      "model": "fire_station",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1600,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 14,
+      "description": "The fire station: red engine doors and a tall hose tower that makes a fine lookout."
+    },
+    {
+      "id": "neutral_library",
+      "sightHeight": 2.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Library",
+      "model": "library",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 12,
+      "description": "A small stone library under a copper dome."
+    },
+    {
+      "id": "neutral_chapel",
+      "sightHeight": 3.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Chapel",
+      "model": "chapel",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1600,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 16,
+      "description": "A stone chapel with a bellcote over the door, its churchyard round it."
+    },
+    {
+      "id": "neutral_basilica",
+      "sightHeight": 6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Parish Church",
+      "model": "basilica",
+      "footprint": [
+        2,
+        4
+      ],
+      "health": 3200,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 36,
+      "description": "A long nave of stone behind a tall west tower and spire: the strongest building in town and its highest lookout."
+    },
+    {
+      "id": "neutral_mortuary_chapel",
+      "sightHeight": 2.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Cemetery Chapel",
+      "model": "mortuary_chapel",
+      "footprint": [
+        1,
+        2
+      ],
+      "health": 700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 6,
+      "description": "The little chapel of the cemetery."
+    },
+    {
+      "id": "neutral_bandstand",
+      "sightHeight": 0.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Bandstand",
+      "model": "bandstand",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 300,
+      "coverAround": 30,
+      "autoTarget": false,
+      "description": "A bandstand in the park: iron posts under a copper roof."
+    },
+    {
+      "id": "neutral_gatehouse",
+      "sightHeight": 1.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Lodge",
+      "model": "gatehouse",
+      "footprint": [
+        1,
+        1
+      ],
+      "health": 500,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 5,
+      "description": "The lodge at the gates of an estate."
+    },
+    {
+      "id": "neutral_chateau",
+      "sightHeight": 4,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Ch\u00e2teau",
+      "model": "chateau",
+      "footprint": [
+        4,
+        3
+      ],
+      "health": 3600,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 44,
+      "description": "A ch\u00e2teau of pale stone with towers at its corners: a strongpoint for a company."
+    },
+    {
+      "id": "neutral_stables",
+      "sightHeight": 1.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Stables",
+      "model": "stables",
+      "footprint": [
+        3,
+        1
+      ],
+      "health": 700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 8,
+      "description": "The estate's stable block with its clock turret."
+    },
+    {
+      "id": "neutral_orangery",
+      "sightHeight": 1.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Orangery",
+      "model": "orangery",
+      "footprint": [
+        3,
+        1
+      ],
+      "health": 400,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 4,
+      "description": "A glass orangery with orange trees in tubs at the door."
+    },
+    {
+      "id": "neutral_greenhouse",
+      "sightHeight": 0.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Greenhouse",
+      "model": "greenhouse",
+      "footprint": [
+        2,
+        1
+      ],
+      "health": 200,
+      "coverAround": 30,
+      "autoTarget": false,
+      "description": "A glasshouse for seedlings and tomatoes."
+    },
+    {
+      "id": "neutral_gazebo",
+      "sightHeight": 0.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Garden Pavilion",
+      "model": "gazebo",
+      "footprint": [
+        1,
+        1
+      ],
+      "health": 150,
+      "coverAround": 30,
+      "autoTarget": false,
+      "description": "A little pavilion in the garden."
+    },
+    {
+      "id": "neutral_clubhouse",
+      "sightHeight": 1.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Clubhouse",
+      "model": "clubhouse",
+      "footprint": [
+        2,
+        1
+      ],
+      "health": 400,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 6,
+      "description": "The sports club's wooden clubhouse."
+    },
+    {
+      "id": "neutral_grandstand",
+      "sightHeight": 1.4,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Grandstand",
+      "model": "grandstand",
+      "footprint": [
+        3,
+        1
+      ],
+      "health": 500,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 10,
+      "description": "A wooden stand along the pitch."
+    },
+    {
+      "id": "neutral_factory_hall",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Factory Hall",
+      "model": "factory_hall",
+      "footprint": [
+        4,
+        3
+      ],
+      "health": 3000,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 36,
+      "description": "A brick works hall under a saw-tooth roof, its loading doors on the yard."
+    },
+    {
+      "id": "neutral_chimney_stack",
+      "sightHeight": 6.5,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Factory Chimney",
+      "model": "chimney_stack",
+      "footprint": [
+        1,
+        1
+      ],
+      "health": 900,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 1,
+      "description": "A tall brick chimney: a lookout for one man, and a landmark for miles."
+    },
+    {
+      "id": "neutral_sawmill",
+      "sightHeight": 1.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Sawmill",
+      "model": "sawmill",
+      "footprint": [
+        3,
+        2
+      ],
+      "health": 900,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 10,
+      "description": "An open shed over the saw bench, the engine house at one end."
+    },
+    {
+      "id": "neutral_brewery",
+      "sightHeight": 4.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Brewery",
+      "model": "brewery",
+      "footprint": [
+        3,
+        3
+      ],
+      "health": 2600,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 30,
+      "description": "A brick brewery with its malt tower and cowl, barrels in the yard."
+    },
+    {
+      "id": "neutral_watermill",
+      "sightHeight": 2.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Water Mill",
+      "model": "watermill",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1600,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 14,
+      "description": "A stone mill with its wheel turning in the race."
+    },
+    {
+      "id": "neutral_smithy",
+      "sightHeight": 1.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Smithy",
+      "model": "smithy",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1100,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 10,
+      "description": "The blacksmith's forge, its anvil outside the open front."
+    },
+    {
+      "id": "neutral_garage",
+      "sightHeight": 1.4,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Garage",
+      "model": "garage",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 900,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 8,
+      "description": "A garage and its petrol pumps on the forecourt."
+    },
+    {
+      "id": "neutral_long_warehouse",
+      "sightHeight": 2.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Warehouse",
+      "model": "long_warehouse",
+      "footprint": [
+        4,
+        2
+      ],
+      "health": 2600,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 30,
+      "description": "A long brick warehouse with loading doors and hoists on both floors."
+    },
+    {
+      "id": "neutral_gasometer",
+      "sightHeight": 2.7,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Gasometer",
+      "model": "gasometer",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1200,
+      "coverAround": 30,
+      "autoTarget": false,
+      "description": "The gasworks' holder inside its iron frame."
+    },
+    {
+      "id": "neutral_coal_shed",
+      "sightHeight": 1,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Coal Shed",
+      "model": "coal_shed",
+      "footprint": [
+        2,
+        1
+      ],
+      "health": 400,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 4,
+      "description": "An open shed heaped with coal."
+    },
+    {
+      "id": "neutral_goods_shed",
+      "sightHeight": 2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Goods Shed",
+      "model": "goods_shed",
+      "footprint": [
+        3,
+        2
+      ],
+      "health": 1400,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 16,
+      "description": "The station's goods shed on its loading platform."
+    },
+    {
+      "id": "neutral_signal_box",
+      "sightHeight": 2.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Signal Box",
+      "model": "signal_box",
+      "footprint": [
+        1,
+        1
+      ],
+      "health": 500,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 4,
+      "description": "A signal box: a brick base, a glazed cabin on top."
+    },
+    {
+      "id": "neutral_big_barn",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Big Barn",
+      "model": "big_barn",
+      "footprint": [
+        3,
+        2
+      ],
+      "health": 1100,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 14,
+      "description": "A big red-boarded barn with great doors and a hay door above."
+    },
+    {
+      "id": "neutral_hay_barn",
+      "sightHeight": 1.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Hay Barn",
+      "model": "hay_barn",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 500,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 6,
+      "description": "An open barn on posts, stacked with hay."
+    },
+    {
+      "id": "neutral_cowshed",
+      "sightHeight": 1.4,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Cowshed",
+      "model": "cowshed",
+      "footprint": [
+        3,
+        1
+      ],
+      "health": 700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 8,
+      "description": "A long low brick cowshed."
+    },
+    {
+      "id": "neutral_pigsty",
+      "sightHeight": 0.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Pigsty",
+      "model": "pigsty",
+      "footprint": [
+        2,
+        1
+      ],
+      "health": 400,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 4,
+      "description": "Stone sties and their pens."
+    },
+    {
+      "id": "neutral_granary",
+      "sightHeight": 1.4,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Granary",
+      "model": "granary",
+      "footprint": [
+        2,
+        1
+      ],
+      "health": 400,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 4,
+      "description": "A timber granary up on staddle stones."
+    },
+    {
+      "id": "neutral_dovecote",
+      "sightHeight": 2.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Dovecote",
+      "model": "dovecote",
+      "footprint": [
+        1,
+        1
+      ],
+      "health": 400,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 2,
+      "description": "A round stone dovecote."
+    },
+    {
+      "id": "neutral_cart_shed",
+      "sightHeight": 1,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Cart Shed",
+      "model": "cart_shed",
+      "footprint": [
+        2,
+        1
+      ],
+      "health": 300,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 4,
+      "description": "An open-fronted shed for the carts."
+    },
+    {
+      "id": "neutral_izba_painted",
+      "sightHeight": 2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Painted Log House",
+      "model": "izba_painted",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 800,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 10,
+      "description": "A log house with carved, blue-painted window frames under a tin roof."
+    },
+    {
+      "id": "neutral_izba_big",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Big Log House",
+      "model": "izba_big",
+      "footprint": [
+        3,
+        2
+      ],
+      "health": 1200,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 16,
+      "description": "A two-storey log house, its windows framed in blue."
+    },
+    {
+      "id": "neutral_wooden_church",
+      "sightHeight": 5.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Wooden Church",
+      "model": "wooden_church",
+      "footprint": [
+        2,
+        3
+      ],
+      "health": 1400,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 20,
+      "description": "A log church with two onion domes and a porch tower."
+    },
+    {
+      "id": "neutral_kolkhoz_barn",
+      "sightHeight": 2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Collective Farm Barn",
+      "model": "kolkhoz_barn",
+      "footprint": [
+        4,
+        2
+      ],
+      "health": 1100,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 16,
+      "description": "A long boarded barn under a thatched roof."
+    },
+    {
+      "id": "neutral_wooden_store",
+      "sightHeight": 2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Village Shop",
+      "model": "wooden_store",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 800,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 10,
+      "description": "The village shop: a log house with a sign board and a porch."
+    },
+    {
+      "id": "neutral_townhouse_east",
+      "sightHeight": 2.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Town House (east)",
+      "model": "townhouse_east",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1400,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 16,
+      "description": "Pale blue plaster and white pilasters under a tin hipped roof."
+    },
+    {
+      "id": "neutral_merchant_house",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Merchant's House",
+      "model": "merchant_house",
+      "footprint": [
+        3,
+        2
+      ],
+      "health": 1700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 18,
+      "description": "A merchant's house: a brick ground floor with the shop, a log upper storey."
+    },
+    {
+      "id": "neutral_bathhouse",
+      "sightHeight": 1.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Bathhouse",
+      "model": "bathhouse",
+      "footprint": [
+        1,
+        1
+      ],
+      "health": 400,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 4,
+      "description": "A little log bathhouse with its stove chimney."
+    },
+    {
+      "id": "neutral_courtyard_house",
+      "sightHeight": 1.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Courtyard House",
+      "model": "courtyard_house",
+      "footprint": [
+        3,
+        3
+      ],
+      "health": 2200,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 24,
+      "description": "Whitewashed walls round an inner court with a palm; flat roofs with parapets."
+    },
+    {
+      "id": "neutral_whitewash_house",
+      "sightHeight": 2.2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Whitewashed House",
+      "model": "whitewash_house",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1100,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 12,
+      "description": "A whitewashed house with blue shutters and a little balcony."
+    },
+    {
+      "id": "neutral_mosque",
+      "sightHeight": 6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Mosque",
+      "model": "mosque",
+      "footprint": [
+        3,
+        3
+      ],
+      "health": 2600,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 24,
+      "description": "A village mosque with its dome and minaret: the minaret is the best lookout for miles."
+    },
+    {
+      "id": "neutral_souk_shop",
+      "sightHeight": 2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Market Shop",
+      "model": "souk_shop",
+      "footprint": [
+        1,
+        2
+      ],
+      "health": 700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 6,
+      "description": "An open shop front under a striped awning, its wares on the counter."
+    },
+    {
+      "id": "neutral_colonial_office",
+      "sightHeight": 2.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Colonial Office",
+      "model": "colonial_office",
+      "footprint": [
+        3,
+        2
+      ],
+      "health": 1900,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 20,
+      "description": "Ochre walls behind a shaded arcade, green shutters, a tiled hipped roof."
+    },
+    {
+      "id": "neutral_olive_press",
+      "sightHeight": 1.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Olive Press",
+      "model": "olive_press",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1100,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 10,
+      "description": "A stone press house, its millstone and jars in the yard."
+    },
+    {
+      "id": "neutral_caravanserai",
+      "sightHeight": 2.4,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Caravanserai",
+      "model": "caravanserai",
+      "footprint": [
+        4,
+        3
+      ],
+      "health": 3200,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 36,
+      "description": "Thick walls round a great court, an arcade within and a gate tower: a fort in all but name."
+    },
+    {
+      "id": "neutral_bungalow",
+      "sightHeight": 2,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Bungalow",
+      "model": "bungalow",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 10,
+      "description": "A planter's bungalow up on posts, a veranda all round under a tin roof."
+    },
+    {
+      "id": "neutral_stilt_longhouse",
+      "sightHeight": 2.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Longhouse",
+      "model": "stilt_longhouse",
+      "footprint": [
+        3,
+        2
+      ],
+      "health": 600,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 14,
+      "description": "A bamboo longhouse on stilts under a deep palm thatch."
+    },
+    {
+      "id": "neutral_copra_shed",
+      "sightHeight": 1,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Copra Shed",
+      "model": "copra_shed",
+      "footprint": [
+        3,
+        1
+      ],
+      "health": 300,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 4,
+      "description": "An open shed where the copra dries."
+    },
+    {
+      "id": "neutral_mission_church",
+      "sightHeight": 3.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Mission Church",
+      "model": "mission_church",
+      "footprint": [
+        2,
+        3
+      ],
+      "health": 1100,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 16,
+      "description": "A white wooden church with its bell tower over the door."
+    },
+    {
+      "id": "neutral_plantation_house",
+      "sightHeight": 3,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Plantation House",
+      "model": "plantation_house",
+      "footprint": [
+        3,
+        3
+      ],
+      "health": 1800,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 24,
+      "description": "A two-storey white house with verandas on both floors."
+    },
+    {
+      "id": "neutral_trading_post",
+      "sightHeight": 1.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Trading Post",
+      "model": "trading_post",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 700,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 8,
+      "description": "The trading post: an open counter on the veranda, crates outside."
+    },
+    {
+      "id": "neutral_apartment_tall",
+      "sightHeight": 4.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Tall Apartment House",
+      "model": "apartment_tall",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 2200,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 26,
+      "description": "Five storeys of flats over shops, balconies on the front."
+    },
+    {
+      "id": "neutral_office_block",
+      "sightHeight": 4.6,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Office Block",
+      "model": "office_block",
+      "footprint": [
+        3,
+        3
+      ],
+      "health": 3600,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 40,
+      "description": "A stone office block of five storeys: a fortress in the city."
+    },
+    {
+      "id": "neutral_department_store",
+      "sightHeight": 3.8,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Department Store",
+      "model": "department_store",
+      "footprint": [
+        3,
+        3
+      ],
+      "health": 3000,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 36,
+      "description": "Four storeys of shop floors under a corner dome."
+    },
+    {
+      "id": "neutral_apartment_ruin",
+      "sightHeight": 3.4,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Ruined Apartment House",
+      "model": "apartment_ruin",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 1200,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 18,
+      "description": "The burnt-out shell of an apartment house, open to the sky."
+    },
+    {
+      "id": "neutral_narrow_ruin",
+      "sightHeight": 2.4,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Ruined Town House",
+      "model": "narrow_ruin",
+      "footprint": [
+        1,
+        2
+      ],
+      "health": 500,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 6,
+      "description": "What is left of a narrow brick house."
+    },
+    {
+      "id": "neutral_shop_ruin",
+      "sightHeight": 2.4,
+      "faction": "neutral",
+      "armor": "structure",
+      "name": "Ruined Shop",
+      "model": "shop_ruin",
+      "footprint": [
+        2,
+        2
+      ],
+      "health": 900,
+      "coverAround": 30,
+      "autoTarget": false,
+      "garrison": 12,
+      "description": "A shop and its flats, broken by shellfire."
+    },
+    {
       "id": "ger_air_post",
       "faction": "ger",
       "armor": "structure",

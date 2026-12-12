@@ -789,7 +789,12 @@ recognition flash on vehicles and a roundel in the interface.
    - **9.27 Cards, unit panel and readability - done (11 Dec 2026)**: every
      unit gets a card, the unit panel with portraits (list in
      docs/PORTRAITS.md), bigger text and an interface size of 100-200 %.
-   - **9.28 Towns, bases and placement**, **9.29 Assets: the big expansion**,
+   - **9.28 Towns, bases and placement - done (12 Dec 2026)**: towns laid
+     out along streets with buildings at any angle, squares and places,
+     farmland, paved streets with kerbs, regional styles, 96 buildings and 64
+     props; bases beside roads, nothing built on roads, ground wear round
+     bases; generator fixes (trees on roads, logistics points, river cliffs).
+   - **9.29 Assets: the big expansion**,
      **9.30 Fortifications and base building at any angle** (the user's
      playtest notes of 11 Dec), (campaign finalisation when the user's packs
      arrive), **9.31 Big scenarios**.

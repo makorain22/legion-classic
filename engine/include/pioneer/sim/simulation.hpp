@@ -333,6 +333,9 @@ class Simulation {
   Vec2i footprintOrigin(int type, Vec2i centre) const;
   // Ground is clear for this structure (terrain, other structures, units).
   bool canPlace(int type, Vec2i origin, bool anySlope = false, bool ignoreUnits = false) const;
+  // 9.28: a building (not a field work or a bridge) would stand on a road there: bases go beside the roads,
+  // never in the middle of one, so building there is refused.
+  bool blocksRoad(int type, Vec2i origin) const;
   // Within building range of the player's own structures.
   bool inBuildRange(uint8_t player, int type, Vec2i origin) const;
   // The player owns what this type requires, and something that can make it.
@@ -714,6 +717,8 @@ class Simulation {
 
   // commands (simulation.cpp)
   Entity spawnUnit(uint16_t type, uint8_t player, Vec2i pos, Angle facing);
+  // 9.28: a building at any angle round `centre` (spawnUnit with facing | kExactYaw comes here).
+  Entity spawnTurned(uint16_t type, uint8_t player, Vec2i centre, Angle yaw);
   void applyCommand(const Command& cmd);
   void orderMove(const std::vector<Entity>& units, Vec2i target, OrderType type, const Command& cmd);
   // A group's slots: who stands where in the frame of the formation.
@@ -789,6 +794,8 @@ class Simulation {
   void occupy(uint32_t e, const UnitTypeDef& def, Vec2i origin);
   // Levels a new building's plot and eases the ground round it into the slope.
   void levelPlot(uint32_t e, const UnitTypeDef& def, Vec2i origin);
+  // 9.28: the same for a turned building: its tiles level, the ground round them eased in.
+  void levelTiles(uint32_t e, const std::vector<Vec2i>& tiles);
   void destroyEntity(uint32_t e);
   // Ground units in the tile rectangle that can no longer stand where they are
   // (the ice broke, the land flooded) go under.

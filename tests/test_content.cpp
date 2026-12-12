@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 
 #include "pioneer/map/map_io.hpp"
+#include "pioneer/map/town_catalog.hpp"
 #include "pioneer/sim/script.hpp"
 #include "pioneer/sim/simulation.hpp"
 
@@ -217,15 +218,19 @@ TEST_CASE("each biome has its own ground, trees and settlements") {
   CHECK(propCount(Biome::Winter, PropKind::Tree) == 0);
   CHECK(propCount(Biome::Desert, PropKind::Palm) + propCount(Biome::Desert, PropKind::Scrub) > 20);
   CHECK(propCount(Biome::Tropical, PropKind::JungleTree) > 100);
-  // The jungle has stilt houses along its tracks (and timber bridges), nothing else.
-  for (const Map::Lot& l : maps.at(Biome::Tropical).lots) CHECK((l.kind == 29 || l.kind == Map::kWoodBridgeLot));
+  // Each region builds in its own style (9.28, pioneer/map/town_catalog.hpp): the jungle on stilts and verandas
+  // (and timber bridges), the desert in whitewash and mud brick.
+  auto styleIs = [](const Map::Lot& l, int style) {
+    return l.kind >= Map::kTownLot && l.kind - Map::kTownLot < static_cast<int>(townPieces().size()) &&
+           (townPieces()[l.kind - Map::kTownLot].styles & style) != 0;
+  };
+  for (const Map::Lot& l : maps.at(Biome::Tropical).lots) CHECK((l.kind == 29 || l.kind == Map::kWoodBridgeLot || styleIs(l, kStyleTropical)));
   // (Since 9.8 a village has as many buildings as a few city blocks, in a fraction of the room.)
   CHECK(maps.at(Biome::Urban).lots.size() > 150);
   CHECK(!maps.at(Biome::Temperate).lots.empty());
-  // Mud-brick houses alone and in rows, market stalls, courtyard villas, wells (and bridges).
   for (const Map::Lot& l : maps.at(Biome::Desert).lots)
-    CHECK((l.kind == 5 || l.kind == 10 || l.kind == 27 || l.kind == 28 || l.kind == Map::kRowLot + 3 || l.kind == Map::kRowLot + 4 ||
-           l.kind == Map::kBridgeLot));
+    CHECK((l.kind == 5 || l.kind == 7 || l.kind == 10 || l.kind == 25 || l.kind == 27 || l.kind == 28 || l.kind == Map::kBridgeLot ||
+           styleIs(l, kStyleSouth)));
   // Every lot names a building the rules have.
   for (const auto& [b, m] : maps)
     for (const Map::Lot& l : m.lots) CHECK(R.types.find(Map::lotBuildingId(l.kind)) >= 0);

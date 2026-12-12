@@ -2,6 +2,8 @@
 #include "pioneer/sim/ai.hpp"
 
 #include <cstdio>
+#include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <fstream>
 #include <iterator>
@@ -52,13 +54,29 @@ std::vector<uint8_t> encodeMap(const Map& map, const std::vector<UnitPlacement>&
   auto& sp = j["supplyPoints"] = nlohmann::json::array();
   for (const Vec2i& p : map.supplyPoints) sp.push_back({p.x, p.y});
   auto& props = j["props"] = nlohmann::json::array();
-  for (const Prop& p : map.props()) props.push_back({static_cast<int>(p.kind), p.variant, p.x, p.y});
+  for (const Prop& p : map.props()) {
+    if (p.yaw >= 0) props.push_back({static_cast<int>(p.kind), p.variant, p.x, p.y, p.yaw});
+    else props.push_back({static_cast<int>(p.kind), p.variant, p.x, p.y});
+  }
+  if (std::any_of(map.marks.begin(), map.marks.end(), [](const GroundMark& g) { return !g.wear; })) {  // 9.28: [kind, area, half width x100, dir, x0 x100, y0 x100, x1, y1...]
+    auto& ms = j["marks"] = nlohmann::json::array();
+    for (const GroundMark& g : map.marks) {
+      if (g.wear) continue;
+      nlohmann::json a = nlohmann::json::array({static_cast<int>(g.kind), g.area ? 1 : 0, static_cast<int>(std::lround(g.halfWidth * 100)), g.dir});
+      for (const Vec2f& p : g.pts) {
+        a.push_back(static_cast<int>(std::lround(p.x * 100)));
+        a.push_back(static_cast<int>(std::lround(p.y * 100)));
+      }
+      ms.push_back(std::move(a));
+    }
+  }
   auto& us = j["units"] = nlohmann::json::array();
   for (const UnitPlacement& u : units) {
     nlohmann::json uj{{"type", u.type}, {"owner", u.owner}, {"x", u.x}, {"y", u.y}, {"facing", u.facing}, {"health", u.health}};
     if (!u.name.empty()) uj["name"] = u.name;
     if (u.flags) uj["flags"] = u.flags;
     if (u.stance) uj["stance"] = u.stance;
+    if (u.rotated) uj["rotated"] = true;
     us.push_back(std::move(uj));
   }
   auto& ps = j["players"] = nlohmann::json::array();
@@ -169,9 +187,24 @@ bool decodeMap(const std::vector<uint8_t>& bytes, MapFile& out, std::string& err
     for (const auto& pj : j.value("props", nlohmann::json::array())) {
       const int kind = pj.at(0).get<int>();
       if (kind < 0 || kind >= static_cast<int>(PropKind::Count)) continue;
-      m.props().push_back({static_cast<PropKind>(kind), pj.at(1).get<uint8_t>(), pj.at(2).get<int32_t>(),
-                           pj.at(3).get<int32_t>()});
+      Prop pr{static_cast<PropKind>(kind), pj.at(1).get<uint8_t>(), pj.at(2).get<int32_t>(), pj.at(3).get<int32_t>()};
+      if (pj.size() > 4) pr.yaw = static_cast<int16_t>(pj.at(4).get<int>() & ANGLE_MASK);
+      m.props().push_back(pr);
     }
+    m.marks.clear();
+    for (const auto& mj : j.value("marks", nlohmann::json::array())) {
+      if (!mj.is_array() || mj.size() < 4) continue;
+      const int kind = mj.at(0).get<int>();
+      if (kind < 0 || kind >= static_cast<int>(MarkKind::Count)) continue;
+      GroundMark g;
+      g.kind = static_cast<MarkKind>(kind);
+      g.area = mj.at(1).get<int>() != 0;
+      g.halfWidth = mj.at(2).get<int>() / 100.0f;
+      g.dir = static_cast<uint8_t>(mj.at(3).get<int>());
+      for (size_t i = 4; i + 1 < mj.size(); i += 2) g.pts.push_back({mj[i].get<int>() / 100.0f, mj[i + 1].get<int>() / 100.0f});
+      if (g.pts.size() >= 2) m.marks.push_back(std::move(g));
+    }
+    ++m.marksRevision;
     out.units.clear();
     for (const auto& uj : j.value("units", nlohmann::json::array())) {
       UnitPlacement u;
@@ -184,6 +217,7 @@ bool decodeMap(const std::vector<uint8_t>& bytes, MapFile& out, std::string& err
       u.name = uj.value("name", std::string());
       u.flags = uj.value("flags", uint8_t{0});
       u.stance = uj.value("stance", uint8_t{0});
+      u.rotated = uj.value("rotated", false);
       out.units.push_back(std::move(u));
     }
     out.players.clear();

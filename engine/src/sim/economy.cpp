@@ -6,6 +6,7 @@
 // lines (buildings, defences, infantry, vehicles); work is paid for as it
 // progresses and runs at half speed when the side lacks power.
 #include <algorithm>
+#include <cstdlib>
 
 #include "pioneer/sim/simulation.hpp"
 
@@ -54,6 +55,15 @@ bool Simulation::canPlace(int type, Vec2i o, bool anySlope, bool ignoreUnits) co
     if (tx >= o.x && ty >= o.y && tx < o.x + d.footW && ty < o.y + d.footH) return false;
   }
   return true;
+}
+
+bool Simulation::blocksRoad(int type, Vec2i o) const {
+  const UnitTypeDef& d = types_.get(type);
+  if (!d.isStructure() || d.bridge || d.category == UnitCategory::Fortification) return false;
+  for (int y = o.y; y < o.y + d.footH; ++y)
+    for (int x = o.x; x < o.x + d.footW; ++x)
+      if (map_.inBounds(x, y) && map_.info(x, y).road) return true;
+  return false;
 }
 
 bool Simulation::inBuildRange(uint8_t player, int type, Vec2i o) const {
@@ -222,6 +232,63 @@ void Simulation::levelPlot(uint32_t e, const UnitTypeDef& def, Vec2i o) {
   map_.noteHeightEdit(r);
 }
 
+void Simulation::levelTiles(uint32_t e, const std::vector<Vec2i>& tiles) {
+  if (tiles.empty()) return;
+  const int W = map_.width(), H = map_.height();
+  auto foreign = [&](int cx, int cy) {
+    for (int ty = cy - 1; ty <= cy; ++ty)
+      for (int tx = cx - 1; tx <= cx; ++tx) {
+        if (!map_.inBounds(tx, ty)) continue;
+        const uint32_t s = tileStructure_[static_cast<size_t>(ty) * W + tx];
+        if (s != UINT32_MAX && s != e) return true;
+      }
+    return false;
+  };
+  // The plot's corners, and their mean height.
+  int x0 = INT32_MAX, y0 = INT32_MAX, x1 = INT32_MIN, y1 = INT32_MIN;
+  for (const Vec2i& t : tiles) x0 = std::min(x0, t.x), y0 = std::min(y0, t.y), x1 = std::max(x1, t.x + 1), y1 = std::max(y1, t.y + 1);
+  const int CW = x1 - x0 + 1, CH = y1 - y0 + 1;
+  std::vector<uint8_t> plot(static_cast<size_t>(CW) * CH, 0);
+  int64_t sum = 0;
+  int n = 0;
+  for (const Vec2i& t : tiles)
+    for (int q = 0; q < 4; ++q) {
+      const int cx = t.x + (q & 1), cy = t.y + (q >> 1);
+      uint8_t& p = plot[static_cast<size_t>(cy - y0) * CW + (cx - x0)];
+      if (p) continue;
+      p = 1;
+      sum += map_.corner(cx, cy);
+      ++n;
+    }
+  const int level = static_cast<int>((sum + n / 2) / n);
+  constexpr int kSkirt = 14, kReach = 3;
+  bool changed = false;
+  for (int cy = y0 - kReach; cy <= y1 + kReach; ++cy)
+    for (int cx = x0 - kReach; cx <= x1 + kReach; ++cx) {
+      if (cx < 0 || cy < 0 || cx > W || cy > H || foreign(cx, cy)) continue;
+      // Corners away from the plot by the nearest of its corners (in corner steps).
+      int d = kReach + 1;
+      for (int oy = -kReach; oy <= kReach && d > 0; ++oy)
+        for (int ox = -kReach; ox <= kReach; ++ox) {
+          const int px = cx + ox - x0, py = cy + oy - y0;
+          if (px < 0 || py < 0 || px >= CW || py >= CH || !plot[static_cast<size_t>(py) * CW + px]) continue;
+          d = std::min(d, std::max(std::abs(ox), std::abs(oy)));
+        }
+      if (d > kReach) continue;
+      const int h = map_.corner(cx, cy);
+      if (d > 0 && map_.waterLevel() && h < map_.waterLevel()) continue;
+      const int want = std::clamp(h, level - kSkirt * d, level + kSkirt * d);
+      if (want != h) {
+        map_.setCorner(cx, cy, static_cast<uint16_t>(want));
+        changed = true;
+      }
+    }
+  if (!changed) return;
+  const Map::TileRect r{x0 - kReach - 1, y0 - kReach - 1, x1 + kReach, y1 + kReach};
+  map_.recomputeInfo(std::max(0, r.x0), std::max(0, r.y0), std::min(W - 1, r.x1), std::min(H - 1, r.y1));
+  map_.noteHeightEdit(r);
+}
+
 // Removes an entity, freeing its tiles if it is a structure.
 void Simulation::destroyEntity(uint32_t e) {
   const Entity h = reg_.handle(e);
@@ -286,10 +353,21 @@ void Simulation::recomputeCover() {
     const UnitTypeDef& d = types_.get(units.get(e).type);
     if (!d.cover && !d.coverAround) continue;
     const CStructure& s = structs.get(e);
+    // A turned building (9.28): its own tiles, and those touching them.
+    auto owned = [&](int x, int y) {
+      return x >= 0 && y >= 0 && x < W && y < H && tileStructure_[static_cast<size_t>(y) * W + x] == e;
+    };
     for (int y = s.ty - 1; y <= s.ty + s.h; ++y)
       for (int x = s.tx - 1; x <= s.tx + s.w; ++x) {
         if (x < 0 || y < 0 || x >= W || y >= H) continue;
-        const bool inside = x >= s.tx && y >= s.ty && x < s.tx + s.w && y < s.ty + s.h;
+        bool inside = x >= s.tx && y >= s.ty && x < s.tx + s.w && y < s.ty + s.h;
+        if (s.turned) {
+          inside = owned(x, y);
+          bool near = inside;
+          for (int oy = -1; oy <= 1 && !near; ++oy)
+            for (int ox = -1; ox <= 1 && !near; ++ox) near = owned(x + ox, y + oy);
+          if (!near) continue;
+        }
         uint8_t& c = cover_[static_cast<size_t>(y) * W + x];
         c = std::max(c, inside ? d.cover : d.coverAround);
       }
@@ -410,7 +488,7 @@ void Simulation::applyEconomyCommand(const Command& cmd) {
       ProductionQueue& q = ps.queues[static_cast<size_t>(queueFor(types_.get(cmd.unitType).category))];
       if (!q.ready || q.items.empty() || q.items.front() != cmd.unitType) break;
       const Vec2i o = footprintOrigin(cmd.unitType, cmd.target);
-      if (!canPlace(cmd.unitType, o) || !inBuildRange(pl, cmd.unitType, o) || roomFor(pl, cmd.unitType) <= 0 ||
+      if (!canPlace(cmd.unitType, o) || blocksRoad(cmd.unitType, o) || !inBuildRange(pl, cmd.unitType, o) || roomFor(pl, cmd.unitType) <= 0 ||
           (!ai_.player(pl).enabled && !inPlayArea(pl, cmd.target.x >> LEPTON_SHIFT, cmd.target.y >> LEPTON_SHIFT))) {
         refuse(cmd.unitType);
         break;

@@ -28,6 +28,9 @@ struct UnitPlacement {
   std::string name;      // for mission scripts ("" = none)
   uint8_t flags = 0;     // ScriptFlag bits: invulnerable, kept from the computer, untargetable, locked
   uint8_t stance = 0;    // Stance: 0 aggressive, 1 hold ground, 2 hold fire
+  // 9.28: a building turned to any angle: `facing` is its exact turn and (x, y) its centre (else structures stand
+  // square to the grid). Placements pass it on as facing | kExactYaw.
+  bool rotated = false;
 };
 
 // One side in a scenario. Up to 8; `active` sides appear in the game.

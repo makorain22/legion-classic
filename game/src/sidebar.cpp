@@ -125,7 +125,7 @@ Vec2i Sidebar::snappedCentre(int type, Vec2f g) const {
 bool Sidebar::validAt(int type, Vec2i centre) const {
   const Simulation& sim = scene_.sim();
   const Vec2i o = sim.footprintOrigin(type, centre);
-  return sim.canPlace(type, o) && sim.inBuildRange(scene_.player(), type, o) &&
+  return sim.canPlace(type, o) && !sim.blocksRoad(type, o) && sim.inBuildRange(scene_.player(), type, o) &&
          sim.inPlayArea(scene_.player(), o.x + sim.types().get(type).footW / 2, o.y + sim.types().get(type).footH / 2);
 }
 

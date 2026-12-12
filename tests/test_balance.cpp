@@ -107,8 +107,14 @@ TEST_CASE("balance: the strongest and weakest armies stay in a band against each
   // The strongest against the weakest of the benches.
   const std::pair<std::string, std::string> pairs[] = {{"usa", "ger"}, {"usa", "jpn"}, {"cw", "ger"}, {"gbr", "jpn"}};
   for (const auto& [a, b] : pairs) {
-    const Score one = play(R, a, b, 1944, 14), other = play(R, b, a, 1944, 14);
-    const double share = (one.share(0) + other.share(1)) / 2;
+    // Over three maps, each side starting from both ends: one map alone measured mostly the ground between
+    // the bases (9.28: grading the river banks moved every pairing by 0.1-0.2 on the single map it used).
+    double share = 0;
+    for (uint64_t seed : {1944ull, 1945ull, 1946ull}) {
+      const Score one = play(R, a, b, seed, 14), other = play(R, b, a, seed, 14);
+      MESSAGE(a << " v " << b << " on " << seed << ": " << (one.share(0) + other.share(1)) / 2);
+      share += (one.share(0) + other.share(1)) / 6;
+    }
     INFO(a << " v " << b << ": " << share);
     MESSAGE(a << " v " << b << ": " << share);
     CHECK(share > 0.3);

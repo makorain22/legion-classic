@@ -2109,3 +2109,33 @@ pack).
 - **Interface**: base font 17 px (was 15); `ui::layout()` = font size / 15 scales the battle panels;
   `ui::shadowText` for battlefield labels; cards for units in no group (clustered by kind and side within 4 tiles,
   `CardHit::loose`); unit portraits from `art/portraits/<id>.png` (`Sidebar::portrait`).
+
+## After 9.27: towns, bases and placement (Milestone 9.28)
+
+- **Turned structures**: `CStructure::yaw` / `turned` (at the end: old v9+ saves keep defaults; the pre-9 stream
+  reads the old item size, `legacyItemSize<T>`). `Simulation::spawnUnit` with `facing | kExactYaw` (0x8000) turns a
+  non-bridge structure to that yaw (`spawnTurned`): its tiles are `Map::rotatedFootprint` (tile centres inside the
+  turned rectangle, integer `sinQ16/cosQ16`, shared with the generator), all free and dry; the bbox goes in
+  tx/ty/w/h. Sight, cover, rubble and levelling use the owned tiles. `blocksRoad(type, origin)` refuses player
+  buildings (not fortifications or bridges) over `TileInfo::road` tiles (orders, AI, sidebar).
+- **Lots and props**: `Map::Lot` gained `yaw`, `x`, `y` (exact centre in leptons) at its end; kinds `>= kTownLot`
+  (50) index `townPieces()`. `Prop::yaw` (-1 = none). 64 new `PropKind`s after `Undergrowth`; `propIsTree`.
+- **Ground marks**: `Map::marks` (`GroundMark`: kind, area/line, half width, direction, wear, points) with
+  `marksRevision`. `MarkRaster` (`pioneer/map/marks_raster.hpp`) rasterises them on the CPU, antialiased, into four
+  RGBA images (15 kinds, one channel each, plus the field direction); `TerrainRenderer` uploads them (units 8-11)
+  and the terrain shader draws cobbles, flagstones, kerbs, furrows, crops and worn ground procedurally from them.
+- **Town generator** (`engine/src/map/towns.cpp`, `gen::buildTowns`): input = plan roads and rivers as polylines,
+  homes, a "bad" mask (rim, slope, water, oil, homes, supply points, fords). Streets are polylines with carriage
+  width, pavement and kerb; `place` puts an oriented box on a street's frontage (SAT test against placed boxes,
+  occupancy grid 0 free / 1 building / 2 street / 3 yard / 4 field), so a building is turned to face its street.
+  Settlements (hamlet, village, big village, town with square), cities on the urban layout, farmsteads, fields,
+  mills on rivers, country road dressing, then `level` and `finish`. Styles by biome (west, east, timber, south,
+  tropical, city); every by-id placement is style-checked. Levelling: each building group at its mean (never under
+  the flood line + 14), the land round eased by relaxation with a step of 9 growing by 6 a corner beyond 4 (up to
+  16 out), banks and bridge works fixed.
+- **Generator fixes**: river and lake banks graded after roads (corner distance from water up to 12, step 16 +
+  7 per corner beyond 5); trees removed from road tiles at the end; logistics points 5.2+ tiles from a road and,
+  in early rounds, within 16 of one and 18 from river crossings, the odd middle point tried each round.
+- **Ground wear** (game side, `game/src/ground_wear.cpp`): `findBaseSite` picks a skirmish base's spot beside a
+  road; `updateGroundWear` (every 4 s) adds wear marks (trodden ground growing over 180 s, footpaths to the two
+  nearest buildings of the same owner, ruts to wheeled-unit producers). Wear marks are not saved in map files.
