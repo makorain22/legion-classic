@@ -74,6 +74,7 @@ class History {
     bool hasProps = false;
     std::vector<pioneer::Prop> props;
     std::vector<pioneer::Barrier> barriers;  // 9.28b: fences, walls and hedges go with the props
+    std::vector<pioneer::MapVehicle> vehicles;  // 9.29: and vehicles left as scenery
     bool hasWater = false;
     uint16_t water = 0;
     bool hasOil = false;

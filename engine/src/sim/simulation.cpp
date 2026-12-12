@@ -301,6 +301,7 @@ void Simulation::tick() {
     stepCondition();
     stepCover();
     stepMines();
+    stepCapture();  // 9.29: abandoned vehicles taken by the men who walk up
   }
   {
     PNR_PROFILE("Sim: groups and the dead");
@@ -630,6 +631,9 @@ void Simulation::applyCommandBody(const Command& cmd) {
         smoke_.push_back({cmd.target, std::min(cmd.radius, 24 * LEPTONS_PER_TILE),
                           tick_ + static_cast<uint32_t>(std::min(cmd.amount, 3600)) * TICKS_PER_SECOND});
       break;
+    case CommandType::SetAbandoned:
+      for (Entity e : cmd.units) setAbandoned(e, cmd.amount != 0, static_cast<uint8_t>(std::min<int>(cmd.count, MAX_PLAYERS - 1)));
+      break;
     case CommandType::TagUnits: {
       const int32_t name = cmd.text.empty() ? -1 : nameIndex(cmd.text == "-" ? std::string() : cmd.text);
       std::vector<Entity> who = cmd.units;
@@ -665,7 +669,7 @@ void Simulation::applyEdit(const UnitEdit& ed) {
     reg_.get<CFacing>(ed.unit).angle = a;
     if (CTurret* t = reg_.tryGet<CTurret>(ed.unit)) t->angle = a;
   }
-  if (ed.owner >= 0 && ed.owner < MAX_PLAYERS && ed.owner != u.owner) {
+  if (ed.owner >= 0 && (ed.owner < MAX_PLAYERS || ed.owner == NEUTRAL_OWNER) && ed.owner != u.owner) {
     u.owner = static_cast<uint8_t>(ed.owner);
     setOrderIdle(ed.unit);  // a defector forgets its old orders and targets
     if (CCombat* c = reg_.tryGet<CCombat>(ed.unit)) c->target = kNullEntity;

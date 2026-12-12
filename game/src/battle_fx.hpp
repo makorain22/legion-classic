@@ -40,6 +40,9 @@ class BattleFx {
     float age = 0;
     float burn = 0;  // seconds of fire left
     float smokeTimer = 0;
+    // 9.29: the burnt-out model (3D view) and how it lies: the hull's turn, the turret knocked askew.
+    int wreckBody = -1, wreckTurret = -1;
+    float yaw = 0, turretYaw = 0;
   };
 
   void init(const pioneer::SpriteCatalog* art, const std::vector<pioneer::UnitArt>* unitArt,

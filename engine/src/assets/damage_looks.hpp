@@ -18,4 +18,8 @@ enum class Wreckage : uint8_t { Building, Bridge };
 // `voxelsPerTile`: the model's resolution (12 for buildings, 24 for fine ones and bridges).
 VoxelModel damagedLook(const VoxelModel& intact, int state, uint32_t seed, Wreckage kind, int voxelsPerTile);
 
+// A vehicle burnt out (9.29): paint gone to rust and soot, glass and tyres burnt away, a few holes punched through,
+// sagging a voxel where it burnt hottest. For the wrecks a battle leaves and for wrecks placed as scenery.
+VoxelModel wreckLook(const VoxelModel& vehicle, uint32_t seed);
+
 }  // namespace pioneer::art

@@ -899,6 +899,7 @@ void Editor::drawMissionProperties() {
       sim.queue(std::move(c));
     }
   }
+  drawVehicleSetting(units);  // 9.29
   int stance = static_cast<int>(reg.get<CUnit>(units.front()).stance);
   ImGui::SetNextItemWidth(-1);
   if (ImGui::Combo("##stance", &stance, "Stance: aggressive\0Stance: hold ground\0Stance: hold fire (ambush)\0")) {
@@ -908,6 +909,75 @@ void Editor::drawMissionProperties() {
     c.units = units;
     c.stance = static_cast<Stance>(stance);
     sim.queue(std::move(c));
+  }
+}
+
+// 9.29: what a military vehicle is in the mission - a unit of its side, abandoned (capturable: the first side whose
+// men walk up to it takes it), or scenery (it stays where it is, abandoned or burnt out, and nobody can use it).
+void Editor::drawVehicleSetting(const std::vector<Entity>& units) {
+  Simulation& sim = scene_.sim();
+  Registry& reg = sim.registry();
+  std::vector<Entity> vehicles;
+  int abandoned = 0;
+  for (Entity e : units) {
+    if (!reg.alive(e) || !reg.has<CUnit>(e)) continue;
+    const UnitTypeDef& d = scene_.types().get(reg.get<CUnit>(e).type);
+    if (d.infantry() || d.isStructure() || d.speed <= 0 || d.faction == "neutral") continue;
+    vehicles.push_back(e);
+    abandoned += (sim.scriptFlags(e) & kScriptCapturable) ? 1 : 0;
+  }
+  if (vehicles.empty()) return;
+  ImGui::SeparatorText("Vehicle setting");
+  int setting = abandoned == static_cast<int>(vehicles.size()) ? 1 : abandoned == 0 ? 0 : -1;
+  const char* names[] = {"Owned by a side", "Capturable (abandoned)"};
+  ImGui::SetNextItemWidth(-1);
+  if (ImGui::BeginCombo("##vehset", setting < 0 ? "Mixed" : names[setting])) {
+    for (int k = 0; k < 2; ++k)
+      if (ImGui::Selectable(names[k], setting == k)) {
+        Command c;
+        c.type = CommandType::SetAbandoned;
+        c.player = NEUTRAL_OWNER;
+        c.units = vehicles;
+        c.amount = k;
+        c.count = placingOwner() < MAX_PLAYERS ? placingOwner() : 0;  // owned again by the side units are placed for
+        sim.queue(std::move(c));
+      }
+    ImGui::EndCombo();
+  }
+  if (ImGui::IsItemHovered())
+    ImGui::SetTooltip("Owned: a unit of its side, as placed.\n"
+                      "Capturable: abandoned, no crew - it neither fires nor is fired at, and the first side whose\n"
+                      "infantry come within two tiles of it, with no enemy infantry as close, takes it.");
+  for (int look = 0; look < 2; ++look) {
+    ImGui::PushID(look);
+    const bool go = ImGui::SmallButton(look == 0 ? "Scenery: abandoned" : "Scenery: burnt out");
+    if (ImGui::IsItemHovered())
+      ImGui::SetTooltip("Takes it out of the battle and leaves it standing as scenery (it saves with the map):\n"
+                        "nobody can use it; it gives cover like a wreck. The Props tool's Erase takes it away again.");
+    ImGui::PopID();
+    if (look == 0) ImGui::SameLine();
+    if (!go) continue;
+    history_.begin("Vehicles to scenery");
+    history_.touchProps(scene_.map());
+    for (Entity e : vehicles) {
+      MapVehicle v;
+      v.type = scene_.types().get(reg.get<CUnit>(e).type).id;
+      const CPosition& p = reg.get<CPosition>(e);
+      v.x = p.x;
+      v.y = p.y;
+      v.yaw = static_cast<int16_t>(reg.get<CFacing>(e).angle & ANGLE_MASK);
+      if (const CTurret* t = reg.tryGet<CTurret>(e)) v.turret = static_cast<int16_t>((t->angle - reg.get<CFacing>(e).angle) & ANGLE_MASK);
+      v.look = static_cast<uint8_t>(look);
+      scene_.map().vehicles.push_back(std::move(v));
+    }
+    history_.end();
+    Command c;
+    c.type = CommandType::Remove;
+    c.player = NEUTRAL_OWNER;
+    c.units = vehicles;
+    sim.queue(std::move(c));
+    scene_.selection().clear();
+    return;
   }
 }
 

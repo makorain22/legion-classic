@@ -421,9 +421,10 @@ void Simulation::rebuildGround() {
   const int W = map_.width(), H = map_.height();
   std::vector<uint8_t>& g = vision_.groundData();
   if (g.size() != static_cast<size_t>(W) * H) g.assign(static_cast<size_t>(W) * H, 0);
-  if (groundDirty_ || groundProps_ != map_.props().size()) {
+  const uint32_t propCount = static_cast<uint32_t>(map_.props().size() + map_.vehicles.size() * 65536);  // 9.29: and vehicles
+  if (groundDirty_ || groundProps_ != propCount) {
     groundDirty_ = false;
-    groundProps_ = static_cast<uint32_t>(map_.props().size());
+    groundProps_ = propCount;
     for (uint8_t& v : g) v &= static_cast<uint8_t>(~(Vision::kWood | Vision::kWoodEdge));
     {
       // A tile with a tree on it, with trees on at least three of the tiles round it, is woodland.
@@ -535,6 +536,13 @@ void Simulation::rebuildGround() {
         uint8_t& v = groundCover_[static_cast<size_t>(ty) * W + tx];
         v = std::max(v, c);
       }
+    }
+    // 9.29: military vehicles left as scenery shelter men like a wreck does.
+    for (const MapVehicle& mv : map_.vehicles) {
+      const int tx = mv.x >> LEPTON_SHIFT, ty = mv.y >> LEPTON_SHIFT;
+      if (!map_.inBounds(tx, ty)) continue;
+      uint8_t& v = groundCover_[static_cast<size_t>(ty) * W + tx];
+      v = std::max(v, kWreckCover);
     }
   }
   // Smoke: clouds that have blown away go; the rest lie on their tiles.

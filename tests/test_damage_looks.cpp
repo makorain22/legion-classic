@@ -226,6 +226,12 @@ TEST_CASE("model pictures (on request)") {
     if (auto a = cat.units.find(key); a != cat.units.end()) {
       frames.push_back(a->second.body.first);
       if (a->second.hasTurret) frames.push_back(a->second.turret.first);
+    } else if (name.rfind("wreck:", 0) == 0) {
+      key = name.substr(6).find('@') == std::string::npos ? name.substr(6) + "@" + o.factions.front().id : name.substr(6);
+      if (auto a = cat.units.find(key); a != cat.units.end() && a->second.wreck >= 0) {
+        frames.push_back(a->second.wreck);
+        if (a->second.wreckTurret >= 0) frames.push_back(a->second.wreckTurret);
+      }
     } else if (name.rfind("joined:", 0) == 0) {
       if (auto j = cat.joined.find(name.substr(7)); j != cat.joined.end()) frames = {j->second[5], j->second[15], j->second[3]};
     } else if (name.rfind("prop:", 0) == 0) {

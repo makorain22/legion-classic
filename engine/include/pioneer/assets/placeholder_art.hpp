@@ -48,6 +48,8 @@ struct UnitArt {
   // 9.29: a building's looks as it is knocked about - damaged, badly damaged, a ruin (frames; -1: none, an art
   // pack's building). Meshes only: the 3D view draws them; the classic view keeps the body, darkened.
   std::array<int, 3> states{-1, -1, -1};
+  // 9.29: a vehicle burnt out (frames, mesh only, made when first drawn): its hull and its turret. -1: none.
+  int wreck = -1, wreckTurret = -1;
 };
 // The damage states (9.29): 0 intact, then the three of UnitArt::states.
 constexpr int kDamageStates = 4;

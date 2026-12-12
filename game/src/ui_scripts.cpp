@@ -28,6 +28,7 @@ const char* eventName(EventType t) {
     case EventType::ObjectivesChanged: return "objectives_changed";
     case EventType::GroupFormed: return "group_formed";
     case EventType::PointCaptured: return "point_captured";
+    case EventType::VehicleCaptured: return "vehicle_captured";
     case EventType::ConvoyArrived: return "convoy_arrived";
     case EventType::Transmission: return "transmission";
     case EventType::CountdownDone: return "countdown_done";

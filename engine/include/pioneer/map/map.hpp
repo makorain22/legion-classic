@@ -111,6 +111,17 @@ struct Barrier {
   std::vector<Vec2f> pts;        // tiles
   std::vector<Vec2f> gates;      // points on it where a gate (or a gap a gate wide) stands
 };
+// 9.29: a military vehicle left on the field as scenery (the Mission Maker's "decoration" setting): drawn from its
+// unit type's art, abandoned or burnt out. It gives cover and hides what is behind it like a wreck, and nobody can
+// use it. (The other settings, capturable and owned, are units: see kScriptCapturable.)
+struct MapVehicle {
+  std::string type;     // a unit type id ("ger_panzer4")
+  int32_t x = 0, y = 0; // leptons
+  int16_t yaw = 0;      // an Angle (0..4095)
+  int16_t turret = 0;   // the turret's turn from the hull's
+  uint8_t look = 0;     // 0 abandoned, 1 burnt out
+};
+
 // The props laid as barriers: fences, walls, hedges, railings, rows of vines.
 bool propIsBarrier(PropKind k);
 // 9.29: how high a prop stands for sight, in height units (64 a tile, five metres): what stands behind a bus, a
@@ -345,6 +356,7 @@ class Map {
 
   // 9.28b: fences, walls and hedges as lines (saved with the map; their props are made from them).
   std::vector<Barrier> barriers;
+  std::vector<MapVehicle> vehicles;  // 9.29: military vehicles as scenery
   // Adds a barrier, linked to those already there (see Barrier; `link` false: as it is). Returns how many runs
   // it became (0: all of it was already there). Call rebuildBarrierPieces() after a batch.
   int addBarrier(Barrier b, bool link = true);

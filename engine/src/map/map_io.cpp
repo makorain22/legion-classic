@@ -71,6 +71,11 @@ std::vector<uint8_t> encodeMap(const Map& map, const std::vector<UnitPlacement>&
       ms.push_back(std::move(a));
     }
   }
+  if (!map.vehicles.empty()) {  // 9.29: military vehicles as scenery
+    auto& vs = j["vehicles"] = nlohmann::json::array();
+    for (const MapVehicle& v : map.vehicles)
+      vs.push_back({{"type", v.type}, {"x", v.x}, {"y", v.y}, {"yaw", v.yaw}, {"turret", v.turret}, {"look", v.look}});
+  }
   if (!map.barriers.empty()) {  // 9.28b: [kind, variant, closed, [x0, y0, x1, y1...]] and its gates [[x, y...]], in leptons
     auto& bs = j["barriers"] = nlohmann::json::array();
     for (const Barrier& b : map.barriers) {
@@ -225,6 +230,18 @@ bool decodeMap(const std::vector<uint8_t>& bytes, MapFile& out, std::string& err
       if (g.pts.size() >= 2) m.marks.push_back(std::move(g));
     }
     ++m.marksRevision;
+    m.vehicles.clear();
+    for (const auto& vj : j.value("vehicles", nlohmann::json::array())) {
+      if (!vj.is_object() || !vj.contains("type")) continue;
+      MapVehicle v;
+      v.type = vj.value("type", std::string());
+      v.x = std::clamp(vj.value("x", 0), 0, std::max(0, m.widthLeptons() - 1));
+      v.y = std::clamp(vj.value("y", 0), 0, std::max(0, m.heightLeptons() - 1));
+      v.yaw = static_cast<int16_t>(vj.value("yaw", 0) & ANGLE_MASK);
+      v.turret = static_cast<int16_t>(vj.value("turret", 0) & ANGLE_MASK);
+      v.look = static_cast<uint8_t>(std::clamp(vj.value("look", 0), 0, 1));
+      if (!v.type.empty()) m.vehicles.push_back(std::move(v));
+    }
     m.barriers.clear();
     for (const auto& bj : j.value("barriers", nlohmann::json::array())) {
       if (!bj.is_array() || bj.size() < 4 || !bj.at(3).is_array()) continue;

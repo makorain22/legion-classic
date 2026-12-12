@@ -1049,6 +1049,25 @@ bool buildPlaceholderArt(SpriteCatalog& cat, std::string& error, const ArtOption
     addCallInModels(q, cat);
     q.run();
   }
+  // 9.29: every vehicle burnt out (the wrecks a battle leaves; wrecks laid as scenery), made when first drawn.
+  for (auto& [name, art] : cat.units) {
+    if (art.hasCorpse || art.body.facings != 16 || art.body.first < 0) continue;  // men, and pictures from art packs
+    auto wreckOf = [&](int frame, uint32_t salt) {
+      const std::shared_ptr<const VoxelSource> src = ab.voxel(frame);
+      if (!src) return -1;
+      BakeOptions o;
+      o.voxelTiles = src->voxelTiles;
+      o.pivotX = src->pivotX;
+      o.pivotY = src->pivotY;
+      o.ao = src->ao;
+      o.grain = src->grain;
+      uint32_t seed = salt;
+      for (char ch : name) seed = (seed ^ static_cast<uint8_t>(ch)) * 16777619u;
+      return ab.add(Image(1, 1), 0, 0, VoxelSourceCache::lazy([src, seed] { return wreckLook(src->ready(), seed); }, src->palette, o), 0.0f);
+    };
+    art.wreck = wreckOf(art.body.first, 2166136261u);
+    if (art.hasTurret) art.wreckTurret = wreckOf(art.turret.first, 0x9e3779b9u);
+  }
   addEffects(ab, cat.effects);
   addStructure(ab, cat, "yard", &makeYard);
   addStructure(ab, cat, "power", &makePowerStation);

@@ -24,6 +24,11 @@ void Simulation::stepTargeting() {
     if ((tick_ + ei) % 4 != 0) return;  // scan for targets 4 times a second, staggered
 
     const UnitTypeDef& def = types_.get(u.type);
+    if (u.owner == NEUTRAL_OWNER)
+      if (const CScripted* sc = reg_.pool<CScripted>().tryGet(ei); sc && (sc->flags & kScriptCapturable)) {
+        c.target = kNullEntity;  // 9.29: abandoned, nobody aboard to fire it
+        return;
+      }
     if (routing(ei) || (def.infantry() && mounted(ei))) {  // running for it, or riding in a lorry (9.26): no fight
       c.target = kNullEntity;
       return;

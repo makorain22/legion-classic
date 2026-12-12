@@ -41,6 +41,8 @@ class AtlasBuilder {
   bool buildPages(int maxSize, int maxPages, std::vector<Image>& pages, std::vector<AtlasFrame>& frames) const;
   // Keeps a sprite on page 0 (the white block, selection rings: drawn among everything else, every frame).
   void pin(int i) { items_[static_cast<size_t>(i)].pinned = true; }
+  // The voxel model a sprite was baked from (null for painted ones).
+  const std::shared_ptr<const VoxelSource>& voxel(int i) const { return items_[static_cast<size_t>(i)].voxel; }
   // The packed area of everything, in pixels (with the gaps).
   long long area() const;
 

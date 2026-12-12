@@ -188,6 +188,7 @@ enum ScriptFlag : uint8_t {
   kScriptUntargetable = 4,  // enemies never pick it as a target on their own
   kScriptLocked = 8,        // its owner's player can't give it orders
   kScriptCivilian = 16,     // a civilian (9.24): nobody's force, counted by nobody's conditions
+  kScriptCapturable = 32,   // 9.29: an abandoned vehicle (no crew, nobody's): the first side whose men walk up takes it
 };
 
 struct Condition {

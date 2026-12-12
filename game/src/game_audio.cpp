@@ -376,6 +376,7 @@ void GameAudio::onEvent(const SimEvent& ev, const Simulation& sim, uint8_t playe
     case EventType::ObjectivesChanged:
       if (playing && (ev.owner == ANY_PLAYER || sim.allied(ev.owner, player))) play("ui_objective");
       break;
+    case EventType::VehicleCaptured:  // 9.29: an abandoned vehicle taken, as a point is
     case EventType::PointCaptured:
       if (playing && sim.allied(ev.owner, player)) {
         play("ui_captured");

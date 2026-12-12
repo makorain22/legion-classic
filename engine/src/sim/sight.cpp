@@ -45,11 +45,12 @@ void Simulation::rebuildSight() {
   for (const BattleMark& m : battleMarks_)
     if (m.cover == kWreckCover || m.cover == kRubbleCover) mix(static_cast<uint64_t>(m.tile) << 8 | m.cover);
   mix(map_.props().size());  // 9.29: props hide too (the editor adds them without a new revision)
+  mix(map_.vehicles.size() << 32);
   if (key == sightKey_ && sightHeights_.size() == n && tileHeights_.size() == n) return;
   sightKey_ = key;
-  if (heightsRevision_ != map_.revision() || tileHeights_.size() != n || propsSeen_ != map_.props().size()) {
+  if (heightsRevision_ != map_.revision() || tileHeights_.size() != n || propsSeen_ != map_.props().size() + (map_.vehicles.size() << 32)) {
     heightsRevision_ = map_.revision();
-    propsSeen_ = map_.props().size();
+    propsSeen_ = map_.props().size() + (map_.vehicles.size() << 32);
     tileHeights_.resize(n);
     for (int y = 0; y < H; ++y)
       for (int x = 0; x < W; ++x)
@@ -62,6 +63,10 @@ void Simulation::rebuildSight() {
       if (h <= 0 || !map_.inBounds(tx, ty)) continue;
       int32_t& v = propHeights_[static_cast<size_t>(ty) * W + tx];
       v = std::max(v, h);
+    }
+    for (const MapVehicle& mv : map_.vehicles) {  // vehicles left as scenery hide like a wreck
+      const int tx = mv.x >> LEPTON_SHIFT, ty = mv.y >> LEPTON_SHIFT;
+      if (map_.inBounds(tx, ty)) propHeights_[static_cast<size_t>(ty) * W + tx] = std::max(propHeights_[static_cast<size_t>(ty) * W + tx], kWreckHeight);
     }
   }
   sightHeights_ = tileHeights_;

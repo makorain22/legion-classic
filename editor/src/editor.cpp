@@ -411,6 +411,23 @@ void Editor::applyPaint(Vec2f c, float dt) {
 
 void Editor::applyProps(Vec2f c, float dt) {
   Map& m = scene_.map();
+  if (sceneryType_ >= 0 && sceneryType_ < static_cast<int>(scene_.types().size())) {
+    // 9.29: a military vehicle as scenery, one where there is none yet (held down, it doesn't pile them up).
+    const int32_t x = static_cast<int32_t>(c.x), y = static_cast<int32_t>(c.y);
+    if (!m.inBounds(x / LEPTONS_PER_TILE, y / LEPTONS_PER_TILE) || m.info(x / LEPTONS_PER_TILE, y / LEPTONS_PER_TILE).waterDepth > 4) return;
+    for (const MapVehicle& v : m.vehicles)
+      if (std::abs(v.x - x) < LEPTONS_PER_TILE && std::abs(v.y - y) < LEPTONS_PER_TILE) return;
+    MapVehicle v;
+    v.type = scene_.types().get(sceneryType_).id;
+    v.x = x;
+    v.y = y;
+    v.yaw = static_cast<int16_t>(angleOfFacing(placeFacing_));
+    // A turret left turned a little, the way the crew left it.
+    v.turret = static_cast<int16_t>((static_cast<uint32_t>(x * 31 + y * 17) % 900u) - 450u) & ANGLE_MASK;
+    v.look = static_cast<uint8_t>(sceneryLook_);
+    m.vehicles.push_back(std::move(v));
+    return;
+  }
   if (propIsBarrier(propKind_)) {
     // 9.28b: fences, walls and hedges are drawn as a line from where the drag began, linked to the ones there.
     const Vec2f at{c.x / LEPTONS_PER_TILE, c.y / LEPTONS_PER_TILE};
@@ -454,6 +471,10 @@ void Editor::applyErase(Vec2f c) {
   std::erase_if(m.props(), [&](const Prop& p) {
     const float dx = p.x - c.x, dy = p.y - c.y;
     return !p.piece && dx * dx + dy * dy <= r * r;
+  });
+  std::erase_if(m.vehicles, [&](const MapVehicle& v) {  // 9.29: and vehicles left as scenery
+    const float dx = v.x - c.x, dy = v.y - c.y;
+    return dx * dx + dy * dy <= std::max(r * r, 160.0f * 160.0f);
   });
   // Fences, walls and hedges: the part under the brush goes (what is left stays one run either side).
   const Vec2f at{c.x / LEPTONS_PER_TILE, c.y / LEPTONS_PER_TILE};
@@ -746,10 +767,30 @@ void Editor::drawTerrainTab() {
   if (tool_ == Tool::Props) {
     ImGui::SeparatorText("Prop");
     for (int i = 0; i < static_cast<int>(PropKind::Count); ++i)
-      if (ImGui::RadioButton(propKindName(static_cast<PropKind>(i)), static_cast<int>(propKind_) == i))
+      if (ImGui::RadioButton(propKindName(static_cast<PropKind>(i)), sceneryType_ < 0 && static_cast<int>(propKind_) == i)) {
         propKind_ = static_cast<PropKind>(i);
+        sceneryType_ = -1;
+      }
     ImGui::SetNextItemWidth(-60);
     ImGui::SliderFloat("Density", &propDensity_, 1.0f, 80.0f, "%.0f");
+    // 9.29: military vehicles left on the field as scenery.
+    ImGui::SeparatorText("Military vehicles (scenery)");
+    ImGui::TextWrapped("Laid one per click, turned with , and . like units. Nobody can use them; they give cover like a wreck. "
+                       "For a vehicle a side can take or owns, place it as a unit and pick its setting in the inspector.");
+    ImGui::RadioButton("Abandoned", &sceneryLook_, 0);
+    ImGui::SameLine();
+    ImGui::RadioButton("Burnt out", &sceneryLook_, 1);
+    const auto& types = scene_.types();
+    std::string army;
+    for (int i = 0; i < static_cast<int>(types.size()); ++i) {
+      const UnitTypeDef& d = types.get(i);
+      if (d.isStructure() || d.infantry() || d.speed <= 0 || d.faction == "neutral" || d.locomotor == Locomotor::Foot) continue;
+      if (d.faction != army) {
+        army = d.faction;
+        ImGui::TextDisabled("%s", types.factions().nameOf(army).c_str());
+      }
+      if (ImGui::RadioButton((d.name + "##scen" + d.id).c_str(), sceneryType_ == i)) sceneryType_ = i;
+    }
   }
   if (tool_ == Tool::Props || (tool_ == Tool::PlaceUnits && placeType_ >= 0 && scene_.types().get(placeType_).faction == "neutral")) {
     // Civilian buildings are scenery too: they belong to nobody.

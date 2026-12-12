@@ -2216,6 +2216,12 @@ void GameScene::announce(const SimEvent& ev) {
       }
       break;
     }
+    case EventType::VehicleCaptured:  // 9.29
+      if (mode_ != Mode::Game) break;
+      if (ev.owner == player_) showStatus("Our men have taken an abandoned " + types_.get(ev.unitType).name + ": it fights for us now", 4);
+      else if (!sim_->allied(ev.owner, player_) && sim_->vision().visible(player_, ev.at.x >> LEPTON_SHIFT, ev.at.y >> LEPTON_SHIFT))
+        showStatus("The enemy has taken an abandoned " + types_.get(ev.unitType).name, 3);
+      break;
     case EventType::PointCaptured:
       if (mode_ != Mode::Game) break;
       if (ev.owner == player_) showStatus("Logistics point taken: the office is up and three supply trucks are on their way", 4);
@@ -2788,17 +2794,31 @@ void GameScene::drawUnits(const RectF& view) {
     const uint8_t c = static_cast<uint8_t>(std::clamp(92.0f * k, 0.0f, 255.0f));
     const uint32_t tint = rgba8(c, static_cast<uint8_t>(c * 0.92f), static_cast<uint8_t>(c * 0.85f));
     const int64_t depth = iso::depthKey(w.lx, w.ly);
-    drawList_.push_back({depth, order++, w.bodyFrame, s.x, s.y, w.team, tint, static_cast<float>(w.lx),
+    // 9.29: in 3D the burnt-out model itself (rust and soot already in it), the turret knocked askew.
+    const bool burnt = threeD && w.wreckBody >= 0;
+    const uint8_t lc = static_cast<uint8_t>(std::clamp(235.0f * k, 0.0f, 255.0f));
+    const uint32_t lit = burnt ? rgba8(lc, lc, lc) : tint;
+    drawList_.push_back({depth, order++, burnt ? w.wreckBody : w.bodyFrame, s.x, s.y, w.team, lit, static_cast<float>(w.lx),
                          static_cast<float>(w.ly), wh});
     drawList_.back().blend = 0.07f;  // a wreck settles into the ground
+    if (burnt) {
+      drawList_.back().yaw = w.yaw;
+      drawList_.back().turned = true;
+    }
     if (w.turretFrame >= 0) {
       const float tx = w.lx + w.turretShift.x, ty = w.ly + w.turretShift.y;
       const Vec2f t = groundToScreenWorld(tx, ty);
       // The turret sits on the hull: in 3D, at the hull's ground height.
-      drawList_.push_back({depth, order++, w.turretFrame, t.x, t.y, w.team, tint, tx, ty, wh});
+      const bool burntTurret = burnt && w.wreckTurret >= 0;
+      drawList_.push_back({depth, order++, burntTurret ? w.wreckTurret : w.turretFrame, t.x, t.y, w.team, lit, tx, ty, wh});
+      if (burntTurret) {
+        drawList_.back().yaw = w.turretYaw;
+        drawList_.back().turned = true;
+      }
     }
   }
   drawRuins(view, order);
+  drawMapVehicles(view, order);
   auto& units = reg.pool<CUnit>();
   auto& turrets = reg.pool<CTurret>();
   auto& combats = reg.pool<CCombat>();

@@ -429,6 +429,8 @@ class GameScene final : public pioneer::Scene {
   void queueCallIns(const pioneer::RectF& view, uint32_t& order);
   // 9.29: the ruins of fallen buildings and bridges (ruins_view.cpp).
   void drawRuins(const pioneer::RectF& view, uint32_t& order);
+  // 9.29: military vehicles left on the field as scenery (Map::vehicles), abandoned or burnt out.
+  void drawMapVehicles(const pioneer::RectF& view, uint32_t& order);
   void updateCallIns();
   void callInEvent(const pioneer::SimEvent& ev);
   // A front being dragged with the right button: where it is, which way it

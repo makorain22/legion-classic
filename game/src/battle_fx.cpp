@@ -393,10 +393,14 @@ void BattleFx::onEvent(const SimEvent& ev, bool visible, const std::array<uint32
         w.lx = ev.at.x;
         w.ly = ev.at.y;
         w.bodyFrame = ua.body.frame(facingOf(ev.facing), 0);
+        w.wreckBody = ua.wreck;
+        w.yaw = static_cast<float>(ev.facing) * (6.2831853f / ANGLE_FULL);
         if (ua.hasTurret) {
           w.turretFrame = ua.turret.frame(facingOf(ev.turret), 0);
           const float a = static_cast<float>(angleOfFacing(facingOf(ev.facing))) * (6.2831853f / ANGLE_FULL);
           w.turretShift = {std::cos(a) * ua.turretOffset, std::sin(a) * ua.turretOffset};
+          w.wreckTurret = ua.wreckTurret;
+          w.turretYaw = static_cast<float>(ev.turret) * (6.2831853f / ANGLE_FULL) + rnd(-0.5f, 0.5f);  // knocked askew
         }
         w.team = team;
         w.burn = kBurnSeconds * rnd(0.7f, 1.3f);

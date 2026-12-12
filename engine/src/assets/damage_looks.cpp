@@ -502,6 +502,44 @@ class Breaker {
 
 }  // namespace
 
+VoxelModel wreckLook(const VoxelModel& v, uint32_t seed) {
+  VoxelModel m(v.sizeX(), v.sizeY(), v.sizeZ());
+  int top = 0;
+  for (int z = 0; z < v.sizeZ(); ++z)
+    for (int y = 0; y < v.sizeY(); ++y)
+      for (int x = 0; x < v.sizeX(); ++x)
+        if (v.get(x, y, z)) top = std::max(top, z);
+  for (int z = 0; z < v.sizeZ(); ++z)
+    for (int y = 0; y < v.sizeY(); ++y)
+      for (int x = 0; x < v.sizeX(); ++x) {
+        const uint8_t c = v.get(x, y, z);
+        if (!c) continue;
+        const uint32_t h = hash32(static_cast<uint32_t>((z * v.sizeY() + y) * v.sizeX() + x) ^ seed);
+        if (c == GLASS || c == LAMP || c == WINDOW || c == SKIN || c == UNIFORM || c == UNIFORM_DARK || c == UNIFORM_LIGHT ||
+            c == HELMET || c == HELMET_DARK || c == CANVAS || c == CANVAS_DARK || c == TENT || c == TENT_DARK || c == BLANKET)
+          continue;  // burnt away (crew, glass, canvas)
+        if (c == RUBBER && h % 3) continue;  // tyres mostly gone
+        const float n = fbm2(x * 0.21f, (y + z) * 0.21f, seed);
+        uint8_t out;
+        if (c == STEEL || c == STEEL_DARK || c == TRACK_A || c == TRACK_B) out = h % 4 ? RUST : STEEL_DARK;
+        else out = n < 0.27f ? RUST : n < 0.6f ? CHARRED : n < 0.84f ? CHARRED_L : (h % 3 ? SOOT : RUST);
+        // The roof sagged where it burnt hottest.
+        const int sag = z > top - 3 && n > 0.66f ? 1 : 0;
+        m.set(x, y, z - sag, out);
+      }
+  // Holes punched through by the shots that knocked it out.
+  for (int k = 0; k < 3; ++k) {
+    const uint32_t h = hash32(seed * 31u + static_cast<uint32_t>(k) * 977u);
+    const float cx = static_cast<float>(h % static_cast<uint32_t>(std::max(1, v.sizeX()))), cy = static_cast<float>((h >> 8) % static_cast<uint32_t>(std::max(1, v.sizeY())));
+    const float cz = static_cast<float>(2 + (h >> 16) % static_cast<uint32_t>(std::max(1, top - 1))), r = 1.3f + (h >> 24) % 3 * 0.4f;
+    for (int z = 0; z < v.sizeZ(); ++z)
+      for (int y = 0; y < v.sizeY(); ++y)
+        for (int x = 0; x < v.sizeX(); ++x)
+          if (std::hypot(std::hypot(x + 0.5f - cx, y + 0.5f - cy), z + 0.5f - cz) < r) m.set(x, y, z, 0);
+  }
+  return m;
+}
+
 VoxelModel damagedLook(const VoxelModel& intact, int state, uint32_t seed, Wreckage kind, int voxelsPerTile) {
   if (state <= 0 || intact.sizeX() == 0) return intact;
   state = std::min(state, 3);

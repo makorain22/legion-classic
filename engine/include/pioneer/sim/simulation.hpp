@@ -100,6 +100,8 @@ enum class CommandType : uint8_t {
   // --- Infantry (9.26) ----------------------------------------------------------------------
   SetMounted,     // infantry in `units`: `amount` 0 on foot and stay so, 1 into the lorries now, 2 as usual (they ride
                   // on long marches with no enemy near)
+  // --- The big expansion (9.29) -------------------------------------------------------------
+  SetAbandoned,   // vehicles in `units`: `amount` 1 left abandoned (capturable), 0 owned again by side `count`
 };
 
 // Production lines: one per kind of thing a side builds.
@@ -246,6 +248,8 @@ enum class EventType : uint8_t {
   // --- Infantry (9.26) ---------------------------------------------------------------------
   Mounted,          // owner's man (`unitType`) at `at` climbed aboard his unit's lorries for a long march
   Dismounted,       // ... got down again
+  // --- The big expansion (9.29) -------------------------------------------------------------
+  VehicleCaptured,  // owner's men took the abandoned vehicle (`unitType`) at `at`
 };
 
 // A sequence of the mission model while it plays (9.23, sequence_run.cpp).
@@ -381,6 +385,14 @@ class Simulation {
   };
   const std::vector<Ruin>& ruins() const { return ruins_; }
   static constexpr size_t kMaxRuins = 2048;
+  // --- Abandoned vehicles (9.29, capture.cpp) -----------------------------------------------------------------------
+  // A vehicle flagged kScriptCapturable belongs to nobody, has no crew (it neither shoots nor is shot at) and goes to
+  // the first side whose infantry come within kVehicleCaptureReach of it with no enemy infantry as close: it then fights
+  // for them like any of their own.
+  static constexpr int32_t kVehicleCaptureReach = 2 * LEPTONS_PER_TILE;
+  void stepCapture();
+  // Leaves units abandoned (capturable) or takes that back (owned by `owner`): the Mission Maker's setting.
+  void setAbandoned(Entity unit, bool abandoned, uint8_t owner);
   // Idle units under fire or in a fight step to the best cover close by (9.22).
   void stepCover();
   const Vision& vision() const { return vision_; }
