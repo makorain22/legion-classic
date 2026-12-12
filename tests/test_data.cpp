@@ -13,6 +13,7 @@
 #include "pioneer/core/assets.hpp"
 #include "pioneer/core/content.hpp"
 #include "pioneer/core/hot_reload.hpp"
+#include "pioneer/core/jobs.hpp"
 #include "pioneer/core/pack.hpp"
 #include "pioneer/core/version.hpp"
 #include "pioneer/core/vfs.hpp"
@@ -452,6 +453,7 @@ TEST_CASE("changes on disk are found: added, modified and removed, in folders an
 }
 
 TEST_CASE("hot reload tells the systems concerned, once a file has settled") {
+  jobs::system().stop();  // the counting below needs looks to finish the moment they are asked for
   TempDir base("hot");
   put(base.path + "rules/units.json", "v1");
   put(base.path + "audio/audio.json", "{}");

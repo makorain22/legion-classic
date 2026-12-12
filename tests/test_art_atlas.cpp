@@ -33,6 +33,7 @@ TEST_CASE("art: the shipped armies' sprites fit the atlas, and every unit has ar
                               rulesFile("factions.json"), weapons, types, err),
                   err);
   jobs::init(0);
+  struct StopJobs { ~StopJobs() { jobs::system().stop(); } } stopJobs;  // later tests expect one thread
   ArtOptions o;
   addArmyArt(o, types);
   REQUIRE(o.factions.size() >= 3);

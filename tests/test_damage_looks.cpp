@@ -129,6 +129,7 @@ TEST_CASE("damage looks: every shipped building has its three knocked-about look
   std::string err;
   REQUIRE(loadRuleSet(rules("weapons.json"), rules("units.json"), rules("buildings.json"), rules("factions.json"), weapons, types, err));
   jobs::init(0);
+  struct StopJobs { ~StopJobs() { jobs::system().stop(); } } stopJobs;  // later tests expect one thread
   ArtOptions o;
   addArmyArt(o, types);
   SpriteCatalog cat;
@@ -211,6 +212,7 @@ TEST_CASE("model pictures (on request)") {
   std::string err;
   REQUIRE(loadRuleSet(rules("weapons.json"), rules("units.json"), rules("buildings.json"), rules("factions.json"), weapons, types, err));
   jobs::init(0);
+  struct StopJobs { ~StopJobs() { jobs::system().stop(); } } stopJobs;  // later tests expect one thread
   ArtOptions o;
   addArmyArt(o, types);
   SpriteCatalog cat;
